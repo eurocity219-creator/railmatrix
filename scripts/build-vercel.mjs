@@ -6,16 +6,18 @@ import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
+// APP=split baut das eigenständige Stückel-Werkzeug mit derselben Schnittstelle
+const dist = join(root, process.env.APP === 'split' ? 'dist-split' : 'dist')
 const out = join(root, '.vercel/output')
 const fn = join(out, 'functions/api.func')
 rmSync(out, { recursive: true, force: true })
 mkdirSync(fn, { recursive: true })
-cpSync(join(root, 'dist'), join(out, 'static'), { recursive: true })
+cpSync(dist, join(out, 'static'), { recursive: true })
 await build({ entryPoints: [join(root, 'server/node.ts')], bundle: true, minify: true, platform: 'node', format: 'esm', target: 'node22', outfile: join(fn, 'index.mjs') })
 const json = (path, data) => writeFileSync(path, JSON.stringify(data, null, 2))
 json(join(fn, '.vc-config.json'), { runtime: 'nodejs22.x', handler: 'index.mjs', launcherType: 'Nodejs', shouldAddHelpers: false, maxDuration: 30, regions: ['fra1'] })
 // Nur das eine eingebettete Skript darf laufen, erkannt an seinem Fingerabdruck
-const inline = [...readFileSync(join(root, 'dist/index.html'), 'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, code]) => `'sha256-${createHash('sha256').update(code).digest('base64')}'`).join(' ')
+const inline = [...readFileSync(join(dist, 'index.html'), 'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, code]) => `'sha256-${createHash('sha256').update(code).digest('base64')}'`).join(' ')
 const secure = {
   'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'DENY',
   'Permissions-Policy': 'geolocation=(self), camera=(), microphone=()',

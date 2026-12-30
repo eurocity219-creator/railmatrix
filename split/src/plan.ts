@@ -1,0 +1,70 @@
+/** Zerlegt eine Verbindung an gewählten Halten in Tickets und beurteilt jedes davon. */
+import type { Call, Journey, TripLeg } from '../../shared/types.ts'
+import { type Rule, ruleFor } from './rules.ts'
+
+export interface Stop { key: string; call: Call; leg: number; at: string; /** Hier wechselt man ohnehin den Zug */ change: boolean; border: boolean; hub: boolean }
+export interface Ticket { from: Call; to: Call; dep: string; arr: string; trains: string[]; countries: string[]; /** Beginnt mitten in einem Zug, in dem man schon sitzt */ seated: boolean; verdicts: { country: string; rule: Rule }[] }
+
+export const rides = (j: Journey) => j.legs.filter((l): l is TripLeg => l.type === 'trip')
+const best = (m?: { plan: string; live?: string }) => m?.live ?? m?.plan ?? ''
+
+/** Alle Halte, an denen sich die Fahrt teilen lässt, in Fahrtrichtung */
+export function stopsOf(j: Journey): Stop[] {
+  const legs = rides(j)
+  const out: Stop[] = []
+  legs.forEach((l, li) => {
+    l.calls.forEach((c, i) => {
+      const last = i === l.calls.length - 1
+      if (i === 0 || (last && li === legs.length - 1) || c.cancelled) return
+      if (!last && (c.noBoard || c.noAlight)) return
+      const next = l.calls[i + 1]
+      const prev = l.calls[i - 1]
+      out.push({
+        key: `${li}.${i}`, call: c, leg: li, at: best(c.arr ?? c.dep), change: last,
+        border: (!!next?.country && !!c.country && next.country !== c.country) || (!!prev?.country && !!c.country && prev.country !== c.country),
+        hub: /\b(hbf|hb|hl\.|centrale?|centraal|keleti|centralna|c\b)/i.test(c.name),
+      })
+    })
+  })
+  return out
+}
+/** Die aussichtsreichsten Stellen: Umstiege, dann Grenzen, dann große Bahnhöfe */
+export const promising = (list: Stop[]) => list.filter((s) => s.change || s.border || s.hub)
+
+export function split(j: Journey, cuts: string[]): Ticket[] {
+  const legs = rides(j)
+  const marks = stopsOf(j).filter((s) => cuts.includes(s.key))
+  const out: Ticket[] = []
+  let start = { leg: 0, i: 0 }
+  const close = (end: { leg: number; i: number }) => {
+    const parts = legs.slice(start.leg, end.leg + 1).map((l, n) => ({ l, calls: l.calls.slice(n === 0 ? start.i : 0, start.leg + n === end.leg ? end.i + 1 : undefined) })).filter((p) => p.calls.length > 1)
+    const from = parts[0].calls[0]
+    const to = parts.at(-1)!.calls.at(-1)!
+    const countries = [...new Set(parts.flatMap((p) => p.calls.map((c) => c.country)).filter((c): c is string => !!c))]
+    const seated = start.i > 0
+    const stays = marks.some((m) => m.leg === end.leg && !m.change && `${end.leg}.${end.i}` === m.key)
+    const verdicts: Ticket['verdicts'] = []
+    // Heikel ist ein reines Inlandsticket in einem Zug, der über die Grenze fährt und in dem man sitzen bleibt
+    for (const p of parts) {
+      const own = [...new Set(p.calls.map((c) => c.country).filter(Boolean))]
+      const whole = new Set(p.l.calls.map((c) => c.country).filter(Boolean))
+      const cut = (seated && p === parts[0]) || (stays && p === parts.at(-1))
+      if (!cut) continue
+      const country = own.length === 1 ? own[0]! : undefined
+      if (country && whole.size > 1) verdicts.push({ country, rule: ruleFor(country) })
+      else for (const c of own) if (!verdicts.some((v) => v.country === c)) verdicts.push({ country: c!, rule: c === 'HU' ? { ...ruleFor(undefined), short: 'Internationales Ticket nötig', text: 'Für diesen Abschnitt brauchst du ein internationales Ticket, kein ungarisches Inlandsticket.' } : ruleFor(c) })
+    }
+    out.push({ from, to, dep: best(from.dep ?? from.arr), arr: best(to.arr ?? to.dep), trains: parts.map((p) => p.l.line.name), countries, seated, verdicts })
+  }
+  for (const m of marks) {
+    const [leg, i] = m.key.split('.').map(Number)
+    close({ leg, i })
+    start = m.change ? { leg: leg + 1, i: 0 } : { leg, i }
+  }
+  close({ leg: legs.length - 1, i: legs.at(-1)!.calls.length - 1 })
+  return out
+}
+export const worst = (t: Ticket[]) => {
+  const all = t.flatMap((x) => x.verdicts.map((v) => v.rule.verdict))
+  return all.includes('no') ? 'no' : all.includes('unknown') ? 'unknown' : all.length ? 'yes' : 'free'
+}
