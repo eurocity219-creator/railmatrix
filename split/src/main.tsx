@@ -3,7 +3,7 @@ import '@fontsource-variable/sofia-sans-condensed'
 import './split.css'
 import { StrictMode, useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import type { Insight, Journey, JourneyList, Station, TripLeg } from '../../shared/types.ts'
+import type { Journey, JourneyList, Station, Trip, TripLeg } from '../../shared/types.ts'
 import { localDate, localTime, localToUtc } from '../../server/time.ts'
 import { promising, rides, split, type Stop, stopsOf, type Ticket, worst } from './plan.ts'
 import { SHOPS } from './rules.ts'
@@ -205,24 +205,32 @@ function TicketCard({ t, n, price, onPrice }: { t: Ticket; n: number; price: str
   )
 }
 
-interface Way { leg: TripLeg; wait: number; inland?: boolean }
-/** Der saubere Weg: am Grenzbahnhof wirklich aussteigen und mit einem Inlandszug weiter */
+interface Way { j: Journey; at: Stop; trains: TripLeg[]; wait: number; /** Alle Züge bleiben im Land. Nur dann ist ein Inlandsticket sicher gültig. */ inland?: boolean }
+/** Der saubere Weg: wirklich aussteigen und nur mit Inlandszügen weiter. An der Grenze fahren oft nur internationale Züge, darum zählen auch die Halte danach. */
 function RealChange({ j, stop, dest }: { j: Journey; stop: Stop; dest: Station }) {
-  const [s, set] = useState<{ ways?: { j: Journey; first: Way }[]; busy?: boolean; fail?: boolean }>({})
+  const [s, set] = useState<{ ways?: Way[]; busy?: boolean; fail?: boolean }>({})
   const now = rides(j)[stop.leg]
+  const places = stopsOf(j).filter((x) => x.leg === stop.leg && !x.change && x.call.country === stop.call.country && x.at >= stop.at).slice(0, 3)
   const find = async () => {
     set({ busy: true })
     try {
-      const c = stop.call
-      const r = await api<JourneyList>('journeys', { from: c.id, fromName: c.name, fromAt: `${c.lat.toFixed(4)},${c.lon.toFixed(4)}`, to: dest.id, toName: dest.name, toAt: at(dest), time: new Date(Date.parse(stop.at) + 3 * 60_000).toISOString(), modes: TRAINS, lang: 'de' })
-      const other = r.journeys.filter((x) => { const f = rides(x)[0]; return f && f.tripId !== now.tripId && (!f.line.number || f.line.number !== now.line.number) }).slice(0, 3)
-      const ways = await Promise.all(other.map(async (x) => {
-        const leg = rides(x)[0]
-        const trip = await api<Insight>('trip', { id: leg.tripId, lang: 'de' }).catch(() => undefined)
-        const lands = new Set(trip?.trip.calls.map((k) => k.country).filter(Boolean))
-        return { j: x, first: { leg, wait: Math.round((Date.parse(best(leg.calls[0].dep!)) - Date.parse(stop.at)) / 60_000), inland: trip ? lands.size === 1 : undefined } }
+      const lands = new Map<string, Promise<boolean | undefined>>()
+      const inland = (id: string) => {
+        if (!lands.has(id)) lands.set(id, api<Trip>('run', { id }).then((r) => new Set(r.calls.map((c) => c.country).filter(Boolean)).size === 1, () => undefined))
+        return lands.get(id)!
+      }
+      const all = await Promise.all(places.map(async (p): Promise<Way[]> => {
+        const c = p.call
+        const r = await api<JourneyList>('journeys', { from: c.id, fromName: c.name, fromAt: `${c.lat.toFixed(4)},${c.lon.toFixed(4)}`, to: dest.id, toName: dest.name, toAt: at(dest), time: new Date(Date.parse(p.at) + 3 * 60_000).toISOString(), modes: TRAINS, lang: 'de' })
+        const other = r.journeys.filter((x) => rides(x).every((l) => l.tripId !== now.tripId && (!l.line.number || l.line.number !== now.line.number))).slice(0, 4)
+        return Promise.all(other.map(async (x) => {
+          const trains = rides(x)
+          const known = await Promise.all(trains.map((l) => inland(l.tripId)))
+          return { j: x, at: p, trains, wait: Math.round((Date.parse(best(trains[0].calls[0].dep!)) - Date.parse(p.at)) / 60_000), inland: known.includes(false) ? false : known.includes(undefined) ? undefined : true }
+        }))
       }))
-      set({ ways: ways.sort((a, b) => Number(b.first.inland ?? false) - Number(a.first.inland ?? false)) })
+      const ways = all.flat().sort((a, b) => Number(b.inland ?? false) - Number(a.inland ?? false) || best(a.j.arr).localeCompare(best(b.j.arr)))
+      set({ ways: ways.some((w) => w.inland) ? ways.filter((w) => w.inland).slice(0, 4) : ways.slice(0, 3) })
     } catch {
       set({ fail: true })
     }
@@ -231,13 +239,13 @@ function RealChange({ j, stop, dest }: { j: Journey; stop: Stop; dest: Station }
     <div className="ways">
       <h3>So geht es trotzdem</h3>
       <ol>
-        <li><b>Internationales Ticket direkt bei der MÁV vergleichen.</b> Die MÁV verkauft eigene Preise für denselben Zug, oft günstiger als andere Shops. Ein Vertrag, kein Risiko. <a href="https://jegy.mav.hu/" target="_blank" rel="noreferrer">Zum MÁV-Shop</a></li>
-        <li><b>In {stop.call.name} wirklich umsteigen.</b> Ein ungarisches Inlandsticket gilt im Inlandszug. Der Anschluss ist dann dein Risiko.
+        <li><b>Internationales Ticket direkt bei der MÁV vergleichen.</b> Die MÁV verkauft eigene Preise für denselben Zug, oft günstiger als andere Shops. Ein Vertrag für die ganze Fahrt. <a href="https://jegy.mav.hu/" target="_blank" rel="noreferrer">Zum MÁV-Shop</a></li>
+        <li><b>Unterwegs wirklich umsteigen.</b> Ein ungarisches Inlandsticket gilt im Inlandszug. Bis zum Umstieg brauchst du ein internationales Ticket, und der Anschluss ist dein Risiko.
           {s.ways ? (s.ways.length ? (
-            <ul className="onward">{s.ways.map(({ j: x, first }) => (
-              <li key={x.id}><b>{hm(best(first.leg.calls[0].dep!), first.leg.calls[0].tz)} {first.leg.line.name}</b><span>an {hm(best(x.arr), rides(x).at(-1)?.calls.at(-1)?.tz)}, {first.wait} min zum Umsteigen</span><small className={first.inland ? 'is-good' : ''}>{first.inland === undefined ? 'Zugart unbekannt' : first.inland ? 'Inlandszug' : 'fährt aus dem Ausland, frag vorher nach'}</small></li>
+            <ul className="onward">{s.ways.map((w) => (
+              <li key={w.at.key + w.j.id}><b>{w.at.call.name}, {hm(best(w.trains[0].calls[0].dep!), w.trains[0].calls[0].tz)}</b><span>an {hm(best(w.j.arr), w.trains.at(-1)?.calls.at(-1)?.tz)}, {w.wait} min zum Umsteigen</span><small className={w.inland ? 'is-good' : ''}>{w.trains.map((l) => l.line.name).join(', ')}: {w.inland === undefined ? 'Zugart unbekannt' : w.inland ? 'nur Inlandszüge' : 'fährt über die Grenze, Inlandsticket fraglich'}</small></li>
             ))}</ul>
-          ) : <p>In den nächsten Stunden fährt dort kein anderer passender Zug.</p>) : <p><button type="button" className="link" onClick={find} disabled={s.busy}>{s.busy ? 'Sucht' : 'Züge ab dort suchen'}</button>{s.fail ? ' Die Quelle antwortet gerade nicht.' : ''}</p>}
+          ) : <p>In den nächsten Stunden fährt dort kein anderer passender Zug.</p>) : <p><button type="button" className="link" onClick={find} disabled={s.busy}>{s.busy ? 'Sucht' : 'Inlandszüge suchen'}</button>{s.fail ? ' Die Quelle antwortet gerade nicht.' : ''}</p>}
         </li>
       </ol>
     </div>

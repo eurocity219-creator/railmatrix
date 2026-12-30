@@ -6,7 +6,7 @@ import { mergeBoard } from './enrich/merge.ts'
 import type { BoardUpdate } from './enrich/types.ts'
 import { remember, UpstreamError } from './http.ts'
 import {
-  type Backend, mergeTwins, modesFor, notices, RAIL, tidy, toJourney, toLine, toMapTrain, toRow, toStation, transitous,
+  type Backend, mergeTwins, modesFor, notices, RAIL, tidy, toJourney, toLine, toMapTrain, toRow, toStation, toTrip, transitous,
 } from './motis.ts'
 
 export interface ApiResult { status: number; body: unknown; /** Sekunden im gemeinsamen Zwischenspeicher */ cache: number }
@@ -56,6 +56,12 @@ export async function handle(url: URL, demo: () => Promise<Backend>): Promise<Ap
         const id = q.get('id')
         if (!id) return fail(400, 'bad_request', 'Zug fehlt')
         return ok(await insight(backend, id, lang), 15)
+      }
+      case 'run': {
+        // Nur der Zuglauf, ohne Gründe und Wende. Reicht, um zu sehen, durch welche Länder ein Zug fährt.
+        const id = q.get('id')
+        if (!id) return fail(400, 'bad_request', 'Zug fehlt')
+        return ok(toTrip(await backend.trip(id, lang)), 600)
       }
       case 'trains': return await trains(backend, q)
       case 'sources': return ok(await sources(backend), 60)
