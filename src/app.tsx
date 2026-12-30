@@ -1,7 +1,7 @@
 import { Component, type ReactNode, useEffect, useSyncExternalStore } from 'react'
 import { Icon, type IconName, Logo } from './components/icons.tsx'
 import { type Key, useT } from './lib/i18n.ts'
-import { isList, type Route, useListRoute, useRoute } from './lib/router.ts'
+import { isList, type Route, useListRoute, useRoute, useTrail } from './lib/router.ts'
 import { settings } from './lib/store.ts'
 import { BoardPage } from './pages/BoardPage.tsx'
 import { DataPage } from './pages/DataPage.tsx'
@@ -22,7 +22,9 @@ const tabOf = (r: Route, list: Route) => {
 }
 
 function List({ route, detail, wide }: { route: Route; detail?: Route; wide: boolean }) {
-  const active = detail?.params.get('id') ?? undefined
+  const trail = useTrail()
+  // Ein Zug aus einer Reise: Links bleibt die Reise markiert
+  const active = (detail?.path === '/zug' && trail && route.path === '/verbindungen' ? trail : detail)?.params.get('id') ?? undefined
   switch (route.path) {
     case '/verbindungen': return <ResultsPage key={route.full} route={route} active={active} />
     case '/bahnhof': return <BoardPage key={route.params.get('id') ?? ''} route={route} active={active} />

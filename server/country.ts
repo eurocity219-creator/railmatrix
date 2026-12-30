@@ -56,3 +56,59 @@ export function countryAt(lat: number, lon: number): string | undefined {
   memo.set(key, found)
   return found
 }
+
+/** Abstand in Kilometern zur nächsten Grenzlinie eines Landes. */
+function distance(s: Shape, lat: number, lon: number): number {
+  const kx = 111.3 * Math.cos((lat * Math.PI) / 180)
+  let best = Infinity
+  for (const ring of s.rings)
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const ax = (ring[j][0] - lon) * kx
+      const ay = (ring[j][1] - lat) * 111.3
+      const bx = (ring[i][0] - lon) * kx
+      const by = (ring[i][1] - lat) * 111.3
+      const dx = bx - ax
+      const dy = by - ay
+      const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)))
+      best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy))
+    }
+  return best
+}
+const close = (s: Shape, lat: number, lon: number, deg: number) => lon > s.box[0] - deg * 2 && lon < s.box[2] + deg * 2 && lat > s.box[1] - deg && lat < s.box[3] + deg
+
+/** Die ersten beiden Stellen einer internationalen Bahnhofsnummer */
+const UIC: Record<string, string> = {
+  10: 'FI', 51: 'PL', 52: 'BG', 53: 'RO', 54: 'CZ', 55: 'HU', 56: 'SK', 70: 'GB', 71: 'ES', 73: 'GR', 74: 'SE', 76: 'NO', 78: 'HR', 79: 'SI',
+  80: 'DE', 81: 'AT', 82: 'LU', 83: 'IT', 84: 'NL', 85: 'CH', 86: 'DK', 87: 'FR', 88: 'BE', 94: 'PT',
+}
+const owners = new Map<string, string | undefined>()
+/**
+ * Land eines Bahnhofs. An Grenzen zählt die Kennung: Konstanz ist deutsch, liegt auf vereinfachten Karten aber in der Schweiz.
+ * Inseln und Häfen, die die vereinfachte Küste abschneidet, gehören zum nächsten Land.
+ */
+export function countryOf(id: string | undefined, lat: number, lon: number): string | undefined {
+  const key = `${id ?? ''}|${lat.toFixed(3)},${lon.toFixed(3)}`
+  if (owners.has(key)) return owners.get(key)
+  const inside = countryAt(lat, lon)
+  const dhid = id?.match(/(?:^|[_-])(de|at|ch|it|fr|li):\d/i)?.[1]?.toUpperCase()
+  const code = dhid ?? UIC[id?.match(/(?<!\d)(\d\d)\d{5}(?!\d)/)?.[1] ?? '']
+  let out = inside
+  if (code && code !== inside) {
+    const s = load().find((x) => x.c === code)
+    if (s && close(s, lat, lon, 0.4) && distance(s, lat, lon) < (dhid ? 40 : 12)) out = code
+  }
+  if (!out) {
+    let best = 40
+    for (const s of load()) {
+      if (!close(s, lat, lon, 0.5)) continue
+      const d = distance(s, lat, lon)
+      if (d < best) {
+        best = d
+        out = s.c
+      }
+    }
+  }
+  if (owners.size > 5000) owners.clear()
+  owners.set(key, out)
+  return out
+}

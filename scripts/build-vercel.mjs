@@ -1,5 +1,6 @@
 /** Legt das Ergebnis im Format der Build Output API ab: statische App plus eine Funktion für /api. */
-import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
@@ -13,10 +14,12 @@ cpSync(join(root, 'dist'), join(out, 'static'), { recursive: true })
 await build({ entryPoints: [join(root, 'server/node.ts')], bundle: true, minify: true, platform: 'node', format: 'esm', target: 'node22', outfile: join(fn, 'index.mjs') })
 const json = (path, data) => writeFileSync(path, JSON.stringify(data, null, 2))
 json(join(fn, '.vc-config.json'), { runtime: 'nodejs22.x', handler: 'index.mjs', launcherType: 'Nodejs', shouldAddHelpers: false, maxDuration: 30, regions: ['fra1'] })
+// Nur das eine eingebettete Skript darf laufen, erkannt an seinem Fingerabdruck
+const inline = [...readFileSync(join(root, 'dist/index.html'), 'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, code]) => `'sha256-${createHash('sha256').update(code).digest('base64')}'`).join(' ')
 const secure = {
   'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'DENY',
   'Permissions-Policy': 'geolocation=(self), camera=(), microphone=()',
-  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  'Content-Security-Policy': `default-src 'self'; script-src 'self' ${inline}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`,
 }
 json(join(out, 'config.json'), {
   version: 3,
@@ -24,6 +27,7 @@ json(join(out, 'config.json'), {
     { src: '/(.*)', headers: secure, continue: true },
     { src: '/assets/(.*)', headers: { 'Cache-Control': 'public, max-age=31536000, immutable' }, continue: true },
     { src: '/geo/(.*)', headers: { 'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800' }, continue: true },
+    { src: '/(icon.svg|manifest.webmanifest|.*\\.png)', headers: { 'Cache-Control': 'public, max-age=3600' }, continue: true },
     { src: '/sw.js', headers: { 'Cache-Control': 'no-cache' }, continue: true },
     { src: '^/api/.*$', dest: '/api' },
     { handle: 'filesystem' },

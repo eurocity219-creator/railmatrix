@@ -49,7 +49,11 @@ export interface Call {
   track?: string
   planTrack?: string
   trackSrc?: SourceId
+  /** Der ganze Halt entfällt */
   cancelled?: boolean
+  /** Nur Ankunft oder nur Abfahrt entfällt: Der Zug beginnt oder endet heute hier */
+  arrCancelled?: boolean
+  depCancelled?: boolean
   noBoard?: boolean
   noAlight?: boolean
   extra?: boolean
@@ -110,6 +114,8 @@ export interface Journey {
   minutes: number
   transfers: number
   legs: Leg[]
+  /** Wann die Zeiten geholt wurden */
+  updatedAt?: string
 }
 
 export interface JourneyList {
@@ -169,6 +175,9 @@ export interface Reason {
   src: SourceId
   at?: string
   kind: 'delay' | 'quality' | 'info'
+  /** Ausführlicher Text der Meldung, und ihr Titel, damit sie nicht doppelt erscheint */
+  detail?: string
+  notice?: string
 }
 
 export interface DelayStep {
@@ -177,6 +186,8 @@ export interface DelayStep {
   /** Halt, wenn die Verspätung beim Aufenthalt entstand */
   dwell: boolean
   minutes: number
+  /** Noch nicht passiert, nur vorhergesagt */
+  ahead?: boolean
 }
 
 export interface Turnaround {

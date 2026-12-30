@@ -2,7 +2,8 @@
 import type {
   Basis, BoardRow, Call, Journey, Leg, Line, MapTrain, Mode, Moment, Notice, Station, Trip, TripLeg,
 } from '../shared/types.ts'
-import { countryAt } from './country.ts'
+import { sameStop } from '../shared/names.ts'
+import { countryAt, countryOf } from './country.ts'
 import { load, query } from './http.ts'
 import { decodePolyline } from './polyline.ts'
 
@@ -232,7 +233,7 @@ const cleanTrack = (t?: string) => t?.replace(/^(Gleis|Gl\.?|Fern|Bstg\.?|Bahnst
 export function toCall(p: MPlace, rt: boolean): Call {
   return {
     id: p.stopId ?? `${p.lat},${p.lon}`, name: tidy(p.name), lat: p.lat, lon: p.lon,
-    country: countryAt(p.lat, p.lon), tz: p.tz,
+    country: countryOf(p.stopId, p.lat, p.lon), tz: p.tz,
     arr: moment(p.scheduledArrival, p.arrival, rt, p.arrivalTimestampReason),
     dep: moment(p.scheduledDeparture, p.departure, rt, p.departureTimestampReason),
     track: cleanTrack(p.track), planTrack: cleanTrack(p.scheduledTrack),
@@ -372,7 +373,7 @@ export function toStation(m: MMatch): Station {
   const name = kind === 'address' && m.street ? `${m.street}${m.houseNumber ? ` ${m.houseNumber}` : ''}` : tidy(m.name)
   return {
     id: kind === 'stop' ? m.id : `${m.lat.toFixed(5)},${m.lon.toFixed(5)}`, name, lat: m.lat, lon: m.lon, kind,
-    country: m.country?.toUpperCase() || countryAt(m.lat, m.lon),
+    country: (countryAt(m.lat, m.lon) ? undefined : m.country?.toUpperCase()) || countryOf(kind === 'stop' ? m.id : undefined, m.lat, m.lon),
     region: region?.name === name ? undefined : region?.name,
     modes: m.modes ? [...new Set(m.modes.map(toMode))] : undefined,
   }
@@ -434,7 +435,9 @@ export function mergeTwins(rows: BoardRow[]): BoardRow[] {
     const i = out.findIndex((o) => {
       if (Math.abs(Date.parse(o.at.plan) - Date.parse(r.at.plan)) > 120_000) return false
       if (o.tripId === r.tripId) return true
-      return o.line.number && r.line.number ? o.line.number === r.line.number && isRail(o.line.mode) === isRail(r.line.mode) : o.line.name === r.line.name && o.direction === r.direction && o.track === r.track && o.at.plan === r.at.plan
+      const facing = sameStop(o.direction, r.direction) || !!o.via?.some((v) => r.via?.includes(v))
+      // Kurze Nummern sind oft Liniennummern: Jeder Flytoget heißt "1", egal wohin
+      return o.line.number && r.line.number ? o.line.number === r.line.number && isRail(o.line.mode) === isRail(r.line.mode) && (o.line.number.length > 2 || facing) : o.line.name === r.line.name && o.direction === r.direction && o.track === r.track && o.at.plan === r.at.plan
     })
     if (i < 0) {
       out.push(r)

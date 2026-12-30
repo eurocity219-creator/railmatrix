@@ -7,7 +7,7 @@ import stations from '../data/de-stations.json' with { type: 'json' }
 import { load, query } from '../http.ts'
 import { DB_DELAY, DB_QUALITY } from '../reasons.ts'
 import { iso, localDate, localTime, localToUtc } from '../time.ts'
-import { type BoardUpdate, digits, plain, report, type Source } from './types.ts'
+import { type BoardUpdate, digits, plain, report, sameStop, type Source } from './types.ts'
 
 const TZ = 'Europe/Berlin'
 const HOUR = 3600_000
@@ -42,7 +42,7 @@ export interface DbfRow {
   train: string; trainNumber?: string; destination?: string; platform?: string; scheduledPlatform?: string
   scheduledArrival?: string; scheduledDeparture?: string; delayArrival?: number | null; delayDeparture?: number | null
   isCancelled?: boolean | number; missingRealtime?: boolean
-  route?: { name: string }[]
+  route?: { name: string; isCancelled?: boolean | number; isAdditional?: boolean | number }[]
   messages?: { delay?: DbfMessage[]; qos?: DbfMessage[] }
 }
 
@@ -65,7 +65,7 @@ export function nearest(hhmm: string, near: number, tz: string): number {
   return best
 }
 
-export function fromDbf(rows: DbfRow[], arrivals: boolean, near: number): BoardUpdate[] {
+export function fromDbf(rows: DbfRow[], arrivals: boolean, near: number, here = ''): BoardUpdate[] {
   const out: BoardUpdate[] = []
   for (const r of rows) {
     const plan = arrivals ? r.scheduledArrival : r.scheduledDeparture
@@ -75,11 +75,16 @@ export function fromDbf(rows: DbfRow[], arrivals: boolean, near: number): BoardU
     const reasons: Reason[] = []
     for (const m of (r.messages?.delay ?? []).slice(0, 3)) reasons.push({ text: m.text, textEn: english(m.text), src: 'dbf', kind: 'delay' })
     for (const m of (r.messages?.qos ?? []).slice(0, 4)) if (!/^Keine Qualit/.test(m.text)) reasons.push({ text: m.text, textEn: english(m.text), src: 'dbf', kind: 'quality' })
+    // Endet oder beginnt der Zug heute hier, steht das nur am Laufweg
+    const route = r.route ?? []
+    const self = here ? route.findIndex((x) => sameStop(x.name, here)) : -1
+    const rest = self < 0 ? [] : arrivals ? route.slice(0, self) : route.slice(self + 1)
     out.push({
       number: digits(r.trainNumber), name: r.train, category: r.train.split(' ')[0],
       other: arrivals ? r.route?.[0]?.name : r.destination, plan: iso(at),
-      live: r.missingRealtime || delay === null || delay === undefined ? undefined : iso(at + delay * 60000),
-      track: r.platform ?? undefined, planTrack: r.scheduledPlatform ?? undefined, cancelled: !!r.isCancelled, reasons: unique(reasons),
+      live: r.missingRealtime || delay === null || delay === undefined ? undefined : iso(at + delay * 60000), soft: delay === 0 || undefined,
+      dropped: route.filter((x) => x.isCancelled).map((x) => x.name),
+      track: r.platform ?? undefined, planTrack: r.scheduledPlatform ?? undefined, cancelled: !!r.isCancelled || (rest.length > 0 && rest.every((x) => x.isCancelled)), reasons: unique(reasons),
     })
   }
   return out
@@ -130,17 +135,23 @@ export function fromTimetable(plan: Stop[], changes: Stop[], arrivals: boolean):
     const path = (b?.cpth ?? a.ppth ?? '').split('|')
     const codes = [...(b?.m ?? []), ...(c?.m ?? [])].sort((x, y) => y.ts.localeCompare(x.ts))
     const reasons: Reason[] = []
+    const gone = new Set(codes.flatMap((m) => (m.t === 'q' ? REPLACES[m.c] ?? [] : [])))
     for (const m of codes) {
+      if (m.t === 'q' && gone.has(m.c)) continue
       const t = m.t === 'd' ? DB_DELAY[m.c] : m.t === 'q' ? DB_QUALITY[m.c] : undefined
       if (t) reasons.push({ text: t[0], textEn: t[1], src: 'db', kind: m.t === 'd' ? 'delay' : 'quality', at: m.ts ? iso(stamp(m.ts)) : undefined })
     }
     out.push({
       number: digits(p.n), category: p.c, name: [p.c, a && p.l ? p.l : p.n].filter(Boolean).join(' '),
       other: arrivals ? path[0] : path.at(-1), plan: iso(stamp(a.pt)),
-      live: b ? iso(stamp(b.ct ?? a.pt)) : undefined, track: b?.cp ?? a.pp, planTrack: a.pp, cancelled: b?.cs === 'c', reasons: unique(reasons),
+      live: b ? iso(stamp(b.ct ?? a.pt)) : undefined, soft: (b && (!b.ct || b.ct === a.pt)) || undefined, track: b?.cp ?? a.pp, planTrack: a.pp, cancelled: b?.cs === 'c', reasons: unique(reasons),
     })
   }
   return out
+}
+/** Manche Meldungen heben andere auf: 84 die Wagenreihung, 88 alle Mängel, 89 fehlende Reservierungen. */
+const REPLACES: Record<number, number[]> = {
+  62: [36], 73: [74], 74: [73], 75: [76], 76: [75], 84: [80, 82, 85], 88: [80, 82, 83, 85, 86, 87, 90, 91, 92, 93, 96, 97, 98], 89: [86, 87], 96: [97], 97: [96],
 }
 function unique(list: Reason[]): Reason[] {
   const seen = new Set<string>()
@@ -160,11 +171,11 @@ async function timetable(eva: number, from: number, hours: number, arrivals: boo
 }
 
 /** Tafel eines deutschen Bahnhofs aus der jeweils verfügbaren Quelle. */
-export async function germanBoard(eva: number, around: number, arrivals: boolean, hours = 2): Promise<BoardUpdate[]> {
+export async function germanBoard(eva: number, around: number, arrivals: boolean, hours = 2, here = ''): Promise<BoardUpdate[]> {
   if (hasKey()) return timetable(eva, around, hours, arrivals)
   const data = await load<{ departures?: DbfRow[]; error?: string }>(
     `https://dbf.finalrewind.org/${eva}.json?${query({ version: 3, limit: 90 })}`, { ttl: 60, timeout: 8000 })
-  return fromDbf(data.departures ?? [], arrivals, around)
+  return fromDbf(data.departures ?? [], arrivals, around, here)
 }
 
 /** Der Halt, an dem es für diesen Zug gerade spannend ist. */
@@ -187,22 +198,24 @@ export const germany: Source = {
     const st = evaFor(f.call)
     if (!st) return undefined
     const plan = (f.arrivals ? f.call.arr : f.call.dep)!.plan
-    const rows = await germanBoard(st.eva, Date.parse(plan), f.arrivals, 1)
+    const rows = await germanBoard(st.eva, Date.parse(plan), f.arrivals, 1, st.name)
     const hit = rows.find((r) => r.plan === iso(Date.parse(plan)) && matches(r, trip.line.number, trip.line.name))
       ?? rows.find((r) => r.number && r.number === trip.line.number && Math.abs(Date.parse(r.plan) - Date.parse(plan)) < 5 * 60_000)
     if (!hit) return { report: report(srcId(), 'nomatch', { at: f.call.name }) }
-    const live = hit.live && { at: hit.live, seen: false }
+    const live = hit.live && { at: hit.live, seen: false, soft: hit.soft }
+    const gone = hit.dropped ?? []
     return {
       report: report(srcId(), 'ok', {
         at: f.call.name, cancelled: hit.cancelled || undefined,
-        delay: hit.live ? Math.round((Date.parse(hit.live) - Date.parse(hit.plan)) / 60000) : undefined,
+        delay: hit.live && !hit.soft ? Math.round((Date.parse(hit.live) - Date.parse(hit.plan)) / 60000) : undefined,
       }),
       reasons: hit.reasons,
       updates: [{
         name: f.call.name, planDep: f.arrivals ? undefined : hit.plan, planArr: f.arrivals ? hit.plan : undefined,
         dep: f.arrivals || !live ? undefined : live, arr: f.arrivals && live ? live : undefined,
-        track: hit.track, planTrack: hit.planTrack, cancelled: hit.cancelled,
+        track: hit.track, planTrack: hit.planTrack, arrCancelled: f.arrivals ? hit.cancelled : undefined, depCancelled: f.arrivals ? undefined : hit.cancelled,
       }],
+      dropped: gone.length ? gone : undefined,
     }
   },
   async board(station, rows, arrivals, now) {
@@ -211,7 +224,7 @@ export const germany: Source = {
     if (Math.abs(first - now) > 3 * HOUR) return undefined
     const st = evaFor(station)
     if (!st) return undefined
-    const updates = await germanBoard(st.eva, Math.max(first, now - HOUR), arrivals)
+    const updates = await germanBoard(st.eva, Math.max(first, now - HOUR), arrivals, 2, st.name)
     return { report: report(srcId(), 'ok', { at: st.name }), updates }
   },
   async ping() {
@@ -219,8 +232,11 @@ export const germany: Source = {
   },
 }
 
+/** "S1" mit Nummer 1 und "ICE 582" mit Nummer 582: Die Nummer steckt schon im Namen und beweist nichts. */
+export const lineNumber = (number?: string, name?: string) => !!number && /^\D{0,8}0*(\d+)$/.exec(name ?? '')?.[1] === number && number.length < 3
 export function matches(u: { number?: string; name?: string }, number?: string, name?: string): boolean {
-  if (u.number && number && u.number === number) return true
+  // Zwei bekannte Zugnummern entscheiden allein. Sonst bekäme die S1 die Daten der Gegenrichtung.
+  if (u.number && number && !lineNumber(u.number, u.name) && !lineNumber(number, name)) return u.number === number
   // "S S1" und "RE RE5" meinen S1 und RE5
   const k = (s?: string) => s?.replace(/\s+/g, '').toLowerCase().replace(/^([a-z]+)\1(?=\d)/, '$1')
   return !!u.name && !!name && k(u.name) === k(name)

@@ -14,6 +14,10 @@ export type Params = Record<string, string | number | boolean | undefined | null
 const STATIC = import.meta.env.VITE_DEMO_ONLY === '1'
 
 export async function request<R>(path: string, params: Params = {}, signal?: AbortSignal): Promise<R> {
+  return (await fetchData<R>(path, params, signal)).data
+}
+/** `old`: Der Service Worker hat mangels Netz den letzten bekannten Stand geliefert. */
+async function fetchData<R>(path: string, params: Params, signal?: AbortSignal): Promise<{ data: R; old: boolean }> {
   const q = new URLSearchParams()
   for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== '' && v !== false) q.set(k, v === true ? '1' : String(v))
   const { lang, demo } = settings.get()
@@ -23,7 +27,7 @@ export async function request<R>(path: string, params: Params = {}, signal?: Abo
     const [{ handle }, { demo: backend }] = await Promise.all([import('../../server/api.ts'), import('../../server/demo/motis.ts')])
     const out = await handle(new URL(`https://demo.local/api/${path}?${q}`), async () => backend)
     if (out.status !== 200) throw new RequestError((out.body as ApiError).error)
-    return structuredClone(out.body) as R
+    return { data: structuredClone(out.body) as R, old: false }
   }
   let res: Response
   try {
@@ -36,7 +40,13 @@ export async function request<R>(path: string, params: Params = {}, signal?: Abo
     const body = (await res.json().catch(() => null)) as ApiError | null
     throw new RequestError(body?.error ?? 'upstream')
   }
-  return res.json() as Promise<R>
+  return { data: (await res.json()) as R, old: res.headers.get('X-Old') === '1' }
+}
+/** Zeitpunkt, zu dem der Server die Antwort zusammengestellt hat */
+function madeAt(data: unknown): number | undefined {
+  const d = data as { updatedAt?: string; trip?: { updatedAt?: string } } | null
+  const t = Date.parse(d?.updatedAt ?? d?.trip?.updatedAt ?? '')
+  return Number.isNaN(t) ? undefined : t
 }
 
 interface Hit { data: unknown; at: number }
@@ -64,10 +74,10 @@ export function useApi<R>(path: string | null, params: Params = {}, every = 0): 
       busy = true
       setState((o) => ({ key, loading: true, error: o.key === key ? o.error : undefined }))
       try {
-        const data = await request<R>(path, params, ctl.signal)
+        const { data, old } = await fetchData<R>(path, params, ctl.signal)
         if (memory.size > 60) memory.delete(memory.keys().next().value!)
-        memory.set(key, { data, at: Date.now() })
-        if (!ctl.signal.aborted) setState({ key, loading: false })
+        memory.set(key, { data, at: (old ? madeAt(data) : undefined) ?? Date.now() })
+        if (!ctl.signal.aborted) setState({ key, loading: false, error: old ? new RequestError('offline') : undefined })
       } catch (e) {
         if (!ctl.signal.aborted) setState({ key, loading: false, error: e instanceof RequestError ? e : new RequestError('upstream') })
       }

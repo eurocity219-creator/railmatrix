@@ -1,7 +1,7 @@
 import { useMemo, useState, useSyncExternalStore } from 'react'
 import type { Journey, TripLeg, WalkLeg } from '../../shared/types.ts'
 import { Icon } from '../components/icons.tsx'
-import { AxisGrid, AxisHead, axisFor, Strip } from '../components/Matrix.tsx'
+import { AxisHead, axisFor, Strip } from '../components/Matrix.tsx'
 import { RailMap } from '../components/RailMap.tsx'
 import { Stops } from '../components/Stops.tsx'
 import { BackButton, Delay, IconButton, Problem, ShareButton, Skeleton, Stale, Time, Track, TrainName, useNow } from '../components/ui.tsx'
@@ -42,16 +42,16 @@ export function JourneyPage({ route }: { route: Route }) {
     <div className="page journey-page">
       <header className="bar is-blue">
         <BackButton />
-        <h1 className="bar-title"><b>{shortName(from?.name ?? '')}</b><b>{shortName(to?.name ?? '')}</b><small>{day(best(j.dep), t, true)}</small></h1>
+        <h1 className="bar-title"><b>{shortName(from?.name ?? '')}</b><b>{shortName(to?.name ?? '')}</b><small>{day(best(j.dep), t, true, from?.tz)}</small></h1>
         <IconButton icon="save" fill={!!mine} pressed={!!mine} label={t(mine ? 'unsave' : 'save')} onClick={toggle} />
         <ShareButton title={`${from?.name}, ${to?.name}`} />
       </header>
-      <Stale q={q.data || !q.error ? q : { ...q, at: mine ? Date.parse(mine.at) : Date.now() }} />
+      <Stale q={q.data || !q.error ? q : { ...q, at: Date.parse(j.updatedAt ?? mine?.at ?? '') || undefined }} />
       <div className="journey-body">
         <section className="journey-sum">
           <p className="journey-times"><Time m={j.dep} tz={from?.tz} big /><span className="dash" aria-hidden="true" /><Time m={j.arr} tz={to?.tz} big /></p>
           <p className="journey-facts"><b>{span(j.minutes, t)}</b><span>{changes(j.transfers, t)}</span><Delay minutes={arrDelay} live={arrDelay !== undefined} /></p>
-          <div className="matrix is-single"><AxisHead axis={axis} /><AxisGrid axis={axis} /><Strip j={j} axis={axis} /></div>
+          <div className="matrix is-single"><AxisHead axis={axis} /><Strip j={j} axis={axis} /></div>
           {(arrDelay ?? 0) >= 60 ? <p className="hint"><Icon name="info" size={18} />{t('compensation')}</p> : null}
         </section>
         <ol className="legs">
@@ -111,7 +111,7 @@ function Leg({ l }: { l: TripLeg }) {
       {mid > 0 ? (
         <button type="button" className="leg-more" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name={open ? 'up' : 'down'} size={16} />{mid === 1 ? t('stops1') : t('stopsN', { n: mid })}, {span(minutes, t)}</button>
       ) : <p className="leg-more is-plain">{t('nonstop')}, {span(minutes, t)}</p>}
-      {open ? <Stops calls={l.calls} mode={l.line.mode} live={l.live} /> : null}
+      {open ? <Stops calls={l.calls.slice(1, -1)} mode={l.line.mode} live={l.live} inner /> : null}
       <div className="leg-end">
         <Time m={b.arr} tz={b.tz} cancelled={l.cancelled || b.cancelled} />
         <b>{b.name}</b>

@@ -1,8 +1,9 @@
 /** Norwegen über Entur (Journey Planner v3, NLOD): Ist-Zeiten und Störungsmeldungen. */
-import type { Reason } from '../../shared/types.ts'
+import type { Notice, Reason } from '../../shared/types.ts'
 import { load } from '../http.ts'
 import { iso, localDate } from '../time.ts'
-import { type BoardUpdate, report, type Source, type StopUpdate } from './types.ts'
+import { overlap } from './merge.ts'
+import { type BoardUpdate, report, serviceDay, type Source, type StopUpdate } from './types.ts'
 
 const URL_ = 'https://api.entur.io/journey-planner/v3/graphql'
 interface Multi { value: string; language?: string }
@@ -29,7 +30,16 @@ export function noUpdates(j: NoJourney): StopUpdate[] {
     }
   })
 }
+/** Nur wenn die Meldung von Verspätung oder Ausfall spricht, ist sie ein Grund. Ein defekter Aufzug ist keiner. */
+const isCause = (s: string) => /forsink|innstil|kansell|delay|cancel|signalfeil|feil på (tog|signal|spor|kontakt|strøm|infra)|sporveksel|kontaktledning|avspor|ras\b|flom|personpåkjør/i.test(s) && !/heis|rulletrapp|toalett|venterom|parkering|elevator|escalator|toilet/i.test(s)
 const say = (m?: Multi[], lang = 'no') => (m?.find((x) => x.language?.startsWith(lang)) ?? m?.[0])?.value
+
+function toReason(s: NoSituation): Reason[] {
+  const text = say(s.summary) ?? say(s.description)
+  if (!text) return []
+  const all = [...(s.summary ?? []), ...(s.description ?? [])].map((m) => m.value).join(' ')
+  return [{ text, textEn: say(s.summary, 'en') ?? say(s.description, 'en'), src: 'no', kind: isCause(all) ? 'delay' : 'info' }]
+}
 
 export const norway: Source = {
   id: 'no',
@@ -38,21 +48,23 @@ export const norway: Source = {
   async trip(trip) {
     const id = trip.tripId.match(/([A-Z]{3}:ServiceJourney:[\w-]+)/)?.[1]
     if (!id) return undefined
-    const day = localDate(Date.parse((trip.calls[0].dep ?? trip.calls[0].arr)!.plan), 'Europe/Oslo')
+    const day = serviceDay(trip.tripId) ?? localDate(Date.parse((trip.calls[0].dep ?? trip.calls[0].arr)!.plan), 'Europe/Oslo')
     const res = await gql<{ serviceJourney?: NoJourney }>(
       `{serviceJourney(id:"${id}"){situations{summary{value language}description{value language}}estimatedCalls(date:"${day}"){quay{publicCode name}aimedArrivalTime expectedArrivalTime actualArrivalTime aimedDepartureTime expectedDepartureTime actualDepartureTime realtime cancellation}}}`, 20)
     const j = res.data?.serviceJourney
     if (!j?.estimatedCalls?.length) return { report: report('no', 'nomatch') }
     const updates = noUpdates(j)
+    if (!overlap(trip, updates)) return { report: report('no', 'nomatch') }
     const next = updates.find((u) => (u.dep && !u.dep.seen) || (u.arr && !u.arr.seen))
     const m = next?.dep ? [next.dep.at, next.planDep] : [next?.arr?.at, next?.planArr]
-    const reasons = (j.situations ?? []).slice(0, 3).flatMap((s): Reason[] => {
-      const text = say(s.summary) ?? say(s.description)
-      return text ? [{ text, textEn: say(s.summary, 'en') ?? say(s.description, 'en'), src: 'no', kind: 'info' }] : []
+    const reasons = (j.situations ?? []).slice(0, 4).flatMap(toReason).filter((r) => r.kind === 'delay')
+    const notices = (j.situations ?? []).slice(0, 4).flatMap((s): Notice[] => {
+      const title = say(s.summary) ?? say(s.description)
+      return title ? [{ title, text: s.summary?.length ? say(s.description) : undefined }] : []
     })
     return {
       report: report('no', 'ok', { at: next?.name, delay: m[0] && m[1] ? Math.round((Date.parse(m[0]) - Date.parse(m[1])) / 60000) : undefined }),
-      updates, reasons, cancelled: j.estimatedCalls.every((c) => c.cancellation),
+      updates, reasons, notices, cancelled: j.estimatedCalls.every((c) => c.cancellation),
     }
   },
   async board(station, rows, arrivals, now) {
@@ -67,10 +79,7 @@ export const norway: Source = {
       return {
         key: c.serviceJourney?.id, plan: iso(Date.parse(arrivals ? c.aimedArrivalTime : c.aimedDepartureTime)), live: c.realtime && live ? iso(Date.parse(live)) : undefined,
         track: c.quay?.publicCode, cancelled: c.cancellation,
-        reasons: (c.situations ?? []).slice(0, 2).flatMap((s): Reason[] => {
-          const text = say(s.summary) ?? say(s.description)
-          return text ? [{ text, textEn: say(s.summary, 'en') ?? say(s.description, 'en'), src: 'no', kind: 'info' }] : []
-        }),
+        reasons: (c.situations ?? []).slice(0, 3).flatMap(toReason),
       }
     })
     return { report: report('no', 'ok', { at: station.name }), updates }

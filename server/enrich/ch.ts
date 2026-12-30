@@ -2,7 +2,7 @@
 import type { Coach, Formation } from '../../shared/types.ts'
 import { load, query } from '../http.ts'
 import { iso, localDate } from '../time.ts'
-import { type BoardUpdate, digits, report, type Source, type StopUpdate } from './types.ts'
+import { type BoardUpdate, digits, report, serviceDay, type Source, type StopUpdate } from './types.ts'
 
 const BASE = 'https://transport.opendata.ch/v1'
 const TZ = 'Europe/Zurich'
@@ -59,7 +59,7 @@ export const switzerland: Source = {
     const number = trip.line.number
     if (!number) return undefined
     const start = Date.parse(trip.calls[0].dep?.plan ?? trip.calls[0].arr!.plan)
-    const data = await load<{ trips?: ChTrip[] }>(`${BASE}/trip?${query({ number, date: localDate(start, TZ) })}`, { ttl: 30, timeout: 7000 })
+    const data = await load<{ trips?: ChTrip[] }>(`${BASE}/trip?${query({ number, date: serviceDay(trip.tripId) ?? localDate(start, TZ) })}`, { ttl: 30, timeout: 7000 })
     const plans = new Set(trip.calls.flatMap((c) => [c.arr?.plan, c.dep?.plan]).filter(Boolean).map((t) => iso(Date.parse(t!))))
     const scored = (data.trips ?? []).map((t) => {
       const updates = chUpdates(t, now)

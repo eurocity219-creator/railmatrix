@@ -15,11 +15,18 @@ export async function findTurnaround(backend: Backend, trip: Trip, side: 'before
   const call = side === 'before' ? trip.calls[0] : trip.calls.at(-1)!
   const own = side === 'before' ? call.dep : call.arr
   if (!own || !(trip.line.mode in FAMILY)) return undefined
-  const board = await backend.board({
-    stop: call.id, center: `${call.lat},${call.lon}`, time: own.plan, arrive: side === 'before', modes: RAIL,
-    n: 45, direction: side === 'before' ? 'EARLIER' : 'LATER', lang,
+  const ask = (time: string, direction: 'EARLIER' | 'LATER', n: number) => backend.board({
+    stop: call.id, center: `${call.lat},${call.lon}`, time, arrive: side === 'before', modes: RAIL, n, direction, lang,
   })
-  return pickTurnaround(trip, board.stopTimes, side)
+  const start = Date.parse(own.plan)
+  const soon = side === 'before' && start - Date.now() < 3 * 3600_000 && Date.now() - start < 3 * 3600_000
+  const [main, late_] = await Promise.all([
+    ask(own.plan, side === 'before' ? 'EARLIER' : 'LATER', 45),
+    // Tafeln sind nach Ist-Zeit sortiert. Ein stark verspäteter Zubringer steht erst hinter der eigenen Abfahrt.
+    soon ? ask(own.plan, 'LATER', 40).catch(() => undefined) : undefined,
+  ])
+  const seen = new Set<string>()
+  return pickTurnaround(trip, [...main.stopTimes, ...(late_?.stopTimes ?? [])].filter((e) => !seen.has(e.tripId) && seen.add(e.tripId)), side)
 }
 
 export function pickTurnaround(trip: Trip, entries: MStopTime[], side: 'before' | 'after'): Turnaround | undefined {

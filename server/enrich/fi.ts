@@ -26,11 +26,11 @@ export function fiUpdates(t: FiTrain): { updates: StopUpdate[]; causes: { code: 
     const plan = iso(Date.parse(r.scheduledTime))
     const live = r.actualTime ?? r.liveEstimateTime
     const m = live ? { at: iso(Date.parse(live)), seen: !!r.actualTime } : undefined
-    if (r.type === 'ARRIVAL') updates.push({ name: r.stationShortCode, planArr: plan, arr: m, track: r.commercialTrack || undefined, cancelled: r.cancelled || undefined })
+    if (r.type === 'ARRIVAL') updates.push({ name: r.stationShortCode, planArr: plan, arr: m, track: r.commercialTrack || undefined, arrCancelled: r.cancelled || undefined })
     else {
       const prev = updates.at(-1)
-      if (prev?.name === r.stationShortCode && !prev.planDep) Object.assign(prev, { planDep: plan, dep: m, track: r.commercialTrack || prev.track })
-      else updates.push({ name: r.stationShortCode, planDep: plan, dep: m, track: r.commercialTrack || undefined, cancelled: r.cancelled || undefined })
+      if (prev?.name === r.stationShortCode && !prev.planDep) Object.assign(prev, { planDep: plan, dep: m, track: r.commercialTrack || prev.track, depCancelled: r.cancelled || undefined })
+      else updates.push({ name: r.stationShortCode, planDep: plan, dep: m, track: r.commercialTrack || undefined, depCancelled: r.cancelled || undefined })
     }
   }
   return { updates, causes }
@@ -65,7 +65,7 @@ export const finland: Source = {
     return {
       report: report('fi', 'ok', { delay: m[0] && m[1] ? Math.round((Date.parse(m[0]) - Date.parse(m[1])) / 60000) : undefined, cancelled: train.cancelled || undefined }),
       updates, reasons: reasons.slice(0, 3), cancelled: train.cancelled,
-      vehicles: await this.vehicles!(number, day, trip.line.category).catch(() => undefined),
+      vehicles: await this.vehicles!(trip.line, day).catch(() => undefined),
     }
   },
   async board(station, rows, arrivals, now) {
@@ -85,9 +85,9 @@ export const finland: Source = {
     })
     return { report: report('fi', 'ok', { at: station.name }), updates }
   },
-  async vehicles(number, day) {
+  async vehicles(line, day) {
     interface Unit { vehicleNumber?: string; vehicleId?: number }
-    const c = await load<{ journeySections?: { locomotives: Unit[]; wagons: Unit[] }[] }>(`${BASE}/compositions/${day}/${number}`, { ttl: 600, headers, timeout: 5000 })
+    const c = await load<{ journeySections?: { locomotives: Unit[]; wagons: Unit[] }[] }>(`${BASE}/compositions/${day}/${line.number}`, { ttl: 600, headers, timeout: 5000 })
     const all = (c.journeySections ?? []).flatMap((s) => [...s.locomotives, ...s.wagons]).map((u) => u.vehicleNumber).filter((v): v is string => !!v)
     return [...new Set(all)]
   },

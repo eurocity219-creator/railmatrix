@@ -61,7 +61,8 @@ export function StationPicker({ title, hint, onPick, onClose, stopsOnly }: { tit
         <input ref={input} value={text} onChange={(e) => setText(e.target.value)} placeholder={hint} aria-label={title} autoComplete="off" autoCorrect="off" autoCapitalize="words" spellCheck={false} enterKeyHint="search" />
         {text ? <button type="button" className="clear" onClick={() => { setText(''); input.current?.focus() }} aria-label={t('clear')}><Icon name="close" size={18} /></button> : null}
       </form>
-      {term.length < 2 ? (
+      {q.error && term.length >= 2 && !list ? <p className="picker-note" role="alert">{t(q.error.code === 'offline' ? 'errOffline' : 'errUpstream')} <button type="button" className="as-link" onClick={q.reload}>{t('retry')}</button></p> : null}
+      {term.length < 2 || (q.error && !list) ? (
         <>
           <button type="button" className="station-row is-here" onClick={locate} disabled={geo === 'busy'}>
             <Icon name="here" /><span className="station-row-text"><b>{t(geo === 'busy' ? 'locating' : 'here')}</b>{geo === 'fail' ? <small role="alert">{t('noLocation')}</small> : null}</span>
@@ -74,7 +75,7 @@ export function StationPicker({ title, hint, onPick, onClose, stopsOnly }: { tit
       ) : q.loading || text.trim() !== term ? (
         <p className="picker-note" role="status">{t('loading')}</p>
       ) : (
-        <p className="picker-note" role="status">{q.error ? t(q.error.code === 'offline' ? 'errOffline' : 'errUpstream') : t('nothingFound')}</p>
+        <p className="picker-note" role="status">{t('nothingFound')}</p>
       )}
     </Sheet>
   )

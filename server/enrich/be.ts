@@ -1,8 +1,9 @@
 /** Belgien über iRail: Verspätung je Halt, Gleiswechsel, Störungen und Fahrzeugnummern. */
-import type { BoardRow, Notice, Trip } from '../../shared/types.ts'
+import type { BoardRow, Line, Notice, Trip } from '../../shared/types.ts'
 import { load, query } from '../http.ts'
 import { iso, localDate } from '../time.ts'
 import { focusCall } from './de.ts'
+import { overlap } from './merge.ts'
 import { type BoardUpdate, digits, type Findings, report, type Source, type StopUpdate } from './types.ts'
 
 const BASE = 'https://api.irail.be/v1'
@@ -23,7 +24,7 @@ const day = (ms: number) => {
 export function beUpdates(v: BeVehicle): StopUpdate[] {
   const list = v.stops?.stop ?? []
   return list.map((s, i) => {
-    const t = (plan?: string, delay?: string, seen = false) => (plan ? { at: iso((+plan + +(delay ?? 0)) * 1000), seen } : undefined)
+    const t = (plan?: string, delay?: string, seen = false) => (plan ? { at: iso((+plan + +(delay ?? 0)) * 1000), seen, soft: (!seen && !+(delay ?? 0)) || undefined } : undefined)
     const track = s.platforminfo?.name ?? s.platform
     return {
       name: s.stationinfo?.standardname ?? s.station,
@@ -31,11 +32,14 @@ export function beUpdates(v: BeVehicle): StopUpdate[] {
       planDep: i < list.length - 1 && s.scheduledDepartureTime ? iso(+s.scheduledDepartureTime * 1000) : undefined,
       arr: i > 0 ? t(s.scheduledArrivalTime, s.arrivalDelay, on(s.arrived)) : undefined,
       dep: i < list.length - 1 ? t(s.scheduledDepartureTime, s.departureDelay, on(s.left)) : undefined,
-      track: track && track !== '?' ? track : undefined, cancelled: on(s.canceled) || undefined, extra: on(s.isExtraStop) || undefined,
+      track: track && track !== '?' ? track : undefined,
+      arrCancelled: (i > 0 && on(s.arrivalCanceled ?? s.canceled)) || undefined, depCancelled: (i < list.length - 1 && on(s.departureCanceled ?? s.canceled)) || undefined, extra: on(s.isExtraStop) || undefined,
     }
   })
 }
-const idOf = (category: string, number: string) => `BE.NMBS.${category.replace(/\s/g, '')}${number}`
+/** iRail trennt "S11994" in die Linie S1 und den Zug 1994. Fehlt die Linie, sucht es einen fremden Zug. */
+export const beName = (line: Line) => `${/^S\s?\d+$/.test(line.name) ? line.name.replace(/\s/g, '') : line.category.replace(/\s/g, '') || 'IC'}${line.number}`
+export const beNumber = (vehicle: string) => vehicle.match(/^S\d+?(\d{4})$/)?.[1] ?? vehicle.match(/^S\d(\d{3})$/)?.[1] ?? digits(vehicle)
 
 /** Der Zuglauf-Dienst fällt gelegentlich aus. Dann hilft die Tafel am nächsten Halt. */
 async function fromBoard(self: Source, trip: Trip, now: number): Promise<Findings | undefined> {
@@ -45,10 +49,10 @@ async function fromBoard(self: Source, trip: Trip, now: number): Promise<Finding
   const b = await self.board!({ id: f.call.id, name: f.call.name.split(' / ')[0], lat: f.call.lat, lon: f.call.lon, kind: 'stop' }, [{ at } as BoardRow], f.arrivals, now)
   const hit = b?.updates.find((u) => u.number === trip.line.number && Date.parse(u.plan) === Date.parse(at.plan))
   if (!hit?.live) return { report: report('be', 'nomatch', { at: f.call.name }) }
-  const live = { at: hit.live, seen: false }
+  const live = { at: hit.live, seen: false, soft: hit.soft }
   return {
     report: report('be', 'ok', { at: f.call.name, delay: Math.round((Date.parse(hit.live) - Date.parse(hit.plan)) / 60000), cancelled: hit.cancelled || undefined }),
-    updates: [{ name: f.call.name, planDep: f.arrivals ? undefined : hit.plan, planArr: f.arrivals ? hit.plan : undefined, dep: f.arrivals ? undefined : live, arr: f.arrivals ? live : undefined, track: hit.track, cancelled: hit.cancelled }],
+    updates: [{ name: f.call.name, planDep: f.arrivals ? undefined : hit.plan, planArr: f.arrivals ? hit.plan : undefined, dep: f.arrivals ? undefined : live, arr: f.arrivals ? live : undefined, track: hit.track, arrCancelled: f.arrivals ? hit.cancelled : undefined, depCancelled: f.arrivals ? undefined : hit.cancelled }],
   }
 }
 
@@ -59,17 +63,16 @@ export const belgium: Source = {
   async trip(trip, now) {
     if (!trip.line.number) return undefined
     const start = Date.parse((trip.calls[0].dep ?? trip.calls[0].arr)!.plan)
-    const whole = load<BeVehicle>(`${BASE}/vehicle?${query({ id: idOf(trip.line.category || 'IC', trip.line.number), date: day(start), format: 'json', lang: 'de' })}`, { ttl: 30, timeout: 6000 })
+    const whole = load<BeVehicle>(`${BASE}/vehicle?${query({ id: `BE.NMBS.${beName(trip.line)}`, date: day(start), format: 'json', lang: 'de' })}`, { ttl: 30, timeout: 6000 })
     const v = await whole.catch(() => undefined)
     if (!v) return this.board ? fromBoard(this, trip, now) : undefined
     const updates = beUpdates(v)
-    if (!updates.length) return { report: report('be', 'nomatch') }
+    if (overlap(trip, updates) < 2) return { report: report('be', 'nomatch') }
     const next = updates.find((u) => (u.dep && Date.parse(u.dep.at) >= now) || (u.arr && Date.parse(u.arr.at) >= now)) ?? updates.at(-1)
     const m = next?.dep ? [next.dep.at, next.planDep] : [next?.arr?.at, next?.planArr]
     return {
       report: report('be', 'ok', { at: next?.name, delay: m[0] && m[1] ? Math.round((Date.parse(m[0]) - Date.parse(m[1])) / 60000) : undefined }),
-      updates, cancelled: updates.every((u) => u.cancelled),
-      vehicles: await this.vehicles!(trip.line.number, localDate(start, TZ), trip.line.category).catch(() => undefined),
+      updates, vehicles: await this.vehicles!(trip.line, localDate(start, TZ)).catch(() => undefined),
     }
   },
   async board(station, rows, arrivals, now) {
@@ -90,18 +93,18 @@ export const belgium: Source = {
         const name = e.vehicle.split('.').pop()!
         const track = e.platforminfo?.name ?? e.platform
         return {
-          number: digits(name), name, other: e.station, plan: iso(+e.time * 1000), live: iso((+e.time + +e.delay) * 1000),
+          number: beNumber(name), name, other: e.station, plan: iso(+e.time * 1000), live: iso((+e.time + +e.delay) * 1000), soft: !+e.delay || undefined,
           track: track === '?' ? undefined : track, cancelled: on(e.canceled), reasons: [],
         }
       }),
-      notices: (trouble.disturbance ?? []).filter((d) => d.type !== 'planned').slice(0, 3).map((d): Notice => ({ title: d.title, text: d.description, url: d.link })),
+      notices: (trouble.disturbance ?? []).filter((d) => d.type !== 'planned').slice(0, 3).map((d): Notice => ({ title: d.title, text: d.description, url: d.link && /^https?:\/\//.test(d.link) ? d.link : undefined })),
     }
   },
-  async vehicles(number, d, category) {
+  async vehicles(line, d) {
     const [y, m, dd] = d.split('-')
     interface Unit { materialNumber?: string | number }
     const c = await load<{ composition?: { segments?: { segment?: { composition?: { units?: { unit?: Unit[] } } }[] } } }>(
-      `${BASE}/composition?${query({ id: `${category || 'IC'}${number}`, date: `${dd}${m}${y.slice(2)}`, format: 'json' })}`, { ttl: 600, timeout: 5000 })
+      `${BASE}/composition?${query({ id: beName(line), date: `${dd}${m}${y.slice(2)}`, format: 'json' })}`, { ttl: 600, timeout: 5000 })
     const units = (c.composition?.segments?.segment ?? []).flatMap((s) => s.composition?.units?.unit ?? [])
     return [...new Set(units.map((u) => String(u.materialNumber ?? '')).filter((n) => n && n !== '0'))]
   },

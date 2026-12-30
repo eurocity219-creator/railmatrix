@@ -59,7 +59,7 @@ export const austria: Source = {
     return {
       report: report('at', 'ok', { at: f.call.name, cancelled: hit.cancelled || undefined, delay: hit.live ? Math.round((Date.parse(hit.live) - plan) / 60000) : undefined }),
       reasons: hit.reasons,
-      updates: [{ name: f.call.name, planDep: f.arrivals ? undefined : hit.plan, planArr: f.arrivals ? hit.plan : undefined, dep: f.arrivals ? undefined : live, arr: f.arrivals ? live : undefined, track: hit.track, planTrack: hit.planTrack, cancelled: hit.cancelled }],
+      updates: [{ name: f.call.name, planDep: f.arrivals ? undefined : hit.plan, planArr: f.arrivals ? hit.plan : undefined, dep: f.arrivals ? undefined : live, arr: f.arrivals ? live : undefined, track: hit.track, planTrack: hit.planTrack, arrCancelled: f.arrivals ? hit.cancelled : undefined, depCancelled: f.arrivals ? undefined : hit.cancelled }],
     }
   },
 }

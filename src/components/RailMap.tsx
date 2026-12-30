@@ -137,24 +137,33 @@ export function RailMap({ trains, selected, onSelect, onView, route, start, labe
       const now = Date.now()
       const { route: rt, selected: sel } = props.current
       if (rt) drawRoute(g, rt)
-      for (const p of list) {
+      const chosen = sel ? list.find((p) => p.t.id === sel) : undefined
+      if (chosen) {
+        // Die Strecke des gewählten Zuges bis zum nächsten Halt
+        g.beginPath()
+        chosen.path.forEach((p, i) => (i ? g.lineTo(...toScreen(p)) : g.moveTo(...toScreen(p))))
+        g.lineWidth = 5
+        g.lineCap = 'round'
+        g.strokeStyle = color.yellow
+        g.stroke()
+      }
+      for (const p of chosen ? [...list.filter((q) => q !== chosen), chosen] : list) {
         if (now < p.a - 60_000 || now > p.b + 60_000) continue
         const [x, y] = toScreen(along(p.path, (now - p.a) / (p.b - p.a || 1)))
         if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue
         const big = p.t.id === sel
         const R = big ? 8 : view.k < 3 ? 3.6 : 5
-        const m = p.t.mode
-        const c = color[`m-${m === 'highspeed' || m === 'longdistance' || m === 'night' || m === 'suburban' ? m : m === 'regional' || m === 'regionalfast' ? 'regional' : 'local'}`]
-        const lateTrain = p.t.delay >= 5
+        const c = color['m-highspeed']
+        const lateTrain = p.t.live && p.t.delay >= 5
         g.beginPath()
-        g.arc(x, y, R + 1.6, 0, 7)
-        g.fillStyle = lateTrain ? color.bad : color.paper
+        g.arc(x, y, R + (big ? 3 : 1.6), 0, 7)
+        g.fillStyle = big ? color.ink : color.paper
         g.fill()
         g.beginPath()
         g.arc(x, y, R, 0, 7)
-        g.fillStyle = p.t.live ? c : color.paper
+        g.fillStyle = big ? color.yellow : lateTrain ? color.bad : p.t.live ? c : color.paper
         g.fill()
-        if (!p.t.live) {
+        if (!p.t.live && !big) {
           g.lineWidth = 1.6
           g.strokeStyle = c
           g.stroke()
@@ -203,8 +212,9 @@ export function RailMap({ trains, selected, onSelect, onView, route, start, labe
       }
       g.font = `700 13px "Sofia Sans Condensed Variable", sans-serif`
       g.textBaseline = 'middle'
-      for (const s of [...rt.stops].sort((a, b) => +b.major - +a.major)) {
-        const [x, y] = toScreen([s.x, s.y])
+      // Erst alle Punkte, dann die Namen: Start und Ziel zuerst, jeder in der ersten freien Lage
+      const spots = rt.stops.map((s) => ({ s, p: toScreen([s.x, s.y]) }))
+      for (const { s, p: [x, y] } of spots) {
         g.beginPath()
         g.arc(x, y, s.major ? 5 : 3, 0, 7)
         g.fillStyle = color.paper
@@ -212,16 +222,21 @@ export function RailMap({ trains, selected, onSelect, onView, route, start, labe
         g.lineWidth = s.major ? 2.4 : 1.6
         g.strokeStyle = color['map-route']
         g.stroke()
+        if (s.major) taken.push([x - 6, y - 6, x + 6, y + 6])
+      }
+      for (const { s, p: [x, y] } of [...spots].sort((a, b) => +b.s.major - +a.s.major)) {
         const w = g.measureText(s.name).width
-        const left = x + w + 14 > W
-        const box: [number, number, number, number] = left ? [x - w - 12, y - 9, x + 6, y + 9] : [x - 6, y - 9, x + w + 12, y + 9]
-        if (taken.some((b) => b[0] < box[2] && b[2] > box[0] && b[1] < box[3] && b[3] > box[1])) continue
-        taken.push(box)
+        const places: [number, number][] = [[x + 9, y], [x - w - 9, y], [x - w / 2, y - 15], [x - w / 2, y + 15]]
+        const free = (bx: number, by: number) => bx > 2 && bx + w < W - 2 && by > 8 && by < H - 8 && !taken.some((b) => b[0] < bx + w + 3 && b[2] > bx - 3 && b[1] < by + 8 && b[3] > by - 8)
+        const at = places.find(([bx, by]) => free(bx, by)) ?? (s.major ? [Math.max(3, Math.min(W - w - 3, x - w / 2)), y > H / 2 ? y - 15 : y + 15] as [number, number] : undefined)
+        if (!at) continue
+        taken.push([at[0] - 3, at[1] - 8, at[0] + w + 3, at[1] + 8])
         g.lineWidth = 4
+        g.lineJoin = 'round'
         g.strokeStyle = color['map-land']
-        g.strokeText(s.name, left ? x - w - 9 : x + 9, y)
+        g.strokeText(s.name, at[0], at[1])
         g.fillStyle = color.ink
-        g.fillText(s.name, left ? x - w - 9 : x + 9, y)
+        g.fillText(s.name, at[0], at[1])
       }
     }
     const dirty = () => { frame ||= requestAnimationFrame(paint) }

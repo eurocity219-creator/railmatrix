@@ -20,15 +20,18 @@ function Trip({ s, onRemove }: { s: SavedJourney; onRemove?(): void }) {
   const q = useApi<Journey>(soon ? 'journey' : null, { id: s.id }, 60_000)
   const j = q.data ?? s.journey
   const issue = trouble(j, t)
-  const l = late(j.dep)
-  const next = j.legs.find((x): x is TripLeg => x.type === 'trip' && Date.parse(best(x.calls[0].dep!)) > now)
+  const l = late(j.arr)
+  const rides = j.legs.filter((x): x is TripLeg => x.type === 'trip')
+  const from = rides[0]?.calls[0].tz
+  const to = rides.at(-1)?.calls.at(-1)?.tz
+  const next = rides.find((x) => Date.parse(best(x.calls[0].dep!)) > now)
   return (
     <li className="saved-trip">
       <a href={href('/reise', { id: s.id })}>
-        <span className="saved-when">{day(j.dep.plan, t)}</span>
+        <span className="saved-when">{day(j.dep.plan, t, false, from)}</span>
         <span className="route-ends"><b>{shortName(s.from)}</b><b>{shortName(s.to)}</b></span>
-        <span className="saved-times"><Time m={j.dep} /><span className="dash" aria-hidden="true" /><Time m={j.arr} />{issue ? <span className={`issue is-${issue.level}`}><Icon name="warn" size={15} />{issue.text}</span> : l !== undefined ? <Delay minutes={l} /> : null}</span>
-        {next && start < now ? <small>{next.line.name}, {t('leavesAt', { t: clock(best(next.calls[0].dep!)) })}, {shortName(next.calls[0].name)}</small> : null}
+        <span className="saved-times"><Time m={j.dep} tz={from} /><span className="dash" aria-hidden="true" /><Time m={j.arr} tz={to} />{issue ? <span className={`issue is-${issue.level}`}><Icon name="warn" size={15} />{issue.text}</span> : l !== undefined ? <Delay minutes={l} /> : null}</span>
+        {next && start < now ? <small>{next.line.name}, {t('leavesAt', { t: clock(best(next.calls[0].dep!), next.calls[0].tz) })}, {shortName(next.calls[0].name)}</small> : null}
       </a>
       {onRemove ? <IconButton icon="trash" label={t('remove')} onClick={onRemove} /> : null}
     </li>
@@ -61,7 +64,7 @@ export function SavedPage() {
         {sorted.length > past.length ? <section><h2 className="list-title">{t('journeys')}</h2><ul className="saved-list">{sorted.filter((s) => !over(s, now)).map((s) => <Trip key={s.id} s={s} onRemove={() => drop(s.id)} />)}</ul></section> : null}
         {trains.length ? (
           <section><h2 className="list-title">{t('trains')}</h2><ul className="saved-list">
-            {trains.map((x) => <li key={x.id} className="saved-trip"><a href={href('/zug', { id: x.id })}><span className="saved-when">{x.name}</span><span className="route-ends"><b>{shortName(x.from)}</b><b>{shortName(x.to)}</b></span>{x.dep ? <small>{day(x.dep, t)}, {t('leavesAt', { t: clock(x.dep) })}</small> : null}</a><IconButton icon="trash" label={t('remove')} onClick={() => savedTrains.set((o) => o.filter((y) => y.id !== x.id))} /></li>)}
+            {trains.map((x) => <li key={x.id} className="saved-trip"><a href={href('/zug', { id: x.id })}><span className="saved-when">{x.name}</span><span className="route-ends"><b>{shortName(x.from)}</b><b>{shortName(x.to)}</b></span>{x.dep ? <small>{day(x.dep, t, false, x.tz)}, {t('plannedAt', { t: clock(x.dep, x.tz) })}</small> : null}</a><IconButton icon="trash" label={t('remove')} onClick={() => savedTrains.set((o) => o.filter((y) => y.id !== x.id))} /></li>)}
           </ul></section>
         ) : null}
         {stations.length ? (

@@ -47,6 +47,7 @@ function PickStation() {
 const B = (name: string, lat: number, lon: number, country: string): Station => ({ id: `stop:${lat.toFixed(4)},${lon.toFixed(4)}`, name, lat, lon, country, kind: 'stop' })
 const BIG = [B('Wien Hbf', 48.1851, 16.3778, 'AT'), B('Zürich HB', 47.3782, 8.5402, 'CH'), B('Berlin Hbf', 52.5251, 13.3694, 'DE'), B('Bruxelles-Midi', 50.8357, 4.3363, 'BE'), B('Helsinki', 60.1719, 24.9414, 'FI')]
 
+const rowKey = (r: BoardRow) => (r.tripId || r.line.name) + r.at.plan
 const FAST = ['highspeed', 'longdistance', 'night']
 type Filter = 'rail' | 'fast' | 'regio' | 'all'
 const MODES: Record<Filter, string> = { rail: '', fast: 'fast,long', regio: 'regional,suburban', all: 'fast,long,regional,suburban,local,coach,ferry' }
@@ -71,7 +72,7 @@ function BoardView({ route, active }: { route: Route; active?: string }) {
   const link = (more: Params) => boardLink({ id, name, lat: 0, lon: 0 }, { ort: p.get('ort'), an: arrivals, art: filter === 'rail' ? undefined : filter, zeit: time, ...more })
   const rows = useMemo(() => {
     const seen = new Set<string>()
-    return [...extra.before, ...(q.data?.rows ?? []), ...extra.after].filter((r) => !seen.has(r.tripId + r.at.plan) && seen.add(r.tripId + r.at.plan))
+    return [...extra.before, ...(q.data?.rows ?? []), ...extra.after].filter((r) => !seen.has(rowKey(r)) && seen.add(rowKey(r)))
   }, [q.data, extra.before, extra.after])
 
   const page = async (dir: 'before' | 'after') => {
@@ -91,7 +92,9 @@ function BoardView({ route, active }: { route: Route; active?: string }) {
   }
   const station = q.data?.station
   const toggle = () => savedStations.set((old) => (isFav ? old.filter((s) => s.id !== id) : [...old, { id, name, lat: station?.lat ?? 0, lon: station?.lon ?? 0, country: station?.country, kind: 'stop' }]))
-  const input = toLocalInput(time ? Date.parse(time) : Date.now())
+  // Uhrzeiten gelten am Bahnhof, nicht am Ort des Geräts
+  const tz = q.data?.rows[0]?.tz
+  const input = toLocalInput(time ? Date.parse(time) : Date.now(), tz)
   let lastDay = ''
   return (
     <div className={`page board-page ${arrivals ? 'is-arrivals' : 'is-departures'}`}>
@@ -105,8 +108,8 @@ function BoardView({ route, active }: { route: Route; active?: string }) {
         <Segmented label={t('station')} value={arrivals ? 'an' : 'ab'} options={[['ab', t('departures')], ['an', t('arrivals')]]} onChange={(v) => go(link({ an: v === 'an' }), true)} />
         {timing ? (
           <div className="when-fields">
-            <input type="date" aria-label={t('date')} value={input.date} onChange={(e) => e.target.value && go(link({ zeit: new Date(fromLocalInput(e.target.value, input.time)).toISOString() }), true)} />
-            <input type="time" aria-label={t('time')} value={input.time} onChange={(e) => e.target.value && go(link({ zeit: new Date(fromLocalInput(input.date, e.target.value)).toISOString() }), true)} />
+            <input type="date" aria-label={t('date')} value={input.date} onChange={(e) => e.target.value && go(link({ zeit: new Date(fromLocalInput(e.target.value, input.time, tz)).toISOString() }), true)} />
+            <input type="time" aria-label={t('time')} value={input.time} onChange={(e) => e.target.value && go(link({ zeit: new Date(fromLocalInput(input.date, e.target.value, tz)).toISOString() }), true)} />
           </div>
         ) : null}
       </header>
@@ -122,12 +125,13 @@ function BoardView({ route, active }: { route: Route; active?: string }) {
       {rows.length ? (
         <>
           <button type="button" className="more" disabled={busy === 'before'} onClick={() => page('before')}><Icon name="up" size={18} />{t(busy === 'before' ? 'loading' : 'earlier')}</button>
+          <p className="board-cols" aria-hidden="true"><span>{t('colTime')}</span><span>{t(arrivals ? 'colFrom' : 'colTo')}</span><span>{t('track')}</span></p>
           <ol className="board">
             {rows.map((r) => {
-              const d = day(r.at.plan, t, true)
+              const d = day(r.at.plan, t, true, r.tz)
               const head = d !== lastDay && (lastDay !== '' || d !== t('day0')) ? d : undefined
               lastDay = d
-              return <Row key={r.tripId + r.at.plan} r={r} head={head} active={active === r.tripId} here={name} arrivals={arrivals} />
+              return <Row key={rowKey(r)} r={r} head={head} active={active === r.tripId} here={name} arrivals={arrivals} />
             })}
           </ol>
           <button type="button" className="more" disabled={busy === 'after'} onClick={() => page('after')}><Icon name="down" size={18} />{t(busy === 'after' ? 'loading' : 'later')}</button>
@@ -148,24 +152,27 @@ function Row({ r, head, active, here, arrivals }: { r: BoardRow; head?: string; 
   const t = useT()
   const l = late(r.at)
   const en = settings.get().lang === 'en'
-  const reason = r.reasons?.find((x) => x.kind !== 'quality')
+  const reason = r.reasons?.find((x) => x.kind === 'delay')
   const show = reason && (r.cancelled || (l ?? 0) >= 3)
+  const inner = (
+    <>
+      <span className="board-time">
+        <b>{clock(r.at.plan, r.tz)}</b>
+        {r.cancelled ? null : l === undefined ? <span className="is-plan">{t('byPlan')}</span> : l >= 1 ? <span className="is-late">{clock(best(r.at), r.tz)}</span> : <span className="is-ok">{l <= -1 ? clock(best(r.at), r.tz) : t('onTime')}</span>}
+      </span>
+      <span className="board-main">
+        <span className="board-dest">{r.direction}</span>
+        <span className="board-sub"><TrainName line={r.line} size="small" />{r.via?.length ? <span className="board-via">{r.via.map(shortName).join(', ')}</span> : null}</span>
+        {show ? <span className="board-reason">{en ? reason.textEn ?? reason.text : reason.text}</span> : null}
+      </span>
+      {r.cancelled ? <span className="board-gone">{t('cancelled')}</span> : <Track now={r.track} plan={r.planTrack} />}
+    </>
+  )
   return (
     <>
       {head ? <li className="board-day"><h2>{head}</h2></li> : null}
       <li className={`board-row${r.cancelled ? ' is-cancelled' : ''}${FAST.includes(r.line.mode) ? ' is-fast' : ''}`}>
-        <a href={href('/zug', { id: r.tripId, [arrivals ? 'an' : 'ab']: here })} aria-current={active ? 'true' : undefined}>
-          <span className="board-time">
-            <b>{clock(r.at.plan, r.tz)}</b>
-            {r.cancelled ? null : l === undefined ? null : l >= 1 ? <span className="is-late">{clock(best(r.at), r.tz)}</span> : <span className="is-ok">{l <= -1 ? clock(best(r.at), r.tz) : t('onTime')}</span>}
-          </span>
-          <span className="board-main">
-            <span className="board-dest">{r.direction}</span>
-            <span className="board-sub"><TrainName line={r.line} size="small" />{r.via?.length ? <span className="board-via">{r.via.map(shortName).join(', ')}</span> : null}</span>
-            {r.cancelled || show ? <span className="board-reason">{r.cancelled ? <b>{t('cancelled')}</b> : null}{show ? <span>{en ? reason.textEn ?? reason.text : reason.text}</span> : null}</span> : null}
-          </span>
-          <Track now={r.track} plan={r.planTrack} />
-        </a>
+        {r.tripId ? <a href={href('/zug', { id: r.tripId, [arrivals ? 'an' : 'ab']: here })} aria-current={active ? 'true' : undefined}>{inner}</a> : <div>{inner}</div>}
       </li>
     </>
   )

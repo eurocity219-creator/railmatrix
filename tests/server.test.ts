@@ -129,7 +129,7 @@ describe('Deutschland', () => {
   it('trägt Echtzeit und Gründe in die Tafel ein', () => {
     const row = (name: string, number: string | undefined, at: string, direction: string): BoardRow => ({ tripId: name, line: { name, category: name.split(' ')[0], number, mode: 'highspeed' }, direction, at: { plan: at, basis: 'plan' }, cancelled: false, stopName: '', live: false, track: '4' })
     const rows = [row('ICE 1612', '1612', '2026-12-30T11:00:00Z', 'Köln Hbf'), row('ICE 9', '9', '2026-12-30T11:00:00Z', 'Basel')]
-    expect(mergeBoard(rows, fromTimetable(parseTimetable(plan), parseTimetable(chg), false), 'db')).toBe(1)
+    expect(mergeBoard(rows, fromTimetable(parseTimetable(plan), parseTimetable(chg), false), 'db').hits).toBe(1)
     expect(rows[0]).toMatchObject({ track: '6', planTrack: '4', live: true, src: 'db' })
     expect(rows[1].reasons).toBeUndefined()
   })
@@ -184,7 +184,7 @@ describe('Weitere Länder', () => {
       { station: 'Brugge', scheduledArrivalTime: t, arrivalDelay: '180', arrived: '0', platform: '?', canceled: '1' },
     ] } })
     expect(a).toMatchObject({ dep: { at: '2026-12-30T11:02:00.000Z', seen: true }, track: '5' })
-    expect(b).toMatchObject({ arr: { at: '2026-12-30T11:03:00.000Z' }, track: undefined, cancelled: true })
+    expect(b).toMatchObject({ arr: { at: '2026-12-30T11:03:00.000Z' }, track: undefined, arrCancelled: true })
   })
   it('Österreich (vorbereitet)', () => {
     const [a] = vaoUpdates([{ name: 'RJX 68', date: '2026-12-30', time: '23:55:00', rtDate: '2026-12-31', rtTime: '00:07:00', track: '7', rtTrack: '9', direction: 'München Hbf' }])

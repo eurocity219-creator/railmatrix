@@ -1,11 +1,12 @@
 /** Eine Anfrage rein, eine Antwort raus. Läuft gleich auf Vercel, lokal und (im Demomodus) im Browser. */
-import type { ApiError, Board, Coverage, JourneyList, MapTrains, SourceStatus, Station } from '../shared/types.ts'
+import type { ApiError, Board, BoardRow, Coverage, JourneyList, MapTrains, SourceId, SourceStatus, Station } from '../shared/types.ts'
 import { insight, SOURCES } from './enrich/index.ts'
 import { hasKey } from './enrich/de.ts'
 import { mergeBoard } from './enrich/merge.ts'
-import { UpstreamError } from './http.ts'
+import type { BoardUpdate } from './enrich/types.ts'
+import { remember, UpstreamError } from './http.ts'
 import {
-  type Backend, mergeTwins, modesFor, notices, RAIL, tidy, toJourney, toMapTrain, toRow, toStation, transitous,
+  type Backend, mergeTwins, modesFor, notices, RAIL, tidy, toJourney, toLine, toMapTrain, toRow, toStation, transitous,
 } from './motis.ts'
 
 export interface ApiResult { status: number; body: unknown; /** Sekunden im gemeinsamen Zwischenspeicher */ cache: number }
@@ -58,7 +59,7 @@ export async function handle(url: URL, demo: () => Promise<Backend>): Promise<Ap
       }
       case 'trains': return await trains(backend, q)
       case 'sources': return ok(await sources(backend), 60)
-      case 'coverage': return ok(await coverage(backend), 1800)
+      case 'coverage': return backend.demo ? ok([], 1800) : ok(await remember('coverage', 1800, () => coverage(backend)), 1800)
       default: return fail(404, 'not_found', 'Unbekannte Adresse')
     }
   } catch (e) {
@@ -117,7 +118,8 @@ async function journeys(b: Backend, q: URLSearchParams, lang: string) {
     if (x === a && y === z) throw e
     return ask(x, y)
   })
-  const list = res.itineraries.filter((i) => i.legs.some((l) => l.tripId)).map(toJourney)
+  const at = stamp()
+  const list = res.itineraries.filter((i) => i.legs.some((l) => l.tripId)).map((i, n) => ({ ...toJourney(i, n), updatedAt: at }))
   list.sort((x, y) => (x.dep.live ?? x.dep.plan).localeCompare(y.dep.live ?? y.dep.plan))
   return ok({ journeys: list, earlier: res.previousPageCursor || undefined, later: res.nextPageCursor || undefined, demo: b.demo || undefined, updatedAt: stamp() } satisfies JourneyList, 25)
 }
@@ -127,6 +129,22 @@ async function journey(b: Backend, q: URLSearchParams, lang: string) {
   if (!id) return fail(400, 'bad_request', 'Verbindung fehlt')
   const j = toJourney(await b.refresh(id, lang))
   return ok({ ...j, id, demo: b.demo || undefined, updatedAt: stamp() }, 20)
+}
+
+/** Zusatz- und Ersatzzüge, die nur die Landesquelle kennt. Streng geprüft, damit kein Zug doppelt dasteht. */
+function addExtra(list: BoardRow[], rest: BoardUpdate[]): BoardRow[] {
+  if (list.length < 2) return list
+  const from = Date.parse(list[0].at.plan)
+  const to = Date.parse(list.at(-1)!.at.plan)
+  const extra = rest.filter((u) => {
+    const at = Date.parse(u.plan)
+    if (!u.number || !u.name || !u.other || at < from || at > to || !/^(ICE|IC|EC|ECE|RJ|RJX|NJ|EN|TGV|D|FLX|WB|RE|IR)\b/.test(u.name)) return false
+    return !list.some((r) => r.line.number === u.number || r.line.name === u.name || (!r.line.number && Math.abs(Date.parse(r.at.plan) - at) <= 180_000))
+  }).slice(0, 6).map((u): BoardRow => ({
+    tripId: '', line: toLine({ mode: 'REGIONAL_RAIL', displayName: u.name, tripShortName: u.number }), direction: tidy(u.other!), at: { plan: u.plan, live: u.live, basis: u.live ? 'predicted' : 'plan' }, tz: list[0].tz,
+    track: u.track ?? u.planTrack, planTrack: u.planTrack, cancelled: !!u.cancelled, stopName: list[0].stopName, live: !!u.live, reasons: u.reasons.length ? u.reasons : undefined,
+  }))
+  return [...list, ...extra]
 }
 
 async function board(b: Backend, q: URLSearchParams, lang: string) {
@@ -149,9 +167,20 @@ async function board(b: Backend, q: URLSearchParams, lang: string) {
     if (!found || found === id) throw e
     return ask(found)
   })
+  /** Die Basisquelle lässt Züge nach der Planzeit fallen, wenn sie deren Verspätung nicht kennt. Die Landesquelle kennt sie. */
+  const addLate = async (list: BoardRow[], rest: BoardUpdate[], src: SourceId) => {
+    const late = rest.filter((u) => u.live && !u.cancelled && Date.parse(u.plan) < now && Date.parse(u.live) > now)
+    if (!late.length) return list
+    const first = Math.min(...late.map((u) => Date.parse(u.plan)))
+    const more = await b.board({ stop: COORD.test(id) ? undefined : id, center, time: new Date(first - 60_000).toISOString(), arrive: arrivals, direction: 'LATER', modes: modesFor(q.get('modes')) ?? RAIL, n: 40, stops: true, lang }).catch(() => undefined)
+    const known = new Set(list.map((r) => r.tripId))
+    const old = mergeTwins((more?.stopTimes ?? []).flatMap((s) => toRow(s, arrivals) ?? [])).filter((r) => !known.has(r.tripId) && Date.parse(r.at.plan) < now)
+    mergeBoard(old, late, src)
+    return mergeTwins([...list, ...old.filter((r) => r.at.live && Date.parse(r.at.live) > now)])
+  }
   const place = res.place
   const rows = res.stopTimes.flatMap((s) => toRow(s, arrivals) ?? [])
-  const unique = mergeTwins(rows)
+  let unique = mergeTwins(rows)
   const [lat, lon] = center?.split(',').map(Number) ?? [place?.lat ?? res.stopTimes[0]?.place.lat ?? 0, place?.lon ?? res.stopTimes[0]?.place.lon ?? 0]
   const station: Station = toStation({ type: 'STOP', id, name: q.get('name') || (place?.name && place.name !== 'center' ? place.name : res.stopTimes[0]?.place.name) || '', lat, lon, score: 0 })
   const out: Board = {
@@ -166,15 +195,19 @@ async function board(b: Backend, q: URLSearchParams, lang: string) {
       try {
         const f = await src.board!(station, unique, arrivals, now)
         if (f) {
-          mergeBoard(unique, f.updates, f.report.id)
+          const { rest } = mergeBoard(unique, f.updates, f.report.id)
+          if (!when) unique = await addLate(unique, rest, f.report.id)
+          unique = addExtra(unique, rest)
           out.sources.push(f.report)
           if (f.notices) out.notices.push(...f.notices)
         }
       } catch (e) {
-        out.sources.push({ id: srcId, state: 'error', checkedAt: stamp(), detail: e instanceof Error ? e.message : undefined })
+        out.sources.push({ id: srcId, state: 'error', checkedAt: stamp(), detail: e instanceof UpstreamError ? e.message : undefined })
       }
     }
   }
+  if (!when && !q.get('cursor') && !b.demo) unique = unique.filter((r) => Date.parse(r.at.live ?? r.at.plan) > now - 90_000)
+  out.rows = unique.sort((x, y) => (x.at.live ?? x.at.plan).localeCompare(y.at.live ?? y.at.plan))
   out.sources.unshift({ id: b.demo ? 'demo' : 'transitous', state: 'ok', checkedAt: stamp() })
   return ok(out, 20)
 }
@@ -216,8 +249,16 @@ async function coverage(b: Backend): Promise<Coverage[]> {
 async function trains(b: Backend, q: URLSearchParams) {
   const box = (q.get('box') ?? '').split(',').map(Number)
   if (box.length !== 4 || box.some((n) => !Number.isFinite(n))) return fail(400, 'bad_request', 'Ausschnitt fehlt')
-  const [w, s, e, n] = box
-  const zoom = num(q.get('zoom'), 3, 12) ?? 6
+  const zoom = Math.round(num(q.get('zoom'), 3, 12) ?? 6)
+  // Ausschnitt auf ein Raster legen, damit viele Geräte dieselbe Antwort teilen
+  const grid = zoom <= 5 ? 2 : zoom <= 6 ? 1 : zoom <= 8 ? 0.5 : 0.25
+  const w = Math.max(-25, Math.floor(box[0] / grid) * grid)
+  const s = Math.max(34, Math.floor(box[1] / grid) * grid)
+  const e = Math.min(45, Math.ceil(box[2] / grid) * grid)
+  const n = Math.min(72, Math.ceil(box[3] / grid) * grid)
+  // Mehr als ein sehr großer Bildschirm zeigt niemand auf einmal
+  const span = (360 / 2 ** zoom) * 14
+  if (w >= e || s >= n || e - w > span || n - s > span) return fail(400, 'bad_request', 'Ausschnitt zu groß')
   const start = new Date(Math.floor(Date.now() / 60_000) * 60_000)
   const end = new Date(start.getTime() + 2 * 60_000)
   const modes = zoom >= 9 ? RAIL : zoom >= 7 ? 'HIGHSPEED_RAIL,LONG_DISTANCE,NIGHT_RAIL,REGIONAL_FAST_RAIL' : 'HIGHSPEED_RAIL,LONG_DISTANCE,NIGHT_RAIL'
@@ -226,7 +267,8 @@ async function trains(b: Backend, q: URLSearchParams) {
   const seen = new Set<string>()
   const out = list.flatMap((x) => toMapTrain(x, precision, zoom) ?? []).sort((x, y) => +y.live - +x.live).filter((t) => {
     // Grenzzüge stehen in mehreren Datensätzen
-    const twin = /\d/.test(t.name) ? `${t.name}|${t.arr.slice(0, 15)}` : t.id
+    const end = t.path.at(-1) ?? [0, 0]
+    const twin = /\d/.test(t.name) ? `${t.name}|${t.arr.slice(0, 16)}|${end[0].toFixed(1)},${end[1].toFixed(1)}` : t.id
     return !seen.has(t.id) && !seen.has(twin) && seen.add(t.id) && seen.add(twin)
   })
   return ok({ trains: out.slice(0, 1500), demo: b.demo || undefined, updatedAt: stamp() } satisfies MapTrains, 45)
@@ -251,7 +293,7 @@ async function sources(b: Backend): Promise<SourceStatus[]> {
       await run?.()
       return { ...base, state: 'ok', ms: Date.now() - t }
     } catch (e) {
-      return { ...base, state: 'error', ms: Date.now() - t, detail: e instanceof Error ? e.message : undefined }
+      return { ...base, state: 'error', ms: Date.now() - t, detail: e instanceof UpstreamError ? e.message : undefined }
     }
   }
   if (b.demo) return Object.keys(ABOUT).map((id) => ({ id: id as SourceStatus['id'], ...ABOUT[id], state: 'off', detail: 'demo' }))

@@ -34,7 +34,7 @@ export function MapPage({ ambient }: { ambient?: boolean }) {
       <div className="map-top">
         <p className="map-count" role="status">{q.loading && !trains ? t('mapLoading') : trains ? <><b>{t('mapTrains', { n: trains.length })}</b><span>{t(view && view.zoom < 7 ? 'mapZoom' : 'mapHint')}</span></> : null}</p>
         <Stale q={q} />
-        {q.error && !q.data ? <p className="stale" role="alert">{t(q.error.code === 'offline' ? 'errOffline' : q.error.code === 'timeout' ? 'errTimeout' : 'errUpstream')}</p> : null}
+        {q.error && !q.data ? <p className="stale" role="alert">{t(q.error.code === 'offline' ? 'errOffline' : q.error.code === 'timeout' ? 'errTimeout' : q.error.code === 'busy' ? 'errBusy' : 'errUpstream')} <button type="button" onClick={q.reload}>{t('retry')}</button></p> : null}
       </div>
       <div className="map-zoom">
         <IconButton icon="plus" label={t('zoomIn')} onClick={() => map.current?.zoom(1.7)} />

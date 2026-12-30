@@ -1,5 +1,32 @@
+import { createHash } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { handle } from './api.ts'
+import { type Shared, useShared } from './http.ts'
+
+/** Vercel stellt jeder Anfrage einen Speicher bereit, den alle Instanzen einer Region teilen. */
+interface RequestContext { get?(): { cache?: { get(key: string): Promise<unknown>; set(key: string, value: unknown, options: { ttl: number; name?: string }): Promise<void> } } | undefined }
+const runtime = () => (globalThis as Record<symbol, RequestContext | undefined>)[Symbol.for('@vercel/request-context')]?.get?.()?.cache
+const keyOf = (key: string) => `rm2-${createHash('sha256').update(key).digest('hex')}`
+const store: Shared = {
+  get: async (key) => runtime()?.get(keyOf(key)),
+  set: async (key, value, options) => runtime()?.set(keyOf(key), value, { ...options, name: key.slice(0, 60) }),
+}
+if (process.env.VERCEL) useShared(store)
+
+/** Damit ein Einzelner nicht die Abrufgrenzen für alle aufbraucht. */
+const LIMIT = 150
+const seen = new Map<string, { minute: number; n: number }>()
+function tooMany(req: IncomingMessage): boolean {
+  const who = String(req.headers['x-real-ip'] ?? req.socket.remoteAddress ?? '')
+  const minute = Math.floor(Date.now() / 60_000)
+  if (seen.size > 5000) seen.clear()
+  const e = seen.get(who)
+  if (!e || e.minute !== minute) {
+    seen.set(who, { minute, n: 1 })
+    return false
+  }
+  return ++e.n > LIMIT
+}
 
 /** Einstieg für Vercel und den lokalen Server. */
 export default async function (req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -10,7 +37,10 @@ export default async function (req: IncomingMessage, res: ServerResponse): Promi
     return
   }
   const url = new URL(req.url ?? '/', 'http://localhost')
-  const out = await handle(url, async () => (await import('./demo/motis.ts')).demo)
+  const demo = url.searchParams.get('demo') === '1'
+  const out = !demo && tooMany(req)
+    ? { status: 429, body: { error: 'busy', message: 'Zu viele Anfragen, bitte kurz warten' }, cache: 0 }
+    : await handle(url, async () => (await import('./demo/motis.ts')).demo)
   res.statusCode = out.status
   res.setHeader('Content-Type', 'application/json; charset=utf-8')
   res.setHeader('Cache-Control', out.cache ? `public, max-age=0, s-maxage=${out.cache}, stale-while-revalidate=${out.cache * 2}` : 'no-store')

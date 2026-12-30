@@ -6,7 +6,9 @@
   "license": "MIT",
   "description": "RailMatrix, die Zugauskunft für ganz Europa: Verbindungen, Echtzeit, Gründe.",
   "repository": "https://github.com/eurocity219-creator/railmatrix",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Journey, JourneyList, Station } from '../../shared/types.ts'
 import { Icon } from '../components/icons.tsx'
-import { AxisGrid, AxisHead, axisFor, MatrixRow } from '../components/Matrix.tsx'
+import { awards, AxisHead, axisFor, MatrixRow, windows } from '../components/Matrix.tsx'
 import { countOptions, OptionsSheet } from '../components/Options.tsx'
 import { BackButton, Empty, IconButton, Problem, Skeleton, Stale } from '../components/ui.tsx'
 import { type Params, request, RequestError, useApi } from '../lib/api.ts'
@@ -48,7 +48,18 @@ export function ResultsPage({ route, active }: { route: Route; active?: string }
       .filter((j) => !seen.has(sig(j)) && seen.add(sig(j)))
       .sort((a, b) => (rescue ? best(a.arr).localeCompare(best(b.arr)) : a.dep.plan.localeCompare(b.dep.plan)))
   }, [q.data, extra, rescue])
-  const axis = useMemo(() => (list.length ? axisFor(list) : undefined), [list])
+  const zone = list[0]?.legs.find((l) => l.type === 'trip')
+  const tz = zone?.type === 'trip' ? zone.calls[0].tz : undefined
+  const parts = useMemo(() => (rescue && list.length ? [{ day: day(best(list[0].dep), t, true, tz), list }] : windows(list, (j) => day(best(j.dep), t, true, tz))).map((w) => ({ ...w, axis: axisFor(w.list) })), [list, t, tz, rescue])
+  const won = useMemo(() => awards(list, t), [list, t])
+  // Die Stunden kleben unter der Kopfleiste. Bricht der Titel um, ist sie höher.
+  const bar = useRef<HTMLElement>(null)
+  const [barHeight, setBarHeight] = useState(58)
+  useEffect(() => {
+    const o = new ResizeObserver(() => bar.current && setBarHeight(bar.current.offsetHeight))
+    o.observe(bar.current!)
+    return () => o.disconnect()
+  }, [])
 
   const page = async (dir: 'before' | 'after') => {
     const cursor = dir === 'before' ? extra.earlier ?? q.data?.earlier : extra.later ?? q.data?.later
@@ -77,14 +88,13 @@ export function ResultsPage({ route, active }: { route: Route; active?: string }
     go(resultsLink(st(p.get('von'), from), st(p.get('nach'), to), { via: p.get('ueber') ? st(p.get('ueber'), p.get('ueberName') ?? '') : undefined, time: p.get('zeit') ?? undefined, arrive: p.get('an') === '1', options: o, rescue }), true)
   }
   const time = p.get('zeit')
-  let lastDay = ''
   return (
-    <div className="page results-page">
-      <header className="bar is-blue">
+    <div className="page results-page" style={{ '--bar-h': `${barHeight}px` } as React.CSSProperties}>
+      <header className="bar is-blue" ref={bar}>
         <BackButton />
         <a className="bar-title" href="#/" aria-label={`${from}, ${to}. ${t('edit')}`}>
           <b>{shortName(from)}</b><b>{shortName(to)}</b>
-          <small>{time ? `${day(time, t)}, ${t(p.get('an') === '1' ? 'arrive' : 'depart')} ${clock(time)}` : `${t('depart')} ${t('now').toLowerCase()}`}{p.get('ueberName') ? `, ${t('viaList', { s: shortName(p.get('ueberName')!) })}` : ''}</small>
+          <small>{time ? `${day(time, t, false, tz)}, ${t(p.get('an') === '1' ? 'arrive' : 'depart')} ${clock(time, tz)}` : `${t('depart')} ${t('now').toLowerCase()}`}{p.get('ueberName') ? `, ${t('viaList', { s: shortName(p.get('ueberName')!) })}` : ''}</small>
         </a>
         <span className="has-count"><IconButton icon="options" label={count ? `${t('options')}, ${t('optionsOn', { n: count })}` : t('options')} onClick={() => setSheet(true)} />{count ? <i>{count}</i> : null}</span>
       </header>
@@ -93,25 +103,18 @@ export function ResultsPage({ route, active }: { route: Route; active?: string }
       {!q.data && q.error ? <Problem error={q.error} retry={q.reload} /> : null}
       {!q.data && q.loading ? <Skeleton rows={6} kind="matrix" /> : null}
       {q.data && !list.length ? <Empty icon="search" title={t('noJourneys')}><p>{t('noJourneysHint')}</p>{count ? <button type="button" className="button" onClick={() => setSheet(true)}>{t('options')}</button> : null}</Empty> : null}
-      {axis ? (
+      {parts.length ? (
         <>
           <button type="button" className="more" disabled={!!more.dir} onClick={() => page('before')}><Icon name="up" size={18} />{t(more.dir === 'before' ? 'loading' : 'earlier')}</button>
-          <div className="matrix">
-            <AxisHead axis={axis} />
-            <AxisGrid axis={axis} />
-            <ol className="matrix-list" aria-label={t('results')}>
-              {list.map((j) => {
-                const d = day(best(j.dep), t, true)
-                const head = d !== lastDay && (lastDay !== '' || d !== t('day0'))
-                lastDay = d
-                return (
-                  <DayGroup key={j.id} head={head ? d : undefined}>
-                    <MatrixRow j={j} axis={axis} active={active === j.id} to={href('/reise', { id: j.id })} onOpen={() => keepJourney(j)} />
-                  </DayGroup>
-                )
-              })}
-            </ol>
-          </div>
+          {parts.map((w, i) => (
+            <section key={w.list[0].id} className="matrix" aria-label={`${t('results')}, ${w.day}`}>
+              {w.day !== (parts[i - 1]?.day ?? t('day0')) ? <h2 className="matrix-day">{w.day}</h2> : null}
+              <AxisHead axis={w.axis} />
+              <ol className="matrix-list">
+                {w.list.map((j) => <MatrixRow key={j.id} j={j} axis={w.axis} won={won.get(j)} active={active === j.id} to={href('/reise', { id: j.id })} onOpen={() => keepJourney(j)} />)}
+              </ol>
+            </section>
+          ))}
           <button type="button" className="more" disabled={!!more.dir} onClick={() => page('after')}><Icon name="down" size={18} />{t(more.dir === 'after' ? 'loading' : 'later')}</button>
           {more.error ? <p className="stale" role="alert">{t(more.error.code === 'offline' ? 'errOffline' : 'errUpstream')}</p> : null}
         </>
@@ -124,9 +127,6 @@ export function ResultsPage({ route, active }: { route: Route; active?: string }
       {sheet ? <FilterSheet value={options} onApply={apply} onClose={() => setSheet(false)} /> : null}
     </div>
   )
-}
-function DayGroup({ head, children }: { head?: string; children: React.ReactNode }) {
-  return <>{head ? <li className="matrix-day"><h2>{head}</h2></li> : null}{children}</>
 }
 function FilterSheet({ value, onApply, onClose }: { value: Options; onApply(o: Options): void; onClose(): void }) {
   const [o, set] = useState(value)

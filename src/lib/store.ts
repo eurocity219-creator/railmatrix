@@ -39,7 +39,7 @@ export const recents = store<Recent[]>('rm.recents', [])
 export const recentStations = store<Station[]>('rm.stations', [])
 
 export interface SavedJourney { id: string; from: string; to: string; journey: Journey; at: string; demo?: boolean }
-export interface SavedTrain { id: string; name: string; from: string; to: string; dep: string; demo?: boolean }
+export interface SavedTrain { id: string; name: string; from: string; to: string; dep: string; tz?: string; demo?: boolean }
 export const savedJourneys = store<SavedJourney[]>('rm.journeys', [])
 export const savedTrains = store<SavedTrain[]>('rm.trains', [])
 export const savedStations = store<Station[]>('rm.favourites', [])
