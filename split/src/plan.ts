@@ -66,6 +66,22 @@ export function split(j: Journey, cuts: string[]): Ticket[] {
   close({ leg: legs.length - 1, i: legs.at(-1)!.calls.length - 1 })
   return out
 }
+/** Gattungen, die es nur im grenzüberschreitenden Verkehr gibt oder für die eigene internationale Tarife gelten */
+const ABROAD = /^(rjx?|railjet|xpress|ece?|ene?|euronight|nj|nightjet|ice|tgv|est|eurostar|wb|westbahn|es|d)$/i
+/**
+ * Fährt der Zug sicher nur im Inland? `undefined` heißt: nicht sicher.
+ * Die Länder im Zuglauf reichen nicht. Manche Datensätze schneiden Züge an der Grenze ab, dann sieht ein RJX aus Wien wie ein ungarischer Zug aus.
+ * @param gates Namen der Halte an der Grenze. Ein Fernzug, der dort beginnt oder endet, kann abgeschnitten sein.
+ */
+export function inland(run: Pick<TripLeg, 'line' | 'calls'>, gates: string[] = []): boolean | undefined {
+  const { category, name, mode } = run.line
+  if (ABROAD.test(category) || ABROAD.test(name.split(' ')[0])) return false
+  const lands = run.calls.map((c) => c.country)
+  if (new Set(lands.filter(Boolean)).size > 1) return false
+  if (!lands.length || lands.some((c) => !c)) return undefined
+  if (mode === 'regional' || mode === 'suburban') return true
+  return [run.calls[0], run.calls.at(-1)!].some((c) => gates.includes(c.name)) ? undefined : true
+}
 export const worst = (t: Ticket[]) => {
   const all = t.flatMap((x) => x.verdicts.map((v) => v.rule.verdict))
   return all.includes('no') ? 'no' : all.includes('unknown') ? 'unknown' : all.length ? 'yes' : 'free'

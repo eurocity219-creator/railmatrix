@@ -12,8 +12,8 @@
 
 ## Geprüft
 
-- Acht Prüf- und Verbesserungsrunden, davon zwei mit drei getrennten Prüfern (`PROGRESS.md`, `TASKS.md`).
-- 43 Tests bestanden, Build und Typprüfung ohne Fehler, keine Konsolenfehler der App im Testbrowser.
+- Acht Prüf- und Verbesserungsrunden. In den Runden 5 und 6 flossen die Funde von drei getrennten Prüfern ein (`PROGRESS.md`, `TASKS.md`).
+- 44 Tests bestanden, Build und Typprüfung ohne Fehler, keine Konsolenfehler der App im Testbrowser.
 - Ansichten für Handy und Desktop, hell und dunkel. Nicht auf einem echten iPhone geprüft.
 
 ## Was fehlt
@@ -25,9 +25,9 @@
 | Echtzeit in Portugal, Bulgarien, Griechenland | Keine offene Quelle gefunden |
 | Inlandszüge in Serbien | Fehlen im Fahrplandatensatz |
 | Viele Nutzer | Mengen mit Transitous absprechen oder einen eigenen Planer betreiben |
-| Ticketpreise | Keine offene Schnittstelle gefunden |
+| Ticketpreise | Nicht eingebaut. Dafür braucht es Verträge mit Bahnen oder Händlern. |
 
-Stand der Abdeckung je Land: in der App unter „Daten“.
+Stand der Abdeckung je Land: in der App über das Zahnrad, Abschnitt „Woher die Daten kommen“.
 
 ## Betrieb
 

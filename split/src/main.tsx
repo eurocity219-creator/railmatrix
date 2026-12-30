@@ -5,7 +5,7 @@ import { StrictMode, useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Journey, JourneyList, Station, Trip, TripLeg } from '../../shared/types.ts'
 import { localDate, localTime, localToUtc } from '../../server/time.ts'
-import { promising, rides, split, type Stop, stopsOf, type Ticket, worst } from './plan.ts'
+import { inland, promising, rides, split, type Stop, stopsOf, type Ticket, worst } from './plan.ts'
 import { SHOPS } from './rules.ts'
 
 const demo = () => new URLSearchParams(location.search).get('demo') === '1'
@@ -217,23 +217,31 @@ function RealChange({ j, stop, dest }: { j: Journey; stop: Stop; dest: Station }
   const find = async () => {
     set({ busy: true })
     try {
-      const lands = new Map<string, Promise<boolean | undefined>>()
-      const inland = (id: string) => {
-        if (!lands.has(id)) lands.set(id, api<Trip>('run', { id }).then((r) => new Set(r.calls.map((c) => c.country).filter(Boolean)).size === 1, () => undefined))
-        return lands.get(id)!
+      const land = stop.call.country
+      const gates = now.calls.filter((c, i) => c.country === land && (now.calls[i - 1]?.country ?? land) !== land || c.country === land && (now.calls[i + 1]?.country ?? land) !== land).map((c) => c.name)
+      const runs = new Map<string, Promise<boolean | undefined>>()
+      const check = (l: TripLeg) => {
+        // Was schon an der Gattung als international erkennbar ist, braucht keine Abfrage
+        if (inland(l, gates) === false) return Promise.resolve(false)
+        if (!runs.has(l.tripId)) runs.set(l.tripId, api<Trip>('run', { id: l.tripId }).then((r) => inland(r, gates), () => undefined))
+        return runs.get(l.tripId)!
       }
       const all = await Promise.all(places.map(async (p): Promise<Way[]> => {
         const c = p.call
-        const r = await api<JourneyList>('journeys', { from: c.id, fromName: c.name, fromAt: `${c.lat.toFixed(4)},${c.lon.toFixed(4)}`, to: dest.id, toName: dest.name, toAt: at(dest), time: new Date(Date.parse(p.at) + 3 * 60_000).toISOString(), modes: TRAINS, lang: 'de' })
-        const other = r.journeys.filter((x) => rides(x).every((l) => l.tripId !== now.tripId && (!l.line.number || l.line.number !== now.line.number))).slice(0, 4)
-        return Promise.all(other.map(async (x) => {
+        const ask = (modes: string) => api<JourneyList>('journeys', { from: c.id, fromName: c.name, fromAt: `${c.lat.toFixed(4)},${c.lon.toFixed(4)}`, to: dest.id, toName: dest.name, toAt: at(dest), time: new Date(Date.parse(p.at) + 3 * 60_000).toISOString(), modes, lang: 'de' })
+        const judge = (r: JourneyList) => Promise.all(r.journeys.filter((x) => rides(x).length && rides(x).every((l) => l.tripId !== now.tripId && (!l.line.number || l.line.number !== now.line.number))).map(async (x): Promise<Way> => {
           const trains = rides(x)
-          const known = await Promise.all(trains.map((l) => inland(l.tripId)))
+          const known = await Promise.all(trains.map(check))
           return { j: x, at: p, trains, wait: Math.round((Date.parse(best(trains[0].calls[0].dep!)) - Date.parse(p.at)) / 60_000), inland: known.includes(false) ? false : known.includes(undefined) ? undefined : true }
         }))
+        const fast = await judge(await ask(TRAINS))
+        // Die schnellsten Verbindungen nutzen oft nur internationale Züge. Dann hilft die Suche im Regionalverkehr.
+        return fast.some((w) => w.inland) ? fast : [...fast, ...await judge(await ask('regional,suburban'))]
       }))
       const ways = all.flat().sort((a, b) => Number(b.inland ?? false) - Number(a.inland ?? false) || best(a.j.arr).localeCompare(best(b.j.arr)))
-      set({ ways: ways.some((w) => w.inland) ? ways.filter((w) => w.inland).slice(0, 4) : ways.slice(0, 3) })
+      const seen = new Set<string>()
+      const once = ways.filter((w) => { const k = w.at.key + w.trains.map((l) => l.tripId).join(); return w.inland !== false && !seen.has(k) && !!seen.add(k) })
+      set({ ways: once.some((w) => w.inland) ? once.filter((w) => w.inland).slice(0, 4) : once.slice(0, 3) })
     } catch {
       set({ fail: true })
     }
@@ -242,13 +250,13 @@ function RealChange({ j, stop, dest }: { j: Journey; stop: Stop; dest: Station }
     <div className="ways">
       <h3>So geht es trotzdem</h3>
       <ol>
-        <li><b>Internationales Ticket direkt bei der MÁV vergleichen.</b> Die MÁV verkauft eigene Preise für denselben Zug, oft günstiger als andere Shops. Ein Vertrag für die ganze Fahrt. <a href="https://jegy.mav.hu/" target="_blank" rel="noreferrer">Zum MÁV-Shop</a></li>
+        <li><b>Internationales Ticket direkt bei der MÁV vergleichen.</b> Die MÁV hat eigene Preise für denselben Zug. Ein Vertrag für die ganze Fahrt. <a href="https://jegy.mav.hu/" target="_blank" rel="noreferrer">Zum MÁV-Shop</a></li>
         <li><b>Unterwegs wirklich umsteigen.</b> Ein ungarisches Inlandsticket gilt im Inlandszug. Bis zum Umstieg brauchst du ein internationales Ticket, und der Anschluss ist dein Risiko.
           {s.ways ? (s.ways.length ? (
             <ul className="onward">{s.ways.map((w) => (
-              <li key={w.at.key + w.j.id}><b>{w.at.call.name}, {hm(best(w.trains[0].calls[0].dep!), w.trains[0].calls[0].tz)}</b><span>an {hm(best(w.j.arr), w.trains.at(-1)?.calls.at(-1)?.tz)}, {w.wait} min zum Umsteigen</span><small className={w.inland ? 'is-good' : ''}>{w.trains.map((l) => l.line.name).join(', ')}: {w.inland === undefined ? 'Zugart unbekannt' : w.inland ? 'nur Inlandszüge' : 'fährt über die Grenze, Inlandsticket fraglich'}</small></li>
+              <li key={w.at.key + w.j.id}><b>{w.at.call.name}, {hm(best(w.trains[0].calls[0].dep!), w.trains[0].calls[0].tz)}</b><span>an {hm(best(w.j.arr), w.trains.at(-1)?.calls.at(-1)?.tz)}, {w.wait} min zum Umsteigen</span><small className={w.inland ? 'is-good' : ''}>{w.trains.map((l) => l.line.name).join(', ')}: {w.inland ? 'Inlandszüge laut Fahrplan' : 'nicht sicher, ob nur Inlandszüge. Frag vor dem Kauf nach.'}</small></li>
             ))}</ul>
-          ) : <p>In den nächsten Stunden fährt dort kein anderer passender Zug.</p>) : <p><button type="button" className="link" onClick={find} disabled={s.busy}>{s.busy ? 'Sucht' : 'Inlandszüge suchen'}</button>{s.fail ? ' Die Quelle antwortet gerade nicht.' : ''}</p>}
+          ) : <p>Wir finden dort in den nächsten Stunden keinen reinen Inlandszug ans Ziel. Ein RJX oder EC hilft nicht, dort gilt dieselbe Regel.</p>) : <p><button type="button" className="link" onClick={find} disabled={s.busy}>{s.busy ? 'Sucht' : 'Inlandszüge suchen'}</button>{s.fail ? ' Die Quelle antwortet gerade nicht.' : ''}</p>}
         </li>
       </ol>
     </div>
@@ -260,7 +268,7 @@ function Facts() {
     <section className="facts">
       <h2>Was du riskierst</h2>
       <ul>
-        <li><b>Zwei Tickets sind meist zwei Verträge.</b> Kommt der erste Zug zu spät und du verpasst den zweiten, muss dich niemand kostenlos weiterbringen. Teile deshalb am besten im selben Zug oder plane viel Zeit ein.</li>
+        <li><b>Zwei Tickets sind meist zwei Verträge.</b> Kommt der erste Zug zu spät und du verpasst den zweiten, muss dich niemand kostenlos weiterbringen. Bleib deshalb im selben Zug, wo das Teilen dort erlaubt ist, oder plane viel Zeit ein.</li>
         <li><b>Der Zug muss am Teilungsbahnhof halten.</b> Hier stehen deshalb nur echte Halte.</li>
         <li><b>Spartickets gelten nur im gebuchten Zug.</b> Buch beide Abschnitte für denselben Zug.</li>
         <li><b>Die EU will das ändern.</b> Seit Mai 2026 liegt ein Vorschlag vor, der Tickets aus einem gemeinsamen Kauf wie ein einziges schützt. Er ist noch nicht beschlossen. <a href="https://transport.ec.europa.eu/news-events/news/one-journey-one-ticket-full-rights-commission-simplifies-europe-wide-travel-booking-and-train-travel-2026-05-13_en" target="_blank" rel="noreferrer">EU-Kommission</a></li>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Call, Journey, TripLeg } from '../shared/types.ts'
-import { promising, split, stopsOf, worst } from '../split/src/plan.ts'
+import { inland, promising, split, stopsOf, worst } from '../split/src/plan.ts'
 
 const t = (min: number) => new Date(Date.parse('2027-01-14T07:00:00Z') + min * 60_000).toISOString()
 const call = (name: string, country: string, min: number): Call => ({ id: name, name, lat: 0, lon: 0, country, arr: { plan: t(min), basis: 'plan' }, dep: { plan: t(min + 1), basis: 'plan' } })
@@ -22,6 +22,19 @@ describe('Tickets teilen', () => {
     expect(stopsOf(rjx).map((s) => s.call.name)).toEqual(['Mosonmagyaróvár', 'Győr'])
     expect(promising(stopsOf(rjx)).map((s) => s.call.name)).toEqual(['Mosonmagyaróvár'])
     expect(worst(split(rjx, ['0.2']))).toBe('no')
+  })
+  it('hält einen an der Grenze abgeschnittenen internationalen Zug nie für einen Inlandszug', () => {
+    const run = (name: string, category: string, mode: TripLeg['line']['mode'], ...calls: Call[]) => ({ line: { name, category, mode }, calls })
+    const from = (a: string) => [call(a, 'HU', 0), call('Budapest-Keleti', 'HU', 90)]
+    const gates = ['Hegyeshalom']
+    expect(inland(run('RJX 61', 'RJX', 'highspeed', ...from('Hegyeshalom')), gates)).toBe(false)
+    expect(inland(run('xpress 61', 'xpress', 'longdistance', ...from('Győr')), gates)).toBe(false)
+    expect(inland(run('EC 147', 'EC', 'longdistance', ...from('Hegyeshalom')), gates)).toBe(false)
+    expect(inland(run('IC 937', 'IC', 'longdistance', ...from('Hegyeshalom')), gates)).toBeUndefined()
+    expect(inland(run('IC 937', 'IC', 'longdistance', ...from('Sopron')), gates)).toBe(true)
+    expect(inland(run('SZ 9425', 'SZ', 'regional', ...from('Hegyeshalom')), gates)).toBe(true)
+    expect(inland(run('REX', 'REX', 'regional', call('Bruck', 'AT', 0), call('Hegyeshalom', 'HU', 30)), gates)).toBe(false)
+    expect(inland(run('SZ 1', 'SZ', 'regional', { ...call('Győr', 'HU', 0), country: undefined }, call('Komárom', 'HU', 30)), gates)).toBeUndefined()
   })
   it('hat nichts gegen ein Ticket je Zug, wenn man wirklich umsteigt', () => {
     const j = trip(ride('REX', call('Wien Hbf', 'AT', 0), call('Hegyeshalom', 'HU', 50)), ride('IC 937', call('Hegyeshalom', 'HU', 60), call('Budapest-Keleti', 'HU', 170)))
