@@ -27,7 +27,7 @@ export function ResultsPage({ route, active }: { route: Route; active?: string }
   const p = route.params
   const key = route.full
   const query: Params = {
-    from: p.get('von'), to: p.get('nach'), via: p.get('ueber'), time: p.get('zeit'), arrive: p.get('an'), modes: p.get('mittel'), max: p.get('max'),
+    from: p.get('von'), fromName: p.get('vonName'), to: p.get('nach'), toName: p.get('nachName'), via: p.get('ueber'), viaName: p.get('ueberName'), time: p.get('zeit'), arrive: p.get('an'), modes: p.get('mittel'), max: p.get('max'),
     buffer: p.get('puffer'), wheelchair: p.get('rolli'), bike: p.get('rad'), nores: p.get('frei'),
   }
   const q = useApi<JourneyList>('journeys', query, 90_000)

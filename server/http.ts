@@ -65,7 +65,10 @@ export async function load<T>(url: string, opts: FetchOptions = {}): Promise<T> 
     }
     if (res.status === 404) throw new UpstreamError('not_found', 'Nicht gefunden')
     if (res.status === 429) throw new UpstreamError('busy', 'Quelle ist ausgelastet')
-    if (!res.ok) throw new UpstreamError('upstream', `Antwort ${res.status}`)
+    if (!res.ok) {
+      console.warn('[upstream]', res.status, url.slice(0, 300), (await res.text().catch(() => '')).slice(0, 200))
+      throw new UpstreamError(res.status < 500 ? 'not_found' : 'upstream', `Antwort ${res.status}`)
+    }
     return as === 'json' ? res.json() : res.text()
   })()
 

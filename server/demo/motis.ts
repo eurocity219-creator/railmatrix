@@ -269,7 +269,7 @@ const nearestKey = (lat: number, lon: number) =>
   Object.entries(STATIONS).map(([k, s]) => ({ k, d: Math.hypot(s[1] - lat, (s[2] - lon) * Math.cos((lat * Math.PI) / 180)) })).sort((a, b) => a.d - b.d)
 function key(id: string): string | undefined {
   if (id.startsWith('demo_')) return STATIONS[id.slice(5)] ? id.slice(5) : undefined
-  const [lat, lon] = id.split(',').map(Number)
+  const [lat, lon] = id.replace('stop:', '').split(',').map(Number)
   if (Number.isFinite(lat) && Number.isFinite(lon)) return nearestKey(lat, lon)[0].k
   return undefined
 }

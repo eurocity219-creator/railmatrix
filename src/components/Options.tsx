@@ -4,7 +4,8 @@ import { NO_OPTIONS, type Options } from '../lib/store.ts'
 import { Icon } from './icons.tsx'
 import { Segmented, Sheet } from './ui.tsx'
 
-const GROUPS: Key[] = ['fast', 'long', 'regional', 'suburban', 'local', 'coach', 'ferry']
+const GROUPS: Key[] = ['fast', 'long', 'regional', 'suburban', 'local', 'ferry', 'coach']
+const USUAL = GROUPS.filter((g) => g !== 'coach') as string[]
 export const countOptions = (o: Options) => (o.modes.length ? 1 : 0) + (o.max !== undefined ? 1 : 0) + (o.buffer ? 1 : 0) + +o.wheelchair + +o.bike + +o.nores
 
 function Toggle({ on, text, onChange }: { on: boolean; text: string; onChange(v: boolean): void }) {
@@ -18,10 +19,10 @@ function Toggle({ on, text, onChange }: { on: boolean; text: string; onChange(v:
 
 export function OptionsSheet({ value: o, via, onVia, onClearVia, onChange, onClose }: { value: Options; via?: Station; onVia?(): void; onClearVia?(): void; onChange(o: Options): void; onClose(): void }) {
   const t = useT()
-  const active = o.modes.length ? o.modes : (GROUPS as string[])
+  const active = o.modes.length ? o.modes : USUAL
   const flip = (g: string) => {
     const next = active.includes(g) ? active.filter((x) => x !== g) : [...active, g]
-    onChange({ ...o, modes: next.length === GROUPS.length || !next.length ? [] : next })
+    onChange({ ...o, modes: !next.length || (next.length === USUAL.length && USUAL.every((g) => next.includes(g))) ? [] : next })
   }
   return (
     <Sheet title={t('options')} onClose={onClose} footer={

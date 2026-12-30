@@ -17,8 +17,8 @@ export function resultsLink(from: Station, to: Station, opts: { via?: Station; t
     mittel: o.modes.join(','), max: o.max, puffer: o.buffer || undefined, rolli: o.wheelchair, rad: o.bike, frei: o.nores,
   })
 }
-const S = (id: string, name: string, lat: number, lon: number, country: string): Station => ({ id, name, lat, lon, country, kind: 'stop' })
-/** Beispiele nutzen Koordinaten, damit sie unabhängig von Kennungen einzelner Datensätze funktionieren. */
+const S = (id: string, name: string, lat: number, lon: number, country: string): Station => ({ id: `stop:${id}`, name, lat, lon, country, kind: 'stop' })
+/** Beispiele nutzen Name und Lage, die Kennung schlägt der Server nach. */
 const PLACES = {
   wien: S('48.18510,16.37780', 'Wien Hbf', 48.1851, 16.3778, 'AT'), muenchen: S('48.14020,11.56000', 'München Hbf', 48.1402, 11.56, 'DE'), zuerich: S('47.37820,8.54020', 'Zürich HB', 47.3782, 8.5402, 'CH'),
   paris: S('48.87670,2.35920', 'Paris Est', 48.8767, 2.3592, 'FR'), berlin: S('52.52510,13.36940', 'Berlin Hbf', 52.5251, 13.3694, 'DE'), prag: S('50.08300,14.43540', 'Praha hl.n.', 50.083, 14.4354, 'CZ'),

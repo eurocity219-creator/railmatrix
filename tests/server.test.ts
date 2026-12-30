@@ -45,6 +45,10 @@ describe('Grundgerüst', () => {
     expect(l('ICE1612')).toMatchObject({ name: 'ICE 1612', number: '1612' })
     expect(l('S1', '29700', 'SUBURBAN')).toMatchObject({ name: 'S1', category: 'S', number: '29700' })
     expect(l('RE 5', undefined, 'REGIONAL_RAIL').number).toBeUndefined()
+    expect(l('RE5 (79004)', undefined, 'REGIONAL_RAIL')).toMatchObject({ name: 'RE 5', number: '79004', mode: 'regional' })
+    expect(l('EuroNight 50462', undefined, 'NIGHT_RAIL')).toMatchObject({ name: 'EN 50462', number: '50462' })
+    expect(l('WB 998', undefined, 'REGIONAL_RAIL')).toMatchObject({ mode: 'longdistance', number: '998' })
+    expect(l('railjet xpress 162')).toMatchObject({ name: 'RJX 162', category: 'RJX' })
   })
   it('entfernt HTML aus Meldungen', () => {
     expect(clean('<p>Gleis&nbsp;5 &amp; 6</p><br/>gesperrt<script>x</script>')).toBe('Gleis 5 & 6\ngesperrtx')

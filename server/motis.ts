@@ -92,7 +92,7 @@ export const transitous: Backend = {
     get('/api/v6/refresh-itinerary', { itineraryId: id, joinInterlinedLegs: false, detailedTransfers: false, language: lang }, 20, 15_000),
   board: (q) =>
     get('/api/v6/stoptimes', {
-      stopId: q.stop, center: q.center, time: q.time, arriveBy: q.arrive || undefined, mode: q.modes, n: q.n ?? 40,
+      stopId: q.stop, center: q.center, radius: q.stop ? undefined : 350, time: q.time, arriveBy: q.arrive || undefined, mode: q.modes, n: q.n ?? 40,
       direction: q.direction, pageCursor: q.cursor, fetchStops: q.stops || undefined, language: q.lang, window: q.window,
     }, 20, 12_000),
   trip: (id, lang) => get('/api/v6/trip', { tripId: id, joinInterlinedLegs: false, language: lang }, 15, 12_000),
@@ -121,8 +121,10 @@ export const MODE_GROUPS: Record<string, string[]> = {
   ferry: ['FERRY'],
 }
 export const RAIL = 'HIGHSPEED_RAIL,LONG_DISTANCE,NIGHT_RAIL,REGIONAL_FAST_RAIL,REGIONAL_RAIL,SUBURBAN'
-export function modesFor(groups?: string | null): string | undefined {
-  if (!groups) return undefined
+/** Ohne Auswahl: alles auf Schienen, Nahverkehr und Fähren, aber keine Fernbusse und Flüge. */
+const DEFAULT_MODES = [...Object.entries(MODE_GROUPS).filter(([g]) => g !== 'coach').flatMap(([, m]) => m), 'OTHER'].join(',')
+export function modesFor(groups?: string | null, fallback?: 'default'): string | undefined {
+  if (!groups) return fallback && DEFAULT_MODES
   const picked = groups.split(',').flatMap((g) => MODE_GROUPS[g] ?? [])
   return picked.length ? picked.join(',') : undefined
 }
@@ -130,17 +132,37 @@ export function modesFor(groups?: string | null): string | undefined {
 const RAIL_MODES = new Set<Mode>(['highspeed', 'longdistance', 'night', 'regionalfast', 'regional', 'suburban'])
 export const isRail = (m: Mode) => RAIL_MODES.has(m)
 
+/** Lange Markennamen auf die Kürzel bringen, die am Bahnsteig stehen. */
+const BRANDS: [RegExp, string][] = [
+  [/^railjet\s?xpress/i, 'RJX'], [/^railjet/i, 'RJ'], [/^(ÖBB )?nightjet/i, 'NJ'], [/^euronight/i, 'EN'], [/^eurocity[- ]?express/i, 'ECE'], [/^eurocity/i, 'EC'],
+  [/^inter-?city[- ]?express/i, 'ICE'], [/^inter-?regio/i, 'IR'], [/^inter-?city(?! ?lyn|s)/i, 'IC'], [/^frecciarossa/i, 'FR'], [/^frecciargento/i, 'FA'], [/^frecciabianca/i, 'FB'], [/^eurostar/i, 'EST'], [/^tgv inoui/i, 'TGV'],
+]
+/** Manche Datensätze nennen einen Fernzug nur "Zug" oder "Regionalzug". Die Gattung weiß es besser. */
+const TRUE_MODE: Record<string, Mode> = {
+  ICE: 'highspeed', RJ: 'highspeed', RJX: 'highspeed', TGV: 'highspeed', EST: 'highspeed', ECE: 'highspeed', FR: 'highspeed', AVE: 'highspeed',
+  IC: 'longdistance', EC: 'longdistance', WB: 'longdistance', D: 'longdistance', FLX: 'longdistance', NJ: 'night', EN: 'night',
+}
+
 export function toLine(x: Pick<MLeg, 'mode' | 'displayName' | 'routeShortName' | 'tripShortName' | 'agencyName' | 'agencyUrl' | 'routeColor' | 'routeTextColor'>): Line {
-  const mode = toMode(x.mode)
+  let mode = toMode(x.mode)
   const short = x.routeShortName?.trim() ?? ''
-  const own = x.tripShortName?.trim() ?? ''
+  let own = x.tripShortName?.trim() ?? ''
   let name = (x.displayName?.trim() || short || own || '').replace(/\s+/g, ' ')
+  // "RE5 (79004)": Linie und Zugnummer in einem Feld
+  const pair = name.match(/^(.+?)\s*\((\d{1,6})\)$/)
+  if (pair) {
+    name = pair[1]
+    own = own && /^\d/.test(own) ? own : pair[2]
+  }
+  for (const [long, code] of BRANDS) name = name.replace(long, code)
   // "RJX" + "00068" ergibt "RJX 68", "RJX68" wird lesbar getrennt, Linien wie "S1" bleiben
   const bare = own.replace(/^0+(?=\d)/, '')
   if (isRail(mode) && /^\p{L}+$/u.test(name) && /^\d+$/.test(bare)) name = `${name} ${bare}`
   name = name.replace(/^(\p{Lu}{2,4})\s?0*(\d{1,6})$/u, (_, c, n) => `${c} ${n}`)
+  if (isRail(mode)) name = name.replace(/^(RE|RB|REX|IRE|IR|TER|MEX|FEX)\s?(\d{1,3})$/, '$1 $2')
   const category = (name.match(/^[\p{L}]+/u)?.[0] ?? short.match(/^[\p{L}]+/u)?.[0] ?? '').slice(0, 14)
   // Betriebliche Kürzel wie "PITO68" sind keine Zugnummern
+  if (isRail(mode)) mode = TRUE_MODE[category] ?? mode
   const digits = own.match(/^(?:\p{L}{1,3}\s?)?0*(\d{1,6})(?!\d)/u)?.[1]
   const fromName = isRail(mode) && !['suburban', 'regional', 'regionalfast'].includes(mode) ? name.match(/(\d{1,6})$/)?.[1] : undefined
   return {

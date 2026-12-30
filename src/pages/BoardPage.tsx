@@ -44,7 +44,7 @@ function PickStation() {
     </div>
   )
 }
-const B = (name: string, lat: number, lon: number, country: string): Station => ({ id: `${lat.toFixed(4)},${lon.toFixed(4)}`, name, lat, lon, country, kind: 'stop' })
+const B = (name: string, lat: number, lon: number, country: string): Station => ({ id: `stop:${lat.toFixed(4)},${lon.toFixed(4)}`, name, lat, lon, country, kind: 'stop' })
 const BIG = [B('Wien Hbf', 48.1851, 16.3778, 'AT'), B('Zürich HB', 47.3782, 8.5402, 'CH'), B('Berlin Hbf', 52.5251, 13.3694, 'DE'), B('Bruxelles-Midi', 50.8357, 4.3363, 'BE'), B('Helsinki', 60.1719, 24.9414, 'FI')]
 
 const FAST = ['highspeed', 'longdistance', 'night']

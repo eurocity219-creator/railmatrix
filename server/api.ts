@@ -5,7 +5,7 @@ import { hasKey } from './enrich/de.ts'
 import { mergeBoard } from './enrich/merge.ts'
 import { UpstreamError } from './http.ts'
 import {
-  type Backend, modesFor, notices, RAIL, toJourney, toMapTrain, toRow, toStation, transitous,
+  type Backend, modesFor, notices, RAIL, tidy, toJourney, toMapTrain, toRow, toStation, transitous,
 } from './motis.ts'
 
 export interface ApiResult { status: number; body: unknown; /** Sekunden im gemeinsamen Zwischenspeicher */ cache: number }
@@ -14,6 +14,23 @@ const ok = (body: unknown, cache: number): ApiResult => ({ status: 200, body, ca
 const fail = (status: number, error: ApiError['error'], message: string): ApiResult => ({ status, body: { error, message } satisfies ApiError, cache: 0 })
 const stamp = () => new Date().toISOString()
 const COORD = /^-?\d{1,2}(\.\d+)?,-?\d{1,3}(\.\d+)?$/
+/**
+ * Kennungen gehören zu einzelnen Datensätzen und wechseln mit dem Fahrplanjahr. Name und Lage bleiben.
+ * "stop:48.1851,16.3778" oder eine veraltete Kennung wird darüber neu aufgelöst.
+ */
+async function findStop(b: Backend, name: string, at: string | undefined, lang: string): Promise<string | undefined> {
+  const list = (await b.geocode(name, at, lang)).filter((m) => m.type === 'STOP')
+  const [lat, lon] = at?.split(',').map(Number) ?? []
+  const km = (m: { lat: number; lon: number }) => (at ? Math.hypot((m.lat - lat) * 111, (m.lon - lon) * 111 * Math.cos((lat * Math.PI) / 180)) : 0)
+  const near = list.filter((m) => km(m) < 1.5)
+  return (near.find((m) => tidy(m.name) === tidy(name)) ?? near.sort((x, y) => km(x) - km(y))[0] ?? (at ? undefined : list[0]))?.id
+}
+async function resolve(b: Backend, id: string, name: string | null, lang: string): Promise<string> {
+  if (!id.startsWith('stop:')) return id
+  const at = id.slice(5)
+  return (name && (await findStop(b, name, at, lang).catch(() => undefined))) || at
+}
+
 const num = (s: string | null, min: number, max: number) => {
   const n = s === null || s === '' ? NaN : Number(s)
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : undefined
@@ -81,10 +98,19 @@ async function journeys(b: Backend, q: URLSearchParams, lang: string) {
   const from = q.get('from')
   const to = q.get('to')
   if (!from || !to) return fail(400, 'bad_request', 'Start oder Ziel fehlt')
-  const res = await b.plan({
-    from, to, via: q.get('via') || undefined, time: time(q.get('time')), arrive: q.get('arrive') === '1',
-    modes: modesFor(q.get('modes')), maxTransfers: num(q.get('max'), 0, 8), minTransfer: num(q.get('buffer'), 0, 60) || undefined,
+  const via = q.get('via')
+  const [a, z, v] = await Promise.all([resolve(b, from, q.get('fromName'), lang), resolve(b, to, q.get('toName'), lang), via ? resolve(b, via, q.get('viaName'), lang) : undefined])
+  const ask = (x: string, y: string) => b.plan({
+    from: x, to: y, via: v, time: time(q.get('time')), arrive: q.get('arrive') === '1',
+    modes: modesFor(q.get('modes'), 'default'), maxTransfers: num(q.get('max'), 0, 8), minTransfer: num(q.get('buffer'), 0, 60) || undefined,
     wheelchair: q.get('wheelchair') === '1', bike: q.get('bike') === '1', noReservation: q.get('nores') === '1', cursor: q.get('cursor') || undefined, lang,
+  })
+  const res = await ask(a, z).catch(async (e) => {
+    if (!(e instanceof UpstreamError) || e.kind !== 'not_found') throw e
+    const again = async (id: string, name: string | null) => (COORD.test(id) || !name ? id : (await findStop(b, name, undefined, lang)) ?? id)
+    const [x, y] = await Promise.all([again(a, q.get('fromName')), again(z, q.get('toName'))])
+    if (x === a && y === z) throw e
+    return ask(x, y)
   })
   const list = res.itineraries.filter((i) => i.legs.some((l) => l.tripId)).map(toJourney)
   list.sort((x, y) => (x.dep.live ?? x.dep.plan).localeCompare(y.dep.live ?? y.dep.plan))
@@ -99,16 +125,24 @@ async function journey(b: Backend, q: URLSearchParams, lang: string) {
 }
 
 async function board(b: Backend, q: URLSearchParams, lang: string) {
-  const id = q.get('station')
-  if (!id) return fail(400, 'bad_request', 'Bahnhof fehlt')
+  const asked = q.get('station')
+  if (!asked) return fail(400, 'bad_request', 'Bahnhof fehlt')
+  const id = await resolve(b, asked, q.get('name'), lang)
   const arrivals = q.get('arrivals') === '1'
-  const at = q.get('at')
+  const at = q.get('at') ?? (asked.startsWith('stop:') ? asked.slice(5) : null)
   const center = at && COORD.test(at) ? at : COORD.test(id) ? id : undefined
   const now = Date.now()
   const when = time(q.get('time'))
-  const res = await b.board({
-    stop: COORD.test(id) ? undefined : id, center, time: when, arrive: arrivals, direction: 'LATER',
+  const ask = (stop: string) => b.board({
+    stop: COORD.test(stop) ? undefined : stop, center, time: when, arrive: arrivals, direction: 'LATER',
     modes: modesFor(q.get('modes')) ?? RAIL, n: num(q.get('n'), 5, 80) ?? 40, cursor: q.get('cursor') || undefined, stops: true, lang,
+  })
+  const res = await ask(id).catch(async (e) => {
+    const name = q.get('name')
+    if (!(e instanceof UpstreamError) || e.kind !== 'not_found' || !name) throw e
+    const found = await findStop(b, name, center, lang)
+    if (!found || found === id) throw e
+    return ask(found)
   })
   const place = res.place
   const rows = res.stopTimes.flatMap((s) => toRow(s, arrivals) ?? [])

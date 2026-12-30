@@ -130,6 +130,8 @@ button:disabled { cursor: default; opacity: .55; }
 .matrix-list { position: relative; }
 .matrix-row { margin: 0 calc(var(--gutter) * -1); border-bottom: 1px solid var(--line); }
 .matrix-row > a { display: block; padding: 13px var(--gutter) 11px; text-decoration: none; }
+.matrix-row { --row: var(--paper); }
+.matrix-times > .time, .matrix-facts, .matrix-trains, .matrix-foot .issue { background: var(--row); box-shadow: 0 0 0 2px var(--row); justify-self: start; }
 .matrix-row > a[aria-current] { box-shadow: inset 5px 0 0 var(--yellow); }
 .matrix-times { display: flex; align-items: flex-start; gap: 9px; position: relative; }
 .dash { width: 14px; height: 2px; background: currentColor; opacity: .5; flex: none; margin-top: 12px; }
@@ -334,7 +336,7 @@ button:disabled { cursor: default; opacity: .55; }
   .block.is-map .rail-map { height: 340px; margin-inline: 0; width: 100%; border-radius: 5px; }
   .data-page { max-width: 760px; }
   .sheet-body { inset: 8vh auto auto 50%; translate: -50% 0; width: 500px; max-height: 84vh; border-radius: 10px; }
-  .matrix-row > a:hover, .board-row > a:hover, .route-list a:hover, .station-row:hover { background: color-mix(in srgb, var(--floor) 55%, transparent); }
+  .board-row > a:hover, .route-list a:hover, .station-row:hover { background: color-mix(in srgb, var(--floor) 55%, transparent); }
 }
 @media (max-width: 359px) { .time.is-big { font-size: 21px; } .stop { grid-template-columns: 94px 20px minmax(0, 1fr) auto; } .has-trace .stop { grid-template-columns: 94px 20px minmax(0, 1fr) auto; } .stop-trace { display: none; } .segmented button { padding: 4px 9px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

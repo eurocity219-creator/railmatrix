@@ -10,22 +10,32 @@ import { Icon } from './icons.tsx'
 import { Time, Track, useNow } from './ui.tsx'
 
 const HOUR = 3_600_000
-export interface Axis { from: number; to: number; ticks: number[]; step: number }
+const RAIL = ['highspeed', 'longdistance', 'night', 'regionalfast', 'regional', 'suburban']
+export interface Axis { from: number; to: number; ticks: number[]; step: number; tz?: string }
+
+/** Abstand der Ortszeit zu UTC in Millisekunden */
+function offset(t: number, tz?: string): number {
+  if (!tz) return -new Date(t).getTimezoneOffset() * 60_000
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(t).map((x) => [x.type, Number(x.value)]))
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(t / 60_000) * 60_000
+}
 
 export function axisFor(list: Journey[]): Axis {
+  const lead = list[0]?.legs.find((l) => l.type === 'trip')
+  const tz = lead?.type === 'trip' ? lead.calls[0].tz : undefined
   const from = Math.min(...list.map((j) => Math.min(Date.parse(j.dep.plan), Date.parse(best(j.dep)))))
   const to = Math.max(...list.map((j) => Math.max(Date.parse(j.arr.plan), Date.parse(best(j.arr)))))
   const hours = (to - from) / HOUR
   const step = hours <= 1.6 ? 0.25 : hours <= 3 ? 0.5 : hours <= 6 ? 1 : hours <= 12 ? 2 : hours <= 20 ? 4 : hours <= 40 ? 6 : 12
   const ms = step * HOUR
-  const zone = new Date(from).getTimezoneOffset() * 60_000
+  const zone = -offset(from, tz)
   const down = (t: number) => Math.floor((t - zone) / ms) * ms + zone
   const pad = (to - from) * 0.02
   const a = from - pad
   const b = to + pad
   const ticks: number[] = []
   for (let t = down(a) + ms; t < b; t += ms) if (t - from > pad && to - t > pad) ticks.push(t)
-  return { from: a, to: b, ticks, step }
+  return { from: a, to: b, ticks, step, tz }
 }
 const pos = (axis: Axis, t: number) => ((t - axis.from) / (axis.to - axis.from)) * 100
 
@@ -34,7 +44,7 @@ export function AxisHead({ axis }: { axis: Axis }) {
     <div className="axis-head" aria-hidden="true">
       {axis.ticks.map((t) => {
         const p = pos(axis, t)
-        return p < 3 || p > 97 ? null : <span key={t} style={{ left: `${p}%` }}>{axis.step < 1 ? clock(t) : clock(t).slice(0, 2)}</span>
+        return p < 3 || p > 97 ? null : <span key={t} style={{ left: `${p}%` }}>{axis.step < 1 ? clock(t, axis.tz) : clock(t, axis.tz).slice(0, 2)}</span>
       })}
     </div>
   )
@@ -45,7 +55,7 @@ export function AxisGrid({ axis }: { axis: Axis }) {
   const now = useNow(30_000)
   return (
     <div className="axis-grid" aria-hidden="true">
-      {axis.ticks.map((t) => <i key={t} className={new Date(t).getHours() === 0 && axis.step >= 1 ? 'is-midnight' : undefined} style={{ left: `${pos(axis, t)}%` }} />)}
+      {axis.ticks.map((t) => <i key={t} className={axis.step >= 1 && clock(t, axis.tz) === '00:00' ? 'is-midnight' : undefined} style={{ left: `${pos(axis, t)}%` }} />)}
       {now > axis.from && now < axis.to ? <i className="is-now" style={{ left: `${pos(axis, now)}%` }} /> : null}
     </div>
   )
@@ -117,6 +127,7 @@ export function MatrixRow({ j, axis, to, active, onOpen }: { j: Journey; axis: A
   const t = useT()
   const trips = useMemo(() => j.legs.filter((l): l is TripLeg => l.type === 'trip'), [j])
   const first = trips[0]
+  const board = trips.find((x) => RAIL.includes(x.line.mode))?.calls[0]
   const issue = trouble(j, t)
   const days = dayDiff(best(j.dep), best(j.arr))
   const gone = issue?.level === 'bad'
@@ -138,7 +149,7 @@ export function MatrixRow({ j, axis, to, active, onOpen }: { j: Journey; axis: A
         <div className="matrix-foot">
           <span className="matrix-trains">{trips.map((x) => x.line.name).join(', ')}</span>
           {issue ? <span className={`issue is-${issue.level}`}><Icon name="warn" size={15} />{issue.text}</span> : !live ? <span className="issue is-plan">{t('planOnly')}</span> : null}
-          {first ? <span className="matrix-track"><span aria-hidden="true">{t('trackShort')} </span><Track now={first.calls[0].track} plan={first.calls[0].planTrack} /></span> : null}
+          {board && (board.track || board.planTrack) ? <span className="matrix-track"><span aria-hidden="true">{t('trackShort')} </span><Track now={board.track} plan={board.planTrack} /></span> : null}
         </div>
       </a>
     </li>

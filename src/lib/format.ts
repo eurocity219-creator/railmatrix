@@ -62,7 +62,9 @@ export function transfer(a: TripLeg, b: TripLeg, walkMin = 0): { minutes: number
   const dep = b.calls[0]
   const minutes = Math.round((Date.parse(best(dep.dep!)) - Date.parse(best(arr.arr!))) / 60_000)
   const spare = minutes - walkMin
-  const samePlatform = arr.track && arr.track === dep.track && !walkMin
-  if (a.cancelled || b.cancelled || arr.cancelled || dep.cancelled || spare < (samePlatform ? 1 : 2)) return { minutes, state: 'missed' }
-  return { minutes, state: spare < (samePlatform ? 3 : 6) ? 'tight' : 'safe' }
+  const samePlatform = !!arr.track && arr.track === dep.track
+  // Der Weg ist schon eingerechnet, wenn der Planer einen nennt. Dann reicht wenig Luft.
+  const need = walkMin ? 0 : 1
+  if (a.cancelled || b.cancelled || arr.cancelled || dep.cancelled || spare < need) return { minutes, state: 'missed' }
+  return { minutes, state: spare < (samePlatform ? 2 : walkMin ? 3 : 6) ? 'tight' : 'safe' }
 }
