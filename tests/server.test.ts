@@ -6,6 +6,7 @@ import { beUpdates } from '../server/enrich/be.ts'
 import { chUpdates } from '../server/enrich/ch.ts'
 import { evaFor, fromDbf, fromTimetable, matches, nearest, parseTimetable } from '../server/enrich/de.ts'
 import { fiUpdates } from '../server/enrich/fi.ts'
+import { ieBoard, ieMovements, parseRows } from '../server/enrich/ie.ts'
 import { applyUpdates, mergeBoard, propagate } from '../server/enrich/merge.ts'
 import { noUpdates } from '../server/enrich/no.ts'
 import { vaoUpdates } from '../server/enrich/at.ts'
@@ -209,5 +210,26 @@ describe('Wende', () => {
   })
   it('rät nicht bei fremdem Betreiber', () => {
     expect(pickTurnaround(trip(), [entry('1', '2026-12-30T09:30:00Z', '20', { agencyName: 'FlixTrain' })], 'before')).toBeUndefined()
+  })
+})
+
+describe('Irland', () => {
+  const near = Date.parse('2026-12-31T17:00:00Z')
+  it('liest Tafel und Fahrtverlauf', () => {
+    const xml = `<ArrayOfObjStationData><objStationData><Traincode>E109 </Traincode><Origin>Malahide</Origin><Destination>Bray</Destination><Status>En Route</Status><Late>6</Late><Exparrival>17:09</Exparrival><Expdepart>17:10</Expdepart><Scharrival>17:03</Scharrival><Schdepart>17:04</Schdepart><Traindate>31 Dec 2026</Traindate><Traintype>DART</Traintype></objStationData><objStationData><Traincode>A200</Traincode><Destination>Belfast</Destination><Status>No Information</Status><Late>0</Late><Scharrival>00:00</Scharrival><Schdepart>17:20</Schdepart></objStationData></ArrayOfObjStationData>`
+    const [a, b] = ieBoard(parseRows(xml, 'objStationData'), false, near)
+    expect(a).toMatchObject({ number: '109', other: 'Bray', plan: '2026-12-31T17:04:00.000Z', live: '2026-12-31T17:10:00.000Z', soft: undefined })
+    expect(b.soft).toBe(true)
+    expect(ieBoard(parseRows(xml, 'objStationData'), true, near)).toHaveLength(1)
+    const row = (o: Record<string, string>) => `<objTrainMovements>${Object.entries(o).map(([k, v]) => `<${k}>${v}</${k}>`).join('')}</objTrainMovements>`
+    const moves = ieMovements(parseRows(row({ LocationFullName: 'Malahide', LocationType: 'O', ScheduledDeparture: '16:40:00', Departure: '16:44:30' }) + row({ LocationFullName: 'X', LocationType: 'T', ScheduledDeparture: '16:50:00' }) + row({ LocationFullName: 'Bray', LocationType: 'D', ScheduledArrival: '17:40:00', Arrival: '' }), 'objTrainMovements'), near)
+    expect(moves).toHaveLength(2)
+    expect(moves[0]).toMatchObject({ planDep: '2026-12-31T16:40:00.000Z', dep: { at: '2026-12-31T16:44:00.000Z', seen: true } })
+    expect(moves[1].arr).toBeUndefined()
+  })
+  it('stellt nackten Zugnummern den Betreiber voran', () => {
+    expect(toLine({ mode: 'LONG_DISTANCE', displayName: '429', agencyName: 'SJ' } as never).name).toBe('SJ 429')
+    expect(toLine({ mode: 'HIGHSPEED_RAIL', displayName: 'TGV 6501', agencyName: 'OUIGO Espana' } as never).name).toBe('OUIGO 6501')
+    expect(toLine({ mode: 'SUBURBAN', displayName: '41', agencyName: 'SL' } as never).name).toBe('41')
   })
 })

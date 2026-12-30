@@ -156,9 +156,10 @@ async function board(b: Backend, q: URLSearchParams, lang: string) {
   const center = at && COORD.test(at) ? at : COORD.test(id) ? id : undefined
   const now = Date.now()
   const when = time(q.get('time'))
+  const modes = modesFor(q.get('modes')) ?? RAIL
   const ask = (stop: string) => b.board({
-    stop: COORD.test(stop) ? undefined : stop, center, time: when, arrive: arrivals, direction: 'LATER',
-    modes: modesFor(q.get('modes')) ?? RAIL, n: num(q.get('n'), 5, 80) ?? 40, cursor: q.get('cursor') || undefined, stops: true, lang,
+    radius: b.demo ? undefined : /BUS|TRAM/.test(modes) ? 200 : 350, stop: COORD.test(stop) ? undefined : stop, center, time: when, arrive: arrivals, direction: 'LATER',
+    modes, n: num(q.get('n'), 5, 80) ?? 40, cursor: q.get('cursor') || undefined, stops: true, lang,
   })
   const res = await ask(id).catch(async (e) => {
     const name = q.get('name')
@@ -172,7 +173,7 @@ async function board(b: Backend, q: URLSearchParams, lang: string) {
     const late = rest.filter((u) => u.live && !u.cancelled && Date.parse(u.plan) < now && Date.parse(u.live) > now)
     if (!late.length) return list
     const first = Math.min(...late.map((u) => Date.parse(u.plan)))
-    const more = await b.board({ stop: COORD.test(id) ? undefined : id, center, time: new Date(first - 60_000).toISOString(), arrive: arrivals, direction: 'LATER', modes: modesFor(q.get('modes')) ?? RAIL, n: 40, stops: true, lang }).catch(() => undefined)
+    const more = await b.board({ stop: COORD.test(id) ? undefined : id, center, time: new Date(first - 60_000).toISOString(), arrive: arrivals, direction: 'LATER', modes, radius: 350, n: 40, stops: true, lang }).catch(() => undefined)
     const known = new Set(list.map((r) => r.tripId))
     const old = mergeTwins((more?.stopTimes ?? []).flatMap((s) => toRow(s, arrivals) ?? [])).filter((r) => !known.has(r.tripId) && Date.parse(r.at.plan) < now)
     mergeBoard(old, late, src)
@@ -282,6 +283,7 @@ const ABOUT: Record<string, Pick<SourceStatus, 'name' | 'area' | 'gives' | 'keyl
   at: { name: 'VAO Start', area: 'AT', gives: ['realtime', 'tracks'], keyless: false, url: 'https://verkehrsauskunft.at/start' },
   be: { name: 'iRail', area: 'BE', gives: ['realtime', 'tracks', 'notices', 'vehicles'], keyless: true, url: 'https://docs.irail.be/' },
   fi: { name: 'Digitraffic', area: 'FI', gives: ['realtime', 'reasons', 'tracks', 'vehicles'], keyless: true, url: 'https://www.digitraffic.fi/en/railway-traffic/' },
+  ie: { name: 'Irish Rail', area: 'IE', gives: ['realtime'], keyless: true, url: 'https://api.irishrail.ie/realtime/' },
   no: { name: 'Entur', area: 'NO', gives: ['realtime', 'reasons', 'tracks'], keyless: true, url: 'https://developer.entur.org/' },
 }
 async function sources(b: Backend): Promise<SourceStatus[]> {

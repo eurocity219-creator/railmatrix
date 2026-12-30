@@ -39,6 +39,7 @@ const RULES: Record<string, Rule> = {
   'transport.opendata.ch': { perMinute: 60, rest: 20 },
   'rata.digitraffic.fi': { perMinute: 60, rest: 20 },
   'api.entur.io': { perMinute: 60, rest: 20 },
+  'api.irishrail.ie': { perMinute: 30, rest: 30 },
 }
 const DEFAULT: Rule = { perMinute: 30, rest: 20 }
 const used = new Map<string, number[]>()

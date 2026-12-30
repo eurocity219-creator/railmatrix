@@ -58,6 +58,8 @@ export interface PlanQuery {
 export interface BoardQuery {
   stop?: string; center?: string; time?: string; arrive?: boolean; modes?: string; n?: number; cursor?: string
   direction?: 'EARLIER' | 'LATER'; stops?: boolean; lang?: string; window?: number
+  /** Umkreis in Metern. Jeder Betreiber führt "seinen" Bahnhof, erst der Umkreis zeigt alle zusammen. */
+  radius?: number
 }
 
 /** Alles, was die übrige App von einem MOTIS-Server braucht. Der Demomodus bietet dieselben Funktionen. */
@@ -94,7 +96,7 @@ export const transitous: Backend = {
     get('/api/v6/refresh-itinerary', { itineraryId: id, joinInterlinedLegs: false, detailedTransfers: false, language: lang }, 20, 15_000),
   board: (q) =>
     get('/api/v6/stoptimes', {
-      stopId: q.stop, center: q.center, radius: q.stop ? undefined : 350, time: q.time, arriveBy: q.arrive || undefined, mode: q.modes, n: q.n ?? 40,
+      stopId: q.stop, center: q.center, radius: q.radius ?? (q.stop ? undefined : 350), time: q.time, arriveBy: q.arrive || undefined, mode: q.modes, n: q.n ?? 40,
       direction: q.direction, pageCursor: q.cursor, fetchStops: q.stops || undefined, language: q.lang, window: q.window,
     }, 20, 12_000),
   trip: (id, lang) => get('/api/v6/trip', { tripId: id, joinInterlinedLegs: false, language: lang }, 15, 12_000),
@@ -139,6 +141,11 @@ const BRANDS: [RegExp, string][] = [
   [/^railjet\s?xpress/i, 'RJX'], [/^railjet/i, 'RJ'], [/^(ÖBB )?nightjet/i, 'NJ'], [/^euronight/i, 'EN'], [/^eurocity[- ]?express/i, 'ECE'], [/^eurocity/i, 'EC'],
   [/^inter-?city[- ]?express/i, 'ICE'], [/^inter-?regio/i, 'IR'], [/^inter-?city(?! ?lyn|s)/i, 'IC'], [/^frecciarossa/i, 'FR'], [/^frecciargento/i, 'FA'], [/^frecciabianca/i, 'FB'], [/^eurostar/i, 'EST'], [/^tgv inoui/i, 'TGV'],
 ]
+const OPERATOR_TAG: [RegExp, string][] = [
+  [/^SJ\b/i, 'SJ'], [/^VR\b/i, 'VR'], [/mälartåg/i, 'Mälartåg'], [/snälltåget/i, 'Snälltåget'], [/arlanda express/i, 'AEX'], [/öresundståg/i, 'ÖTÅG'], [/västtrafik/i, 'Västtrafik'], [/tågab/i, 'Tågab'], [/norrtåg/i, 'Norrtåg'],
+  [/^vy\b/i, 'Vy'], [/^go-?ahead nord/i, 'GA'], [/^dsb\b/i, 'DSB'], [/iryo/i, 'iryo'], [/renfe/i, 'Renfe'], [/comboios de portugal|^cp\b/i, 'CP'], [/cfr c/i, 'CFR'], [/hellenic/i, 'HT'], [/bdž|бдж/i, 'BDŽ'], [/^hž\b/i, 'HŽ'], [/^sž\b/i, 'SŽ'],
+  [/ltg/i, 'LTG'], [/elron/i, 'Elron'], [/vivi|pasažieru/i, 'Vivi'], [/iarnr/i, 'IÉ'], [/trenitalia/i, 'TI'], [/trenord/i, 'TN'], [/eurostar/i, 'EST'], [/^sncf/i, 'SNCF'], [/^ns\b/i, 'NS'],
+]
 /** Manche Datensätze nennen einen Fernzug nur "Zug" oder "Regionalzug". Die Gattung weiß es besser. */
 const TRUE_MODE: Record<string, Mode> = {
   ICE: 'highspeed', RJ: 'highspeed', RJX: 'highspeed', TGV: 'highspeed', EST: 'highspeed', ECE: 'highspeed', FR: 'highspeed', AVE: 'highspeed',
@@ -162,6 +169,12 @@ export function toLine(x: Pick<MLeg, 'mode' | 'displayName' | 'routeShortName' |
   if (isRail(mode) && /^\p{L}+$/u.test(name) && /^\d+$/.test(bare)) name = `${name} ${bare}`
   name = name.replace(/^(\p{Lu}{2,4})\s?0*(\d{1,6})$/u, (_, c, n) => `${c} ${n}`)
   if (isRail(mode)) name = name.replace(/^(RE|RB|REX|IRE|IR|TER|MEX|FEX)\s?(\d{1,3})$/, '$1 $2')
+  // In manchen Ländern steht nur "429" im Datensatz. Mit dem Betreiber davor weiß man, wonach man am Bahnsteig sucht.
+  if (isRail(mode) && mode !== 'suburban' && /^\d+$/.test(name)) {
+    const tag = OPERATOR_TAG.find(([r]) => r.test(x.agencyName ?? ''))?.[1]
+    if (tag) name = `${tag} ${name.replace(/^0+(?=\d)/, '')}`
+  }
+  if (/ouigo/i.test(x.agencyName ?? '')) name = name.replace(/^TGV\b/, 'OUIGO')
   const category = (name.match(/^[\p{L}]+/u)?.[0] ?? short.match(/^[\p{L}]+/u)?.[0] ?? '').slice(0, 14)
   // Betriebliche Kürzel wie "PITO68" sind keine Zugnummern
   if (isRail(mode)) mode = TRUE_MODE[category] ?? mode
