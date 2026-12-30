@@ -14,3 +14,9 @@
 | Fernbusse | Standardmäßig aus, einschaltbar | Es ist eine Bahn-App |
 | Konto, Ticketkauf, Push | Nicht enthalten | Keine offene Schnittstelle bzw. bräuchte Konto und Server-Speicher |
 | Lizenz | MIT, nicht kommerziell betrieben | Voraussetzung für die Nutzung von Transitous |
+| Bahnhofstafel | Alle Halte im Umkreis von 350 m statt einer Kennung | Jeder Betreiber führt seinen Bahnhof getrennt. Mit einer Kennung fehlen Renfe, SJ oder iryo |
+| „0 Minuten Verspätung“ | Zählt nur kurz vor der Abfahrt als Prognose und überschreibt nie eine bekannte Verspätung | Manche Quellen melden 0 auch dann, wenn sie nichts wissen |
+| Zwei Züge, gleiche Linie, gleiche Minute | Lieber keine Angabe als eine geratene | Falsche Echtzeit ist schlimmer als keine |
+| Aussehen | Europablau und Gelb, ohne Sternenkranz | Wirkt europäisch, ohne eine Billigung durch die EU vorzutäuschen |
+| Tickets teilen | Eigenes Werkzeug `split/` (Teilstrecke), nicht in RailMatrix | Neutrale Auskunft und Spartrick mit getrennten Verträgen passen nicht zusammen |
+| Preise | Nicht enthalten | Keine Bahn gibt sie offen und erlaubt weiter |

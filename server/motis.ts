@@ -144,7 +144,7 @@ const BRANDS: [RegExp, string][] = [
 const OPERATOR_TAG: [RegExp, string][] = [
   [/^SJ\b/i, 'SJ'], [/^VR\b/i, 'VR'], [/mälartåg/i, 'Mälartåg'], [/snälltåget/i, 'Snälltåget'], [/arlanda express/i, 'AEX'], [/öresundståg/i, 'ÖTÅG'], [/skånetrafiken/i, 'Skåne'], [/västtrafik/i, 'Västtrafik'], [/tågab/i, 'Tågab'], [/norrtåg/i, 'Norrtåg'],
   [/^vy\b/i, 'Vy'], [/^go-?ahead nord/i, 'GA'], [/^dsb\b/i, 'DSB'], [/iryo/i, 'iryo'], [/renfe/i, 'Renfe'], [/comboios de portugal|^cp\b/i, 'CP'], [/cfr c/i, 'CFR'], [/hellenic/i, 'HT'], [/bdž|бдж/i, 'BDŽ'], [/^hž\b/i, 'HŽ'], [/^sž\b/i, 'SŽ'],
-  [/ltg/i, 'LTG'], [/elron/i, 'Elron'], [/vivi|pasažieru/i, 'Vivi'], [/iarnr/i, 'IÉ'], [/trenitalia/i, 'TI'], [/trenord/i, 'TN'], [/eurostar/i, 'EST'], [/^sncf/i, 'SNCF'], [/^ns\b/i, 'NS'],
+  [/ltg/i, 'LTG'], [/elron/i, 'Elron'], [/vivi|pasažieru/i, 'Vivi'], [/iarnr|irish rail/i, 'IÉ'], [/trenitalia/i, 'TI'], [/trenord/i, 'TN'], [/eurostar/i, 'EST'], [/^sncf/i, 'SNCF'], [/^ns\b/i, 'NS'],
 ]
 /** Manche Datensätze nennen einen Fernzug nur "Zug" oder "Regionalzug". Die Gattung weiß es besser. */
 const TRUE_MODE: Record<string, Mode> = {
@@ -178,6 +178,7 @@ export function toLine(x: Pick<MLeg, 'mode' | 'displayName' | 'routeShortName' |
     const tag = OPERATOR_TAG.find(([r]) => r.test(x.agencyName ?? ''))?.[1]
     if (tag) name = `${tag} ${name.replace(/^0+(?=\d)/, '')}`
   }
+  if (/^(rail|train|zug)$/i.test(name) && isRail(mode)) name = [OPERATOR_TAG.find(([r]) => r.test(x.agencyName ?? ''))?.[1] ?? 'Zug', own.match(/\d{1,6}/)?.[0]?.replace(/^0+(?=\d)/, '')].filter(Boolean).join(' ')
   if (/ouigo/i.test(x.agencyName ?? '')) name = name.replace(/^TGV\b/, 'OUIGO')
   const category = (name.match(/^[\p{L}]+/u)?.[0] ?? short.match(/^[\p{L}]+/u)?.[0] ?? '').slice(0, 14)
   // Betriebliche Kürzel wie "PITO68" sind keine Zugnummern

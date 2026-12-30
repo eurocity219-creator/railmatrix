@@ -3,7 +3,7 @@
 | Phase | Stand |
 |---|---|
 | 1 Konzept und Architektur | fertig: `SPEC.md`, `DECISIONS.md` |
-| 2 Aufbau | fertig: alle Ansichten, 7 Quellen, Demonetz, Tests |
+| 2 Aufbau | fertig: alle Ansichten, 9 Quellen, Demonetz, 42 Tests |
 | 3 Prüfrunden | siehe unten |
 
 ## Prüfrunden
@@ -15,3 +15,9 @@
 **Runde 3, echte Tafeln aus acht Bahnhöfen.** Doppelte Züge aus mehreren Datensätzen zusammengelegt. Eigene Tafeln für Finnland und Norwegen ergänzt. Karte von 900 KB auf 100 KB verkleinert. Verbindungsliste ohne Streckengeometrie. Rückfall für Belgien, wenn der Zuglauf-Dienst ausfällt.
 
 **Runde 4, echte verspätete Züge.** Namen aus Berlin, Italien und Norwegen lesbar. Zu frühe Ankunft zählt nicht mehr als aufgeholte Verspätung. Wende nur noch bei gleichem Gleis, Gegenrichtung oder einzigem passenden Zug. Alle Uhrzeiten in der Zeitzone des Bahnhofs. Geteilte Durchgangszüge werden als ein Zug gezeigt.
+
+**Runde 5, drei unabhängige Prüfer, erster Teil.** 25 Datenfehler (Code-Prüfer) und 25 Gestaltungsmängel (UX-Prüfer) behoben. Dazu das neue Aussehen in Europablau, die neu gebaute Matrix, „Gestrandet?“, Interrail-Hinweise und die gemessene Echtzeit-Abdeckung je Land. Einzelheiten in `TASKS.md`.
+
+**Runde 6, Bedienung.** 25 Funde des Testers behoben, seine Kernprüfungen danach wiederholt.
+
+**Runde 7, Europa außerhalb von DACH.** 30 Länder gemessen. Größter Fund: Bahnhofstafeln zeigten nur einen Betreiber, weil jeder seinen Bahnhof getrennt führt. Irland mit Echtzeit ergänzt. Verbindungen Paris–Rom, Budapest–Warschau, Amsterdam–Barcelona, Stockholm–Kopenhagen und Sinsheim–Zürich live geprüft. Zugnamen aus Polen, Italien, Spanien, Schweden und Irland gekürzt.

@@ -105,6 +105,7 @@ describe('Falsche Auskünfte bleiben behoben', () => {
   it('macht aus fremden Zugnamen kurze', () => {
     const n = (displayName: string, agencyName = '', tripShortName?: string, mode = 'LONG_DISTANCE') => toLine({ mode, displayName, agencyName, tripShortName } as never).name
     expect([n('IC 61124/5 Krasiński (P84)'), n('EIP 3500/1 Ex03'), n('NTV 9939'), n('Ø Göteborg-Halmstad-Malmö-Københ', 'Öresundståg', undefined, 'REGIONAL_RAIL'), n('1073', 'Skånetrafiken', undefined, 'REGIONAL_RAIL')]).toEqual(['IC 61124', 'EIP 3500', 'Italo 9939', 'ÖTÅG', 'Skåne 1073'])
+    expect(n('rail', 'Iarnród Éireann / Irish Rail', 'A100')).toBe('IÉ 100')
     expect([tidy('Estación de tren Barcelona-Sants'), tidy('Milano Centrale (Milan)'), tidy('BOLOGNA C.LE')]).toEqual(['Barcelona-Sants', 'Milano Centrale', 'Bologna C.le'])
   })
   it('erfindet keinen Fußweg innerhalb desselben Bahnhofs', () => {

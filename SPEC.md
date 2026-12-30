@@ -27,6 +27,7 @@ Reisende am Bahnsteig (iPhone, eine Hand, wenig Zeit) und Leute, die es genau wi
 | Digitraffic | Finnland | nein | Ist-Zeiten, Ursachen-Codes, Fahrzeugnummern |
 | Entur | Norwegen | nein | Ist-Zeiten, Störungsmeldungen |
 | iRail | Belgien | nein | Verspätung, Gleis, Störungen, Fahrzeugnummern |
+| Irish Rail | Irland | nein | Verspätung, Ist-Zeiten |
 | VAO Start | Österreich | `VAO_ACCESS_ID`, `VAO_BASE_URL` | Echtzeit ÖBB (Vertrag nötig, 100 Abfragen/Tag) |
 
 ## Ehrlichkeitsregeln

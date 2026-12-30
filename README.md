@@ -12,6 +12,9 @@ Zugauskunft für ganz Europa: Verbindungen auf einer gemeinsamen Zeitachse, Echt
 - Zuglauf mit Soll- und Ist-Zeiten, Verspätungslinie und Verspätungsgrund
 - Wende: aus welchem Zug ein Zug entsteht, mit Angabe, wie sicher das ist
 - Abfahrts- und Ankunftstafeln, Bahnkarte mit fahrenden Zügen
+- **Gestrandet?** Weiterkommen mit allem, was fährt, auch Fernbus und langer Fußweg
+- Hinweise für Interrail und Eurail: Reservierungspflicht, nicht enthaltene Bahnen
+- Gemessene Echtzeit-Abdeckung für 30 Länder
 - Merken von Reisen, Zügen und Bahnhöfen, auch offline lesbar
 - Deutsch und Englisch, helles und dunkles Aussehen, auf dem iPhone installierbar
 
@@ -26,6 +29,7 @@ Zugauskunft für ganz Europa: Verbindungen auf einer gemeinsamen Zeitachse, Echt
 | [Digitraffic](https://www.digitraffic.fi/en/railway-traffic/) (Fintraffic, CC BY 4.0) | Finnland | nein |
 | [Entur](https://developer.entur.org/) (NLOD) | Norwegen | nein |
 | [iRail](https://docs.irail.be/) | Belgien | nein |
+| [Irish Rail](https://api.irishrail.ie/realtime/) | Irland | nein |
 | [VAO Start](https://verkehrsauskunft.at/start) | Österreich | `VAO_ACCESS_ID`, `VAO_BASE_URL` |
 
 Schlüssel gehören in die Umgebungsvariablen des Servers (Vercel → Project → Settings → Environment Variables), nie in den Code. Die Quellen mit Schlüssel schalten sich von selbst ein. Der Anschluss an VAO Start folgt der HAFAS-ReST-Beschreibung und ist noch nicht mit einem echten Zugang getestet.
@@ -51,6 +55,7 @@ Ohne Netz: in den Einstellungen „Demodaten zeigen“ einschalten.
 | `server/turnaround.ts` | Wende-Erkennung |
 | `server/demo/` | Demonetz mit eigenem Routenplaner |
 | `src/` | Oberfläche (React) |
+| `split/` | Teilstrecke, eigenes Werkzeug zum Teilen von Tickets (`npm run build:split`) |
 | `scripts/build-vercel.mjs` | Ausgabe für Vercel |
 
 ## Lizenz und Dank
