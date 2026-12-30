@@ -2,10 +2,12 @@
  * Die Matrix: alle Verbindungen auf derselben Zeitachse. Die Stundenlinien laufen durch die ganze Liste,
  * so sieht man ohne Rechnen, was früher ankommt und wo man wartet.
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { Journey, TripLeg } from '../../shared/types.ts'
 import { best, changes, clock, dayDiff, late, span, transfer } from '../lib/format.ts'
 import { type T, useT } from '../lib/i18n.ts'
+import { outsidePass, needsSeat } from '../../shared/pass.ts'
+import { settings } from '../lib/store.ts'
 import { Icon } from './icons.tsx'
 import { Time, Track, useNow } from './ui.tsx'
 
@@ -132,6 +134,9 @@ export function MatrixRow({ j, axis, to, active, onOpen }: { j: Journey; axis: A
   const days = dayDiff(best(j.dep), best(j.arr))
   const gone = issue?.level === 'bad'
   const live = trips.some((x) => x.live)
+  const { pass } = useSyncExternalStore(settings.subscribe, settings.get)
+  const seats = pass ? trips.filter(needsSeat).length : 0
+  const foreign = pass ? trips.find((x) => outsidePass(x.line)) : undefined
   return (
     <li className={`matrix-row${gone ? ' is-gone' : ''}`}>
       <a href={to} onClick={onOpen} aria-current={active ? 'true' : undefined}>
@@ -147,8 +152,9 @@ export function MatrixRow({ j, axis, to, active, onOpen }: { j: Journey; axis: A
         </div>
         <Strip j={j} axis={axis} />
         <div className="matrix-foot">
-          <span className="matrix-trains">{trips.map((x) => x.line.name).join(', ')}</span>
+          <span className="matrix-trains">{trips.map((x) => x.line.name).filter((n, i, all) => n !== all[i - 1]).join(', ')}</span>
           {issue ? <span className={`issue is-${issue.level}`}><Icon name="warn" size={15} />{issue.text}</span> : !live ? <span className="issue is-plan">{t('planOnly')}</span> : null}
+          {foreign ? <span className="issue is-bad">{foreign.line.name}: {t('notInPass')}</span> : seats ? <span className="issue is-plan">{t(seats === 1 ? 'seats1' : 'seatsN', { n: seats })}</span> : null}
           {board && (board.track || board.planTrack) ? <span className="matrix-track"><span aria-hidden="true">{t('trackShort')} </span><Track now={board.track} plan={board.planTrack} /></span> : null}
         </div>
       </a>

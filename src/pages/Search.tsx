@@ -10,11 +10,13 @@ import { go, href } from '../lib/router.ts'
 import { draft, NO_OPTIONS, type Options, type Recent, recents, remember, settings } from '../lib/store.ts'
 import { UpcomingTrips } from './Saved.tsx'
 
-export function resultsLink(from: Station, to: Station, opts: { via?: Station; time?: string; arrive?: boolean; options?: Options } = {}): string {
+const spot = (s: Station) => (s.lat || s.lon ? `${s.lat.toFixed(4)},${s.lon.toFixed(4)}` : undefined)
+export function resultsLink(from: Station, to: Station, opts: { via?: Station; time?: string; arrive?: boolean; options?: Options; rescue?: boolean } = {}): string {
   const o = opts.options ?? NO_OPTIONS
   return href('/verbindungen', {
     von: from.id, vonName: from.name, nach: to.id, nachName: to.name, ueber: opts.via?.id, ueberName: opts.via?.name, zeit: opts.time, an: opts.arrive,
     mittel: o.modes.join(','), max: o.max, puffer: o.buffer || undefined, rolli: o.wheelchair, rad: o.bike, frei: o.nores,
+    vonOrt: spot(from), nachOrt: spot(to), rettung: opts.rescue,
   })
 }
 const S = (id: string, name: string, lat: number, lon: number, country: string): Station => ({ id: `stop:${id}`, name, lat, lon, country, kind: 'stop' })
@@ -33,6 +35,8 @@ export function SearchPage({ wide }: { wide: boolean }) {
   const d = useSyncExternalStore(draft.subscribe, draft.get)
   const history = useSyncExternalStore(recents.subscribe, recents.get)
   const [pick, setPick] = useState<'from' | 'to' | 'via' | null>(null)
+  const [stranded, setStranded] = useState<'from' | 'to' | null>(null)
+  const [lost, setLost] = useState<Station>()
   const [when, setWhen] = useState<'now' | 'depart' | 'arrive'>('now')
   const [clock, setClock] = useState(() => toLocalInput(Date.now()))
   const [options, showOptions] = useState(false)
@@ -87,6 +91,7 @@ export function SearchPage({ wide }: { wide: boolean }) {
       </section>
 
       <div className="gutter">
+        <button type="button" className="rescue" onClick={() => setStranded('from')}><Icon name="here" size={26} /><span><b>{t('stranded')}</b><small>{t('strandedText')}</small></span><Icon name="next" size={18} /></button>
         <UpcomingTrips />
         <section>
           <h2 className="list-title">{t(history.length ? 'recent' : 'tryOut')}</h2>
@@ -106,6 +111,14 @@ export function SearchPage({ wide }: { wide: boolean }) {
       </div>
 
       {pick ? <StationPicker key={pick} title={t(pick)} hint={t(pick === 'from' ? 'fromHint' : pick === 'to' ? 'toHint' : 'viaHint')} stopsOnly={pick === 'via'} onPick={picked} onClose={() => setPick(null)} /> : null}
+      {stranded ? <StationPicker key={stranded} title={t(stranded)} hint={t(stranded === 'from' ? 'fromHint' : 'toHint')} onClose={() => setStranded(null)} onPick={(st) => {
+        if (stranded === 'from') {
+          setLost(st)
+          return setStranded('to')
+        }
+        setStranded(null)
+        go(resultsLink(lost!, st, { rescue: true }))
+      }} /> : null}
       {options ? <OptionsSheet value={d.options} via={d.via} onVia={() => { showOptions(false); setPick('via') }} onClearVia={() => draft.set((o) => ({ ...o, via: undefined }))} onChange={(o) => draft.set((x) => ({ ...x, options: o }))} onClose={() => showOptions(false)} /> : null}
     </div>
   )

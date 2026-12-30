@@ -1,6 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import type { Formation, Insight, Notice, Reason, SourceId, SourceReport, Trip, Turnaround } from '../../shared/types.ts'
 import { decodePolyline } from '../../server/polyline.ts'
+import { needsSeat } from '../../shared/pass.ts'
 import { Icon } from '../components/icons.tsx'
 import { RailMap, type RouteOnMap } from '../components/RailMap.tsx'
 import { Stops } from '../components/Stops.tsx'
@@ -73,7 +74,7 @@ export function TrainPage({ route }: { route: Route }) {
           <p className="block-sub">{lead.dep ? day(lead.dep.plan, t, true) : null}{trip.line.operator ? `, ${trip.line.operator}` : ''}</p>
           <Stops calls={trip.calls} mode={trip.line.mode} from={route.params.get('ab') ?? undefined} to={route.params.get('an') ?? undefined} live={trip.live} />
           <ul className="facts">
-            {trip.reservation ? <li><Icon name="info" size={18} />{t('reservationNeeded')}</li> : null}
+            {needsSeat(trip) ? <li><Icon name="info" size={18} />{t('reservationNeeded')}</li> : null}
             {trip.bikes ? <li><Icon name="bike" size={18} />{t('bikesOk')}</li> : null}
             {x.vehicles?.length ? <li><Icon name="train" size={18} />{t('vehicles')}: {x.vehicles.slice(0, 6).join(', ')}</li> : null}
           </ul>
@@ -109,7 +110,7 @@ function Why({ x, delay, t }: { x: Insight; delay?: number; t: T }) {
           </ul>
         ) : <p className="no-reason">{t('noReason')}</p>
       ) : null}
-      {x.knockOn ? <p className="knock-on"><Icon name="warn" size={18} />{t('knockOn', { t: clock(x.knockOn.at), n: x.knockOn.minutes })}</p> : null}
+      {x.knockOn ? <p className="knock-on"><Icon name="warn" size={18} />{t('knockOn', { t: clock(x.knockOn.at, x.trip.calls[0].tz), n: x.knockOn.minutes })}</p> : null}
       {steps.length && bad ? (
         <>
           <h3>{t('arose')}</h3>
@@ -135,7 +136,7 @@ function Turn({ x, side, t }: { x: Turnaround; side: 'before' | 'after'; t: T })
     <li className={`turn is-${side}`}>
       <a href={href('/zug', { id: x.tripId })}>
         <span className="turn-main"><TrainName line={x.line} /><b>{side === 'before' ? t('fromPlace', { s: shortName(x.place) }) : t('direction', { s: shortName(x.place) })}</b></span>
-        <span className="turn-time">{t(side === 'before' ? 'arrivesAt' : 'leavesAt', { t: clock(x.at.plan) })}{x.cancelled ? <i className="is-bad">{t('cancelled')}</i> : l !== undefined && l >= 1 ? <i className="is-bad">+{l}</i> : null}</span>
+        <span className="turn-time">{t(side === 'before' ? 'arrivesAt' : 'leavesAt', { t: clock(x.at.plan, x.tz) })}{x.cancelled ? <i className="is-bad">{t('cancelled')}</i> : l !== undefined && l >= 1 ? <i className="is-bad">+{l}</i> : null}</span>
         <span className="turn-gap">{t('turnPlan', { n: x.planMinutes })}{x.liveMinutes !== undefined && x.liveMinutes !== x.planMinutes ? <i className={x.liveMinutes < x.planMinutes ? 'is-bad' : ''}>{t('turnNow', { n: Math.max(0, x.liveMinutes) })}</i> : null}</span>
         <span className={`turn-sure is-${x.certainty}`}>{t(x.certainty)}<small>{x.certainty === 'confirmed' ? x.vehicles?.slice(0, 3).join(', ') : t('because', { s: x.evidence.map((e) => t(EVIDENCE[e])).join(', ') })}</small></span>
         <Icon name="next" size={18} />

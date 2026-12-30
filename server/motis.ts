@@ -52,7 +52,7 @@ export interface MSegment {
 
 export interface PlanQuery {
   from: string; to: string; via?: string; time?: string; arrive?: boolean; modes?: string; maxTransfers?: number
-  minTransfer?: number; wheelchair?: boolean; bike?: boolean; noReservation?: boolean; cursor?: string; lang?: string
+  minTransfer?: number; wheelchair?: boolean; bike?: boolean; noReservation?: boolean; cursor?: string; lang?: string; rescue?: boolean
 }
 export interface BoardQuery {
   stop?: string; center?: string; time?: string; arrive?: boolean; modes?: string; n?: number; cursor?: string
@@ -87,6 +87,7 @@ export const transitous: Backend = {
       pedestrianProfile: q.wheelchair ? 'WHEELCHAIR' : undefined, requireBikeTransport: q.bike || undefined,
       noCompulsoryReservation: q.noReservation || undefined, pageCursor: q.cursor, language: q.lang,
       numItineraries: 6, joinInterlinedLegs: false, detailedTransfers: false, detailedLegs: false,
+      maxPreTransitTime: q.rescue ? 3600 : undefined, maxPostTransitTime: q.rescue ? 2700 : undefined, maxMatchingDistance: q.rescue ? 500 : undefined,
     }, 25, 25_000),
   refresh: (id, lang) =>
     get('/api/v6/refresh-itinerary', { itineraryId: id, joinInterlinedLegs: false, detailedTransfers: false, language: lang }, 20, 15_000),
@@ -279,8 +280,30 @@ export function toLeg(l: MLeg): Leg {
 const geometry = (l: MLeg) => (l.legGeometry?.points ? `${l.legGeometry.precision ?? 6}:${l.legGeometry.points}` : undefined)
 const feedOf = (s?: string) => s?.split('/')[0].replace(/\.(gtfs|netex)?\.?zip$/i, '') || undefined
 
+/** Ein durchgehender Zug, der im Datensatz an der Grenze geteilt ist, bleibt für Reisende einer. */
+function joinThrough(legs: Leg[]): Leg[] {
+  const out: Leg[] = []
+  for (const l of legs) {
+    const prev = out.at(-1)
+    const same = prev?.type === 'trip' && l.type === 'trip' && l.stay && !!l.line.number && l.line.number === prev.line.number
+    if (!same) {
+      out.push(l)
+      continue
+    }
+    const joint = prev.calls.at(-1)!
+    joint.dep = l.calls[0].dep
+    out[out.length - 1] = {
+      ...prev, calls: [...prev.calls, ...l.calls.slice(1)], destination: l.destination ?? prev.destination, live: prev.live || l.live, cancelled: prev.cancelled || l.cancelled,
+      notices: [...prev.notices, ...l.notices.filter((n) => !prev.notices.some((o) => o.title === n.title))],
+      // Zwei Kodierungen lassen sich nicht aneinanderhängen, dann zeichnet die Karte Halt zu Halt
+      polyline: undefined,
+    }
+  }
+  return out
+}
+
 export function toJourney(i: MItinerary, index = 0): Journey {
-  const legs = i.legs.map(toLeg)
+  const legs = joinThrough(i.legs.map(toLeg))
   const first = legs[0]
   const last = legs[legs.length - 1]
   const trips = legs.filter((l): l is TripLeg => l.type === 'trip')
@@ -329,7 +352,7 @@ export function toRow(s: MStopTime, arrivals: boolean): BoardRow | undefined {
   return {
     tripId: s.tripId, line: toLine(s),
     direction: tidy(arrivals ? s.tripFrom?.name ?? '' : s.tripTo?.name || s.headsign || ''),
-    origin: s.tripFrom && tidy(s.tripFrom.name), at, track: c.track, planTrack: c.planTrack,
+    origin: s.tripFrom && tidy(s.tripFrom.name), at, tz: c.tz, track: c.track, planTrack: c.planTrack,
     cancelled: !!(s.cancelled || s.tripCancelled || s.place.cancelled), stopName: c.name, live: rt,
     via: via && highlights(arrivals ? via.slice(1) : via.slice(0, -1)),
   }
@@ -393,7 +416,7 @@ export function toMapTrain(s: MSegment, precision: number, zoom: number): MapTra
   return {
     id: t.tripId, name: line.name, mode: line.mode, live: !!s.realTime,
     delay: Math.round((Date.parse(s.arrival) - Date.parse(s.scheduledArrival)) / 60000),
-    dep: s.departure, arr: s.arrival, from: tidy(s.from.name), to: tidy(s.to.name),
+    dep: s.departure, arr: s.arrival, from: tidy(s.from.name), to: tidy(s.to.name), tz: s.from.tz,
     path: simplify(decodePolyline(s.polyline, precision), zoom <= 5 ? 0.03 : zoom <= 6 ? 0.015 : zoom <= 8 ? 0.005 : 0.0015).map(([x, y]) => [Math.round(x * digits) / digits, Math.round(y * digits) / digits]),
   }
 }

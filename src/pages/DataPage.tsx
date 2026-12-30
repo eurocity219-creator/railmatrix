@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from 'react'
-import type { SourceStatus } from '../../shared/types.ts'
+import type { Coverage, SourceStatus } from '../../shared/types.ts'
 import { Icon } from '../components/icons.tsx'
 import { BackButton, Problem, Segmented } from '../components/ui.tsx'
 import { useApi } from '../lib/api.ts'
-import { type Key, useT } from '../lib/i18n.ts'
+import { type Key, type T, useT } from '../lib/i18n.ts'
 import { settings } from '../lib/store.ts'
 
 const GIVES: Record<string, Key> = { routes: 'gRoutes', timetable: 'gTimetable', realtime: 'gRealtime', notices: 'gNotices', reasons: 'gReasons', tracks: 'gTracks', load: 'gLoad', formation: 'gFormation', vehicles: 'gVehicles' }
@@ -16,11 +16,12 @@ export function DataPage() {
   const standalone = typeof matchMedia !== 'undefined' && matchMedia('(display-mode: standalone)').matches
   return (
     <div className="page data-page">
-      <header className="bar is-yellow"><BackButton /><h1 className="bar-title"><b>{t('settings')}</b></h1></header>
+      <header className="bar is-blue"><BackButton /><h1 className="bar-title"><b>{t('settings')}</b></h1></header>
       <div className="gutter">
         <section className="block">
           <div className="option"><h2>{t('theme')}</h2><Segmented label={t('theme')} value={s.theme} options={[['auto', t('themeAuto')], ['light', t('themeLight')], ['dark', t('themeDark')]]} onChange={(theme) => settings.set((o) => ({ ...o, theme }))} /></div>
           <div className="option"><h2>{t('language')}</h2><Segmented label={t('language')} value={s.lang} options={[['de', 'Deutsch'], ['en', 'English']]} onChange={(lang) => settings.set((o) => ({ ...o, lang }))} /></div>
+          <label className="toggle"><span>{t('passOn')}<small>{t('passText')} <a href="https://www.interrail.com/en-int/plan-your-trip/tips-and-tricks/trains-europe/railway-companies" target="_blank" rel="noreferrer">{t('passList')}</a></small></span><input type="checkbox" role="switch" checked={!!s.pass} onChange={(e) => settings.set((o) => ({ ...o, pass: e.target.checked }))} /></label>
           {STATIC ? null : <label className="toggle"><span>{t('demoOn')}<small>{t('demoText')}</small></span><input type="checkbox" role="switch" checked={s.demo} onChange={(e) => settings.set((o) => ({ ...o, demo: e.target.checked }))} /></label>}
         </section>
         {standalone ? null : <section className="block"><h2>{t('install')}</h2><p>{t('installText')}</p></section>}
@@ -40,6 +41,7 @@ export function DataPage() {
           </ul>
           {q.loading && !q.data ? <p role="status">{t('stateTest')}</p> : null}
         </section>
+        <Cover t={t} on={!s.demo} />
         <section className="block"><h2>{t('limits')}</h2><ul className="plain"><li>{t('limit1')}</li><li>{t('limit2')}</li><li>{t('limit3')}</li></ul></section>
         <section className="block">
           <h2>{t('about')}</h2>
@@ -53,5 +55,31 @@ export function DataPage() {
         </section>
       </div>
     </div>
+  )
+}
+
+function Cover({ t, on }: { t: T; on: boolean }) {
+  const q = useApi<Coverage[]>(on ? 'coverage' : null)
+  const lang = useSyncExternalStore(settings.subscribe, settings.get).lang
+  const land = new Intl.DisplayNames([lang], { type: 'region' })
+  if (!on) return null
+  return (
+    <section className="block">
+      <h2>{t('coverTitle')}</h2>
+      <p>{t('coverText')}</p>
+      {q.loading && !q.data ? <p role="status">{t('stateTest')}</p> : null}
+      <ul className="cover">
+        {q.data?.map((c) => {
+          const p = c.soon ? Math.round((c.live / c.soon) * 100) : 0
+          return (
+            <li key={c.country}>
+              <abbr className="country">{c.country}</abbr>
+              <span><b>{land.of(c.country)}</b><small>{c.station}{c.operators.length ? `: ${c.operators.slice(0, 3).join(', ')}` : ''}</small></span>
+              {!c.checked ? <span className="share is-none">{t('coverNone')}</span> : p ? <span className="share" title={t('coverTrains', { a: c.live, b: c.soon })}>{p} %<i style={{ '--p': `${p}%` } as React.CSSProperties} /></span> : <span className="share is-none">{t('coverNoLive')}</span>}
+            </li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }

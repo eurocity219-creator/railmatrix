@@ -5,8 +5,9 @@ import { AxisGrid, AxisHead, axisFor, Strip } from '../components/Matrix.tsx'
 import { RailMap } from '../components/RailMap.tsx'
 import { Stops } from '../components/Stops.tsx'
 import { BackButton, Delay, IconButton, Problem, ShareButton, Skeleton, Stale, Time, Track, TrainName, useNow } from '../components/ui.tsx'
+import { needsSeat, outsidePass } from '../../shared/pass.ts'
 import { useApi } from '../lib/api.ts'
-import { best, changes, day, late, shortName, span, transfer } from '../lib/format.ts'
+import { best, changes, day, late, sameStop, shortName, span, transfer } from '../lib/format.ts'
 import { type T, useT } from '../lib/i18n.ts'
 import { knownJourney } from '../lib/known.ts'
 import { href, type Route } from '../lib/router.ts'
@@ -28,7 +29,7 @@ export function JourneyPage({ route }: { route: Route }) {
   const j = q.data ?? knownJourney(id) ?? mine?.journey
   if (!j)
     return (
-      <div className="page"><header className="bar is-yellow"><BackButton /><span className="bar-title"><b>{t('results')}</b></span></header>
+      <div className="page"><header className="bar is-blue"><BackButton /><span className="bar-title"><b>{t('results')}</b></span></header>
         {q.error ? <Problem error={q.error} retry={q.reload} /> : <Skeleton rows={8} kind="stops" />}
       </div>
     )
@@ -39,7 +40,7 @@ export function JourneyPage({ route }: { route: Route }) {
   const notices = trips.flatMap((l) => l.notices).filter((n, i, all) => all.findIndex((o) => o.title === n.title) === i)
   return (
     <div className="page journey-page">
-      <header className="bar is-yellow">
+      <header className="bar is-blue">
         <BackButton />
         <h1 className="bar-title"><b>{shortName(from?.name ?? '')}</b><b>{shortName(to?.name ?? '')}</b><small>{day(best(j.dep), t, true)}</small></h1>
         <IconButton icon="save" fill={!!mine} pressed={!!mine} label={t(mine ? 'unsave' : 'save')} onClick={toggle} />
@@ -84,6 +85,7 @@ function Walk({ l, t }: { l: WalkLeg; t: T }) {
 function Leg({ l }: { l: TripLeg }) {
   const t = useT()
   const [open, setOpen] = useState(false)
+  const { pass } = useSyncExternalStore(settings.subscribe, settings.get)
   const a = l.calls[0]
   const b = l.calls.at(-1)!
   const mid = l.calls.length - 2
@@ -101,7 +103,8 @@ function Leg({ l }: { l: TripLeg }) {
         <span className="leg-info">
           <b>{t('direction', { s: shortName(l.destination?.name ?? l.headsign ?? '') })}</b>
           <Delay minutes={late(a.dep)} live={l.live} cancelled={l.cancelled} />
-          {l.reservation ? <small>{t('reservationNeeded')}</small> : null}
+          {needsSeat(l) ? <small>{t('reservationNeeded')}</small> : null}
+          {pass && outsidePass(l.line) ? <small className="is-bad">{t('notInPass')}</small> : null}
         </span>
         <Icon name="next" size={18} />
       </a>
@@ -122,15 +125,16 @@ function Change({ a, b, walk, dest, t }: { a: TripLeg; b: TripLeg; walk?: WalkLe
   if (b.stay) return <p className="change is-safe"><Icon name="train" size={20} /><b>{t('staySeated')}</b></p>
   const x = transfer(a, b, walk?.minutes ?? 0)
   const here = a.calls.at(-1)!
-  const moved = walk && walk.minutes >= 1 && shortName(here.name) !== shortName(b.calls[0].name)
+  const moved = walk && walk.minutes >= 1 && !sameStop(here.name, b.calls[0].name)
   return (
     <div className={`change is-${x.state}`}>
       <Icon name={x.state === 'missed' ? 'warn' : moved ? 'walk' : 'swap'} size={20} />
       <div>
         <b>{x.state === 'missed' ? t('missed') : t('changeTime', { n: x.minutes })}</b>
-        <span>{x.state === 'missed' ? null : t(x.state)}{moved ? ` ${t('walkTo', { n: walk.minutes, s: shortName(b.calls[0].name) })}` : ''}</span>
+        <span>{x.state === 'missed' ? null : t(x.state)}</span>
+        {moved ? <small>{t('walkTo', { n: walk.minutes, s: shortName(b.calls[0].name) })}</small> : null}
         {x.state !== 'safe' ? (
-          <a href={resultsLink({ id: here.id, name: here.name, lat: here.lat, lon: here.lon, kind: 'stop' }, { id: dest.id, name: dest.name, lat: dest.lat, lon: dest.lon, kind: 'stop' }, { time: best(here.arr!) })}>{t('altFind', { s: shortName(here.name) })}</a>
+          <a href={resultsLink({ id: here.id, name: here.name, lat: here.lat, lon: here.lon, kind: 'stop' }, { id: dest.id, name: dest.name, lat: dest.lat, lon: dest.lon, kind: 'stop' }, { time: best(here.arr!), rescue: x.state === 'missed' })}>{t(x.state === 'missed' ? 'onward' : 'altFind', { s: shortName(here.name) })}</a>
         ) : null}
       </div>
     </div>

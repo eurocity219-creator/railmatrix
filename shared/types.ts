@@ -126,6 +126,7 @@ export interface BoardRow {
   direction: string
   origin?: string
   at: Moment
+  tz?: string
   track?: string
   planTrack?: string
   cancelled: boolean
@@ -184,6 +185,7 @@ export interface Turnaround {
   /** Woher der Zug kommt bzw. wohin er danach fährt */
   place: string
   at: Moment
+  tz?: string
   track?: string
   cancelled: boolean
   planMinutes: number
@@ -237,6 +239,7 @@ export interface MapTrain {
   arr: string
   from: string
   to: string
+  tz?: string
   /** [lon, lat] */
   path: [number, number][]
 }
@@ -257,6 +260,18 @@ export interface SourceStatus {
   ms?: number
   detail?: string
   url: string
+}
+
+export interface Coverage {
+  country: string
+  station: string
+  trains: number
+  /** Züge in den nächsten drei Stunden, und wie viele davon Echtzeit haben */
+  soon: number
+  live: number
+  operators: string[]
+  sources: SourceId[]
+  checked: boolean
 }
 
 export interface ApiError {

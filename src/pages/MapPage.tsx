@@ -45,7 +45,7 @@ export function MapPage({ ambient }: { ambient?: boolean }) {
           <span className={`train-name mode-${train.mode} is-large`}>{train.name}</span>
           <div className="map-card-text">
             <b>{shortName(train.from)} <span aria-hidden="true">–</span> {shortName(train.to)}</b>
-            <span>{clock(train.dep)} <span aria-hidden="true">–</span> {clock(train.arr)}</span>
+            <span>{clock(train.dep, train.tz)} <span aria-hidden="true">–</span> {clock(train.arr, train.tz)}</span>
             <Delay minutes={train.live ? train.delay : undefined} live={train.live} />
           </div>
           <a className="button" href={href('/zug', { id: train.id })}>{t('openTrain')}</a>

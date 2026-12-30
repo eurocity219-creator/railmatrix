@@ -51,7 +51,7 @@ export function App() {
       const theme = s.theme === 'auto' ? (dark.matches ? 'dark' : 'light') : s.theme
       document.documentElement.dataset.theme = theme
       document.documentElement.lang = s.lang
-      document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'dark' ? '#0B1640' : '#FFD51E')
+      document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'dark' ? '#0A2C86' : '#003399')
     }
     apply()
     dark.addEventListener('change', apply)

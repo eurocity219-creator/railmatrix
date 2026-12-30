@@ -1,9 +1,10 @@
 import type { Call, Moment, TripLeg } from '../../shared/types.ts'
 import { currentDelay, late } from '../../server/delays.ts'
+import { sameStop } from '../../shared/names.ts'
 import { settings } from './store.ts'
 import type { T } from './i18n.ts'
 
-export { currentDelay, late }
+export { currentDelay, late, sameStop }
 const locale = () => (settings.get().lang === 'en' ? 'en-GB' : 'de-AT')
 const cache = new Map<string, Intl.DateTimeFormat>()
 const fmt = (opts: Intl.DateTimeFormatOptions) => {
@@ -66,5 +67,5 @@ export function transfer(a: TripLeg, b: TripLeg, walkMin = 0): { minutes: number
   // Der Weg ist schon eingerechnet, wenn der Planer einen nennt. Dann reicht wenig Luft.
   const need = walkMin ? 0 : 1
   if (a.cancelled || b.cancelled || arr.cancelled || dep.cancelled || spare < need) return { minutes, state: 'missed' }
-  return { minutes, state: spare < (samePlatform ? 2 : walkMin ? 3 : 6) ? 'tight' : 'safe' }
+  return { minutes, state: spare < (samePlatform || walkMin ? 2 : 5) ? 'tight' : 'safe' }
 }

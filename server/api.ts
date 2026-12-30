@@ -1,5 +1,5 @@
 /** Eine Anfrage rein, eine Antwort raus. Läuft gleich auf Vercel, lokal und (im Demomodus) im Browser. */
-import type { ApiError, Board, JourneyList, MapTrains, SourceStatus, Station } from '../shared/types.ts'
+import type { ApiError, Board, Coverage, JourneyList, MapTrains, SourceStatus, Station } from '../shared/types.ts'
 import { insight, SOURCES } from './enrich/index.ts'
 import { hasKey } from './enrich/de.ts'
 import { mergeBoard } from './enrich/merge.ts'
@@ -58,6 +58,7 @@ export async function handle(url: URL, demo: () => Promise<Backend>): Promise<Ap
       }
       case 'trains': return await trains(backend, q)
       case 'sources': return ok(await sources(backend), 60)
+      case 'coverage': return ok(await coverage(backend), 1800)
       default: return fail(404, 'not_found', 'Unbekannte Adresse')
     }
   } catch (e) {
@@ -101,11 +102,13 @@ async function journeys(b: Backend, q: URLSearchParams, lang: string) {
   const to = q.get('to')
   if (!from || !to) return fail(400, 'bad_request', 'Start oder Ziel fehlt')
   const via = q.get('via')
-  const [a, z, v] = await Promise.all([resolve(b, from, q.get('fromName'), lang), resolve(b, to, q.get('toName'), lang), via ? resolve(b, via, q.get('viaName'), lang) : undefined])
+  // Beim Weiterkommen zählt auch, was zu Fuß erreichbar ist. Das geht nur ab einer Koordinate.
+  const spot = (id: string, at: string | null) => (q.get('rescue') === '1' ? (id.startsWith('stop:') ? id.slice(5) : COORD.test(id) ? id : at && COORD.test(at) ? at : undefined) : undefined)
+  const [a, z, v] = await Promise.all([spot(from, q.get('fromAt')) ?? resolve(b, from, q.get('fromName'), lang), resolve(b, to, q.get('toName'), lang), via ? resolve(b, via, q.get('viaName'), lang) : undefined])
   const ask = (x: string, y: string) => b.plan({
     from: x, to: y, via: v, time: time(q.get('time')), arrive: q.get('arrive') === '1',
-    modes: modesFor(q.get('modes'), 'default'), maxTransfers: num(q.get('max'), 0, 8), minTransfer: num(q.get('buffer'), 0, 60) || undefined,
-    wheelchair: q.get('wheelchair') === '1', bike: q.get('bike') === '1', noReservation: q.get('nores') === '1', cursor: q.get('cursor') || undefined, lang,
+    modes: q.get('rescue') === '1' ? undefined : modesFor(q.get('modes'), 'default'), maxTransfers: num(q.get('max'), 0, 8), minTransfer: num(q.get('buffer'), 0, 60) || undefined,
+    rescue: q.get('rescue') === '1', wheelchair: q.get('wheelchair') === '1', bike: q.get('bike') === '1', noReservation: q.get('nores') === '1', cursor: q.get('cursor') || undefined, lang,
   })
   const res = await ask(a, z).catch(async (e) => {
     if (!(e instanceof UpstreamError) || e.kind !== 'not_found') throw e
@@ -174,6 +177,40 @@ async function board(b: Backend, q: URLSearchParams, lang: string) {
   }
   out.sources.unshift({ id: b.demo ? 'demo' : 'transitous', state: 'ok', checkedAt: stamp() })
   return ok(out, 20)
+}
+
+/** Je Land ein großer Bahnhof. Daran messen wir, wie viel Echtzeit es dort wirklich gibt. */
+const HUBS: [country: string, name: string, at: string][] = [
+  ['AT', 'Wien Hbf', '48.1851,16.3778'], ['BE', 'Bruxelles-Midi', '50.8357,4.3363'], ['BG', 'Sofia', '42.7120,23.3210'], ['CH', 'Zürich HB', '47.3782,8.5402'], ['CZ', 'Praha hl.n.', '50.0830,14.4354'],
+  ['DE', 'Frankfurt (Main) Hbf', '50.1070,8.6638'], ['DK', 'København H', '55.6727,12.5646'], ['EE', 'Tallinn', '59.4402,24.7369'], ['ES', 'Madrid-Puerta de Atocha', '40.4066,-3.6892'], ['FI', 'Helsinki', '60.1719,24.9414'],
+  ['FR', 'Paris Gare de Lyon', '48.8443,2.3735'], ['GB', 'London Euston', '51.5282,-0.1337'], ['GR', 'Athens', '37.9922,23.7206'], ['HR', 'Zagreb Glavni kolodvor', '45.8046,15.9788'], ['HU', 'Budapest-Keleti', '47.5002,19.0839'],
+  ['IE', 'Dublin Connolly', '53.3515,-6.2500'], ['IT', 'Roma Termini', '41.9009,12.5021'], ['LT', 'Vilnius', '54.6702,25.2846'], ['LU', 'Luxembourg', '49.5999,6.1341'], ['LV', 'Rīga', '56.9465,24.1206'],
+  ['NL', 'Utrecht Centraal', '52.0894,5.1101'], ['NO', 'Oslo S', '59.9111,10.7528'], ['PL', 'Warszawa Centralna', '52.2288,21.0032'], ['PT', 'Lisboa Oriente', '38.7678,-9.0990'], ['RO', 'București Nord', '44.4466,26.0733'],
+  ['RS', 'Novi Sad', '45.2656,19.8296'], ['SE', 'Stockholm C', '59.3301,18.0581'], ['SI', 'Ljubljana', '46.0580,14.5118'], ['SK', 'Bratislava hl.st.', '48.1588,17.1067'], ['TR', 'İstanbul Söğütlüçeşme', '40.9917,29.0370'],
+]
+async function coverage(b: Backend): Promise<Coverage[]> {
+  const now = Date.now()
+  const work = [...HUBS]
+  const out: Coverage[] = []
+  const one = async ([country, name, at]: (typeof HUBS)[number]) => {
+    const q = new URLSearchParams({ station: `stop:${at}`, name, n: '40' })
+    try {
+      const r = (await board(b, q, 'de')).body as Board
+      const soon = r.rows.filter((x) => Date.parse(x.at.plan) - now < 3 * 3600_000)
+      const part = soon.length >= 3 ? soon : []
+      out.push({
+        country, station: name, trains: r.rows.length, soon: soon.length, live: soon.filter((x) => x.live).length,
+        operators: [...new Set(r.rows.map((x) => x.line.operator).filter((x): x is string => !!x))].slice(0, 5), sources: r.sources.filter((x) => x.state === 'ok').map((x) => x.id), checked: part.length > 0,
+      })
+    } catch {
+      out.push({ country, station: name, trains: 0, soon: 0, live: 0, operators: [], sources: [], checked: false })
+    }
+  }
+  // Höchstens fünf gleichzeitig, damit niemand überrannt wird
+  await Promise.all(Array.from({ length: 5 }, async () => {
+    for (let next = work.shift(); next; next = work.shift()) await one(next)
+  }))
+  return out.sort((x, y) => x.country.localeCompare(y.country))
 }
 
 async function trains(b: Backend, q: URLSearchParams) {

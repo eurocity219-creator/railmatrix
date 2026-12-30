@@ -156,8 +156,8 @@ function Row({ r, head, active, here, arrivals }: { r: BoardRow; head?: string; 
       <li className={`board-row${r.cancelled ? ' is-cancelled' : ''}${FAST.includes(r.line.mode) ? ' is-fast' : ''}`}>
         <a href={href('/zug', { id: r.tripId, [arrivals ? 'an' : 'ab']: here })} aria-current={active ? 'true' : undefined}>
           <span className="board-time">
-            <b>{clock(r.at.plan)}</b>
-            {r.cancelled ? null : l === undefined ? null : l >= 1 ? <span className="is-late">{clock(best(r.at))}</span> : <span className="is-ok">{l <= -1 ? clock(best(r.at)) : t('onTime')}</span>}
+            <b>{clock(r.at.plan, r.tz)}</b>
+            {r.cancelled ? null : l === undefined ? null : l >= 1 ? <span className="is-late">{clock(best(r.at), r.tz)}</span> : <span className="is-ok">{l <= -1 ? clock(best(r.at), r.tz) : t('onTime')}</span>}
           </span>
           <span className="board-main">
             <span className="board-dest">{r.direction}</span>

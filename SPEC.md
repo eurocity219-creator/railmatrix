@@ -10,10 +10,12 @@ Reisende am Bahnsteig (iPhone, eine Hand, wenig Zeit) und Leute, die es genau wi
 2. **Matrix-Ansicht:** Alle Verbindungen liegen auf derselben Zeitachse. Man sieht auf einen Blick, welche früher ankommt, wo man wartet und was sich verschiebt. Das ist das Erkennungszeichen der App.
 3. **Verbindungsdetail** mit Anschlussprüfung (hält, knapp, verpasst), Alternativen und Merken.
 4. **Zugdetail:** Zuglauf mit Soll und Ist, Verspätungslinie, "Warum?", Herkunft und Wende, nächste Fahrt, Wagenreihung (CH), Meldungen, Quellenvergleich.
-5. **Abfahrt und Ankunft** jedes Bahnhofs. Abfahrt gelb, Ankunft weiß, wie auf den Aushängen.
+5. **Abfahrt und Ankunft** jedes Bahnhofs. Abfahrt blau, Ankunft weiß.
 6. **Bahnkarte** mit fahrenden Zügen auf dem Schienennetz.
 7. **Gemerkt:** Bahnhöfe, Strecken, Reisen mit Live-Stand, auch offline lesbar.
-8. **Datenlage:** welche Quelle antwortet gerade, was kann sie, was fehlt.
+8. **Gestrandet:** Weiterkommen mit allem, was fährt, auch Fernbus und langer Fußweg, früheste Ankunft zuerst.
+9. **Interrail und Eurail:** zeigt Reservierungspflicht und was der Pass meist nicht abdeckt.
+10. **Datenlage:** welche Quelle antwortet gerade, was kann sie, was fehlt.
 
 ## Datenquellen
 | Quelle | Gebiet | Schlüssel | Liefert |
@@ -33,10 +35,11 @@ Reisende am Bahnsteig (iPhone, eine Hand, wenig Zeit) und Leute, die es genau wi
 - Demodaten sind immer als solche beschriftet und werden nie mit echten Daten gemischt.
 
 ## Gestaltung
-- **Vorbild:** Aushangfahrplan und Bahnsteiganzeiger. Hell = gelber Aushang, dunkel = blaue Anzeigetafel.
-- **Farben:** Aushanggelb `#FFD51E`, Fahrplanblau `#12235A`, Papier `#FFFFFF`, Bahnsteig `#EDF0F7`, Signalgrün `#0A7446`, Signalrot `#C8102E`.
+- **Vorbild:** Klarheit der SBB, Aufbau von ÖBB Scotty, dazu Europablau. Hell und dunkel gleichwertig.
+- **Farben:** Europablau `#003399`, Gelb `#FFCC00`, Tinte `#0B1B4D`, Papier `#FFFFFF`, Signalgrün `#0A7446`, Signalrot `#C8102E`.
+- **Kein EU-Emblem:** Die zwölf Sterne sind geschützt und würden eine Billigung vortäuschen, die es nicht gibt.
 - **Schrift:** Sofia Sans (Text, Zeiten) und Sofia Sans Condensed (Tabellen, Zugnummern). Entworfen für das Leitsystem der Stadt Sofia, deckt Latein, Kyrillisch und Griechisch ab.
-- **Aufbau:** Zeilen mit Haarlinien statt Karten. Alles linksbündig an einer Zeitspalte. Eine auffällige Fläche pro Seite (gelb), der Rest ruhig.
+- **Aufbau:** Zeilen mit Haarlinien statt Karten. Alles linksbündig an einer Zeitspalte. Eine auffällige Fläche pro Seite, der Rest ruhig.
 - **Desktop:** Suche und Liste links, Detail rechts.
 
 ## Architektur

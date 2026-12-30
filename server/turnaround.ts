@@ -75,7 +75,7 @@ export function pickTurnaround(trip: Trip, entries: MStopTime[], side: 'before' 
     list.push({
       score, gap, end, track: t,
       turn: {
-        tripId: e.tripId, line, place: tidy((before ? e.tripFrom : e.tripTo)?.name ?? e.headsign ?? ''), at, track: c.track ?? c.planTrack,
+        tripId: e.tripId, line, place: tidy((before ? e.tripFrom : e.tripTo)?.name ?? e.headsign ?? ''), at, tz: c.tz, track: c.track ?? c.planTrack,
         cancelled: !!(e.cancelled || e.tripCancelled || e.place.cancelled), planMinutes: gap, certainty: 'possible', evidence,
       },
     })

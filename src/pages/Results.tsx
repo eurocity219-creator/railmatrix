@@ -26,9 +26,11 @@ export function ResultsPage({ route, active }: { route: Route; active?: string }
   const t = useT()
   const p = route.params
   const key = route.full
+  const rescue = p.get('rettung') === '1'
   const query: Params = {
     from: p.get('von'), fromName: p.get('vonName'), to: p.get('nach'), toName: p.get('nachName'), via: p.get('ueber'), viaName: p.get('ueberName'), time: p.get('zeit'), arrive: p.get('an'), modes: p.get('mittel'), max: p.get('max'),
     buffer: p.get('puffer'), wheelchair: p.get('rolli'), bike: p.get('rad'), nores: p.get('frei'),
+    rescue: p.get('rettung'), fromAt: rescue ? p.get('vonOrt') : undefined, toAt: rescue ? p.get('nachOrt') : undefined,
   }
   const q = useApi<JourneyList>('journeys', query, 90_000)
   const [extra, setExtra] = useState<Extra>(() => extras.get(key) ?? { before: [], after: [] })
@@ -44,8 +46,8 @@ export function ResultsPage({ route, active }: { route: Route; active?: string }
     const sig = (j: Journey) => j.legs.map((l) => (l.type === 'trip' ? l.tripId : 'w')).join() + j.dep.plan
     return [...extra.before, ...(q.data?.journeys ?? []), ...extra.after]
       .filter((j) => !seen.has(sig(j)) && seen.add(sig(j)))
-      .sort((a, b) => a.dep.plan.localeCompare(b.dep.plan))
-  }, [q.data, extra])
+      .sort((a, b) => (rescue ? best(a.arr).localeCompare(best(b.arr)) : a.dep.plan.localeCompare(b.dep.plan)))
+  }, [q.data, extra, rescue])
   const axis = useMemo(() => (list.length ? axisFor(list) : undefined), [list])
 
   const page = async (dir: 'before' | 'after') => {
@@ -66,16 +68,19 @@ export function ResultsPage({ route, active }: { route: Route; active?: string }
   const to = p.get('nachName') ?? ''
   const options = readOptions(p)
   const count = countOptions(options)
-  const st = (id: string | null, name: string): Station => ({ id: id ?? '', name, lat: 0, lon: 0, kind: 'stop' })
+  const st = (id: string | null, name: string): Station => {
+    const [lat, lon] = (id === p.get('von') ? p.get('vonOrt') : id === p.get('nach') ? p.get('nachOrt') : null)?.split(',').map(Number) ?? [0, 0]
+    return { id: id ?? '', name, lat, lon, kind: 'stop' }
+  }
   const apply = (o: Options) => {
     draft.set((d) => ({ ...d, options: o }))
-    go(resultsLink(st(p.get('von'), from), st(p.get('nach'), to), { via: p.get('ueber') ? st(p.get('ueber'), p.get('ueberName') ?? '') : undefined, time: p.get('zeit') ?? undefined, arrive: p.get('an') === '1', options: o }), true)
+    go(resultsLink(st(p.get('von'), from), st(p.get('nach'), to), { via: p.get('ueber') ? st(p.get('ueber'), p.get('ueberName') ?? '') : undefined, time: p.get('zeit') ?? undefined, arrive: p.get('an') === '1', options: o, rescue }), true)
   }
   const time = p.get('zeit')
   let lastDay = ''
   return (
     <div className="page results-page">
-      <header className="bar is-yellow">
+      <header className="bar is-blue">
         <BackButton />
         <a className="bar-title" href="#/" aria-label={`${from}, ${to}. ${t('edit')}`}>
           <b>{shortName(from)}</b><b>{shortName(to)}</b>
@@ -84,6 +89,7 @@ export function ResultsPage({ route, active }: { route: Route; active?: string }
         <span className="has-count"><IconButton icon="options" label={count ? `${t('options')}, ${t('optionsOn', { n: count })}` : t('options')} onClick={() => setSheet(true)} />{count ? <i>{count}</i> : null}</span>
       </header>
       <Stale q={q} />
+      {rescue ? <p className="rescue-note">{t('rescueNote')}</p> : null}
       {!q.data && q.error ? <Problem error={q.error} retry={q.reload} /> : null}
       {!q.data && q.loading ? <Skeleton rows={6} kind="matrix" /> : null}
       {q.data && !list.length ? <Empty icon="search" title={t('noJourneys')}><p>{t('noJourneysHint')}</p>{count ? <button type="button" className="button" onClick={() => setSheet(true)}>{t('options')}</button> : null}</Empty> : null}
@@ -109,6 +115,11 @@ export function ResultsPage({ route, active }: { route: Route; active?: string }
           <button type="button" className="more" disabled={!!more.dir} onClick={() => page('after')}><Icon name="down" size={18} />{t(more.dir === 'after' ? 'loading' : 'later')}</button>
           {more.error ? <p className="stale" role="alert">{t(more.error.code === 'offline' ? 'errOffline' : 'errUpstream')}</p> : null}
         </>
+      ) : null}
+      {q.data && !rescue ? (
+        <a className="rescue more-ways" href={resultsLink(st(p.get('von'), from), st(p.get('nach'), to), { time: p.get('zeit') ?? undefined, arrive: p.get('an') === '1', rescue: true })}>
+          <Icon name="bus" size={26} /><span><b>{t('moreWays')}</b><small>{t('moreWaysText')}</small></span><Icon name="next" size={18} />
+        </a>
       ) : null}
       {sheet ? <FilterSheet value={options} onApply={apply} onClose={() => setSheet(false)} /> : null}
     </div>
