@@ -63,7 +63,7 @@ export function mergeBoard(rows: BoardRow[], updates: BoardUpdate[], src: Source
   let hits = 0
   for (const row of rows) {
     const same = [...free].filter((u) => near(u.plan, row.at.plan, 0))
-    const u = same.find((x) => matches(x, row.line.number, row.line.name)) ?? same.find((x) => x.other && row.direction && sameStop(x.other, row.direction) && (!x.category || x.category === row.line.category))
+    const u = [...free].find((x) => x.key && row.tripId.includes(x.key)) ?? same.find((x) => matches(x, row.line.number, row.line.name)) ?? same.find((x) => x.other && row.direction && sameStop(x.other, row.direction) && (!x.category || x.category === row.line.category))
     if (!u) continue
     free.delete(u)
     hits++

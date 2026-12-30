@@ -2,7 +2,7 @@
 import type { Reason } from '../../shared/types.ts'
 import { load } from '../http.ts'
 import { iso, localDate } from '../time.ts'
-import { report, type Source, type StopUpdate } from './types.ts'
+import { type BoardUpdate, report, type Source, type StopUpdate } from './types.ts'
 
 const URL_ = 'https://api.entur.io/journey-planner/v3/graphql'
 interface Multi { value: string; language?: string }
@@ -54,6 +54,26 @@ export const norway: Source = {
       report: report('no', 'ok', { at: next?.name, delay: m[0] && m[1] ? Math.round((Date.parse(m[0]) - Date.parse(m[1])) / 60000) : undefined }),
       updates, reasons, cancelled: j.estimatedCalls.every((c) => c.cancellation),
     }
+  },
+  async board(station, rows, arrivals, now) {
+    const id = station.id.match(/(NSR:StopPlace:\d+)/)?.[1]
+    const first = rows[0] ? Date.parse(rows[0].at.plan) : now
+    if (!id || first - now > 6 * 3600_000 || now - first > 3600_000) return undefined
+    interface Entry extends NoCall { serviceJourney?: { id: string }; situations?: NoSituation[] }
+    const res = await gql<{ stopPlace?: { estimatedCalls?: Entry[] } }>(
+      `{stopPlace(id:"${id}"){estimatedCalls(startTime:"${iso(first - 600_000)}",timeRange:14400,numberOfDepartures:80,arrivalDeparture:${arrivals ? 'arrivals' : 'departures'},includeCancelledTrips:true,whiteListedModes:[rail]){aimedArrivalTime expectedArrivalTime actualArrivalTime aimedDepartureTime expectedDepartureTime actualDepartureTime realtime cancellation quay{publicCode name}serviceJourney{id}situations{summary{value language}description{value language}}}}}`, 25)
+    const updates = (res.data?.stopPlace?.estimatedCalls ?? []).map((c): BoardUpdate => {
+      const live = arrivals ? c.actualArrivalTime ?? c.expectedArrivalTime : c.actualDepartureTime ?? c.expectedDepartureTime
+      return {
+        key: c.serviceJourney?.id, plan: iso(Date.parse(arrivals ? c.aimedArrivalTime : c.aimedDepartureTime)), live: c.realtime && live ? iso(Date.parse(live)) : undefined,
+        track: c.quay?.publicCode, cancelled: c.cancellation,
+        reasons: (c.situations ?? []).slice(0, 2).flatMap((s): Reason[] => {
+          const text = say(s.summary) ?? say(s.description)
+          return text ? [{ text, textEn: say(s.summary, 'en') ?? say(s.description, 'en'), src: 'no', kind: 'info' }] : []
+        }),
+      }
+    })
+    return { report: report('no', 'ok', { at: station.name }), updates }
   },
   async ping() {
     await gql('{authorities{id}}', 60)

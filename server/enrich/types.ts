@@ -25,6 +25,8 @@ export interface Findings {
 }
 
 export interface BoardUpdate {
+  /** Teil der Fahrtkennung, wenn die Quelle dieselben Kennungen benutzt */
+  key?: string
   number?: string
   name?: string
   category?: string

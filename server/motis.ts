@@ -238,11 +238,18 @@ export function toCall(p: MPlace, rt: boolean): Call {
 }
 /** "Wien Hauptbahnhof (Bahnsteige 3-12)" → "Wien Hbf", "Dachau Bahnhof" → "Dachau" */
 export const tidy = (n: string) =>
-  n.replace(/\s*\((Bahnsteig|Bstg|Gleis|Gl\.)[^)]*\)\s*$/i, '').replace(/(?<=\S )Hauptbahnhof\b/, 'Hbf').replace(/(?<=[^,]) (Bahnhof|Bf\.?)$/, '').replace(/ Hall( \d( - \d)?)+$/, '').trim()
+  calm(n).replace(/\s*\((Bahnsteig|Bstg|Gleis|Gl\.)[^)]*\)\s*$/i, '').replace(/(?<=\S )Hauptbahnhof\b/, 'Hbf').replace(/(?<=[^,]) (Bahnhof|Bf\.?)$/, '').replace(/ stasjon$/, '').replace(/ Hall( \d( - \d)?)+$/, '').trim()
+
+/** "REGGIO DI CALABRIA CENTRALE" → "Reggio di Calabria Centrale" */
+function calm(n: string): string {
+  if (n.length < 5 || n !== n.toUpperCase() || !/\p{Lu}{4}/u.test(n)) return n
+  return n.toLowerCase().replace(/(^|[\s'./(-])(\p{L})(\p{L}*)/gu, (all, a: string, b: string, c: string) =>
+    a === ' ' && /^(di|del|della|dei|de|da|in|al|sul|sulla|la|le|d|e|y|am|an|der|im|bei)$/.test(b + c) ? all : a + (/^(hb|hbf)$/.test(b + c) ? (b + c === 'hb' ? 'HB' : 'Hbf') : b.toUpperCase() + c))
+}
 
 /** Rechtsformen und Abteilungen interessieren am Bahnsteig niemanden. */
 const operatorName = (n?: string) =>
-  n?.replace(/^OEBB\b/, 'ÖBB').replace(/\s+(AG|GmbH|Zrt\.|S\.A\.|SA)(?=\s|$)/g, '').replace(/\s+Kundenservice$/, '').replace(/^Österreichische Bundesbahnen$/, 'ÖBB Personenverkehr').replace(/^Schweizerische Bundesbahnen SBB$/, 'SBB').trim() || undefined
+  n?.replace(/^OEBB\b/, 'ÖBB').replace(/\s+(AG|GmbH|Zrt\.|S\.A\.|SA)(?=\s|$)/g, '').replace(/\s+Kundenservice$/, '').replace(/^Österreichische Bundesbahnen$/, 'ÖBB Personenverkehr').replace(/^Schweizerische Bundesbahnen SBB$/, 'SBB').replace(/^TRENITALIA$/, 'Trenitalia').trim() || undefined
 
 export function toLeg(l: MLeg): Leg {
   const rt = !!l.realTime
@@ -387,6 +394,12 @@ export function toMapTrain(s: MSegment, precision: number, zoom: number): MapTra
   }
 }
 
+/** "EN 50462" sagt mehr als "62N", und "IC 416" reicht statt "IC 416 Carpatia". */
+function better(a: Line, b: Line): Line {
+  const good = (l: Line) => /^\p{Lu}{1,5}\s?\d/u.test(l.name)
+  return good(a) !== good(b) ? (good(a) ? a : b) : a.name.length <= b.name.length ? a : b
+}
+
 /** Grenzzüge stehen in mehreren Datensätzen. Es zählt der mit Echtzeit, ergänzt um Gleis und Betreiber. */
 export function mergeTwins(rows: BoardRow[]): BoardRow[] {
   const out: BoardRow[] = []
@@ -405,7 +418,7 @@ export function mergeTwins(rows: BoardRow[]): BoardRow[] {
     out[i] = {
       ...best, track: best.track ?? other.track, planTrack: best.planTrack ?? other.planTrack, cancelled: best.cancelled,
       via: best.via && best.via.length >= (other.via?.length ?? 0) ? best.via : other.via,
-      line: { ...best.line, name: best.line.name.length <= other.line.name.length ? best.line.name : other.line.name, operator: best.line.operator ?? other.line.operator },
+      line: { ...better(best.line, other.line), number: best.line.number ?? other.line.number, operator: best.line.operator ?? other.line.operator },
     }
   }
   return out
