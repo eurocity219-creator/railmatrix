@@ -1,0 +1,23 @@
+{
+  "name": "RailMatrix",
+  "short_name": "RailMatrix",
+  "description": "Züge in ganz Europa: Verbindungen, Echtzeit und warum ein Zug zu spät ist.",
+  "lang": "de",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FFD51E",
+  "theme_color": "#FFD51E",
+  "categories": ["travel", "navigation"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Bahnhof", "url": "/#/bahnhof" },
+    { "name": "Gemerkt", "url": "/#/gemerkt" }
+  ]
+}

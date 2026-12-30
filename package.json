@@ -1,0 +1,34 @@
+{
+  "name": "railmatrix",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "RailMatrix, die Zugauskunft für ganz Europa: Verbindungen, Echtzeit, Gründe.",
+  "repository": "https://github.com/eurocity219-creator/railmatrix",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:vercel": "npm run build && node scripts/build-vercel.mjs",
+    "preview": "node scripts/serve.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource-variable/sofia-sans": "6.0.1",
+    "@fontsource-variable/sofia-sans-condensed": "6.0.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "esbuild": "0.28.2",
+    "typescript": "5.9.3",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}

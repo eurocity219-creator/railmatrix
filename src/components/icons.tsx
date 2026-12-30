@@ -1,0 +1,48 @@
+import type { Mode } from '../../shared/types.ts'
+
+const P: Record<string, string> = {
+  search: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM15.3 15.3 20.5 20.5',
+  board: 'M4 5h16v11H4zM8 20h8M12 16v4M7.5 9h5M7.5 12.2h3.2M15.5 9h1.2M15.5 12.2h1.2',
+  map: 'M9 4.5 3.5 6.8v12.7L9 17.2l6 2.3 5.5-2.3V4.5L15 6.8 9 4.5ZM9 4.5v12.7M15 6.8v12.7',
+  save: 'M6.5 4h11v16.2L12 15.8l-5.5 4.4z',
+  swap: 'M8 4.5v14M4.5 15 8 18.5 11.5 15M16 19.5v-14M12.5 9 16 5.5 19.5 9',
+  back: 'M14.5 5 7.5 12l7 7',
+  close: 'M6 6l12 12M18 6 6 18',
+  share: 'M12 14.5V3.8M8 7.4l4-3.9 4 3.9M6.5 11H5v9.2h14V11h-1.5',
+  here: 'M12 7.8a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 0 0 0-8.4ZM12 2.8v5M12 16.2v5M2.8 12h5M16.2 12h5',
+  options: 'M4 7.5h9M17.5 7.5H20M4 16.5h2.5M11 16.5h9M15.2 5.2a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6ZM8.8 14.2a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6Z',
+  down: 'M5.5 9l6.5 6.5L18.5 9', up: 'M5.5 15 12 8.5l6.5 6.5', next: 'M9 5l7 7-7 7',
+  train: 'M7 3.8h10a2 2 0 0 1 2 2v9.4a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5.8a2 2 0 0 1 2-2ZM5 11h14M8.5 14.2h.01M15.5 14.2h.01M8.2 17.2 6 20.8M15.8 17.2l2.2 3.6',
+  walk: 'M13 4.2h.01M9.5 20.5l2.2-5.6 2.6 2.4.7 3.2M8 12l1.6-3.8 3-.9 1.6 3.3 2.8 1.1M11.9 7.6l-.9 6.4',
+  bus: 'M6 4h12v12.5H6zM6 11h12M8.5 14h.01M15.5 14h.01M8 16.5v2.7M16 16.5v2.7',
+  ferry: 'M4 13.5h16l-2.2 5H6.2zM7 13.5V9h10v4.5M10.5 9V5h3v4',
+  bike: 'M6.5 12a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM17.5 12a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM6.5 16l3.5-7h5l2.5 7M10 9l3.5 7M14 6h2.2',
+  wheelchair: 'M10.5 4.2h.01M10.5 7.5v6h5l2.5 5M10.5 10.2h4M8.3 11.3a5 5 0 1 0 6.3 6.6',
+  warn: 'M12 4 2.8 19.8h18.4zM12 10v4.6M12 17.2h.01',
+  info: 'M12 3.8a8.2 8.2 0 1 0 0 16.4 8.2 8.2 0 0 0 0-16.4ZM12 11v5M12 8h.01',
+  plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', reload: 'M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.8 3.8v4h-4', check: 'M5 12.5l4.5 4.5L19 7.5',
+  gear: 'M4 6.5h16M4 12h16M4 17.5h16', turn: 'M4.5 16.5h10a4.5 4.5 0 0 0 0-9H8M11.2 4.2 7.8 7.5l3.4 3.3', clock: 'M12 3.8a8.2 8.2 0 1 0 0 16.4 8.2 8.2 0 0 0 0-16.4ZM12 7.5V12l3 2', pin: 'M12 3.5a6 6 0 0 0-6 6c0 4.4 6 11 6 11s6-6.6 6-11a6 6 0 0 0-6-6ZM12 7.4a2.1 2.1 0 1 0 0 4.2 2.1 2.1 0 0 0 0-4.2Z',
+  trash: 'M5 7h14M9.5 7V4.5h5V7M7 7l.8 12.5h8.4L17 7',
+}
+export type IconName = keyof typeof P
+export function Icon({ name, size = 22, fill, label }: { name: IconName; size?: number; fill?: boolean; label?: string }) {
+  return (
+    <svg className="icon" width={size} height={size} viewBox="0 0 24 24" fill={fill ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+      <path d={P[name]} />
+    </svg>
+  )
+}
+export const modeIcon = (m?: Mode): IconName =>
+  m === 'bus' || m === 'coach' || m === 'tram' ? 'bus' : m === 'ferry' ? 'ferry' : m === 'walk' ? 'walk' : m === undefined ? 'pin' : 'train'
+
+export function Logo({ size = 28 }: { size?: number }) {
+  // Bildfahrplan: zwei Züge kreuzen sich auf dem Raster aus Zeit und Weg
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
+      <rect width="32" height="32" rx="6" fill="var(--logo-bg)" />
+      <path d="M7 10.5h18M7 16h18M7 21.5h18" stroke="var(--logo-fg)" strokeWidth="1.4" opacity=".45" />
+      <path d="M8 24 14 16h4l6-8" stroke="var(--logo-fg)" strokeWidth="3.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M8 8l4.4 5.8M19.6 18.2 24 24" stroke="var(--logo-fg)" strokeWidth="3.2" fill="none" strokeLinecap="round" />
+    </svg>
+  )
+}

@@ -1,0 +1,333 @@
+/** Transitous spricht MOTIS 2. Hier wird abgefragt und ins gemeinsame Format übersetzt. */
+import type {
+  Basis, BoardRow, Call, Journey, Leg, Line, MapTrain, Mode, Moment, Notice, Station, Trip, TripLeg,
+} from '../shared/types.ts'
+import { countryAt } from './country.ts'
+import { load, query } from './http.ts'
+import { decodePolyline } from './polyline.ts'
+
+/* Auszug aus der MOTIS-Spezifikation (openapi.yaml, v6), nur was wir lesen */
+interface MAlert {
+  impactPeriod?: { start?: string; end?: string }[]
+  cause?: string; effect?: string; causeDetail?: string; url?: string; severityLevel?: string
+  headerText?: string; descriptionText?: string
+}
+export interface MPlace {
+  name: string; stopId?: string; parentId?: string; lat: number; lon: number; tz?: string
+  arrival?: string; departure?: string; scheduledArrival?: string; scheduledDeparture?: string
+  track?: string; scheduledTrack?: string; cancelled?: boolean
+  pickupType?: string; dropoffType?: string; alerts?: MAlert[]
+  arrivalTimestampReason?: string; departureTimestampReason?: string
+}
+export interface MLeg {
+  mode: string; from: MPlace; to: MPlace; duration: number; startTime: string; endTime: string
+  realTime?: boolean; distance?: number; headsign?: string; tripFrom?: MPlace; tripTo?: MPlace
+  routeColor?: string; routeTextColor?: string; agencyName?: string; agencyUrl?: string
+  tripId?: string; routeShortName?: string; tripShortName?: string; displayName?: string
+  cancelled?: boolean; source?: string; intermediateStops?: MPlace[]; alerts?: MAlert[]
+  interlineWithPreviousLeg?: boolean; bikesAllowed?: boolean; wheelchairAccessible?: string; reservation?: string
+  legGeometry?: { points: string; precision?: number; length: number }
+}
+export interface MItinerary {
+  id?: string; duration: number; startTime: string; endTime: string; transfers: number; legs: MLeg[]
+}
+export interface MStopTime {
+  place: MPlace; mode: string; realTime?: boolean; headsign?: string; tripFrom?: MPlace; tripTo?: MPlace
+  agencyName?: string; agencyUrl?: string; routeColor?: string; routeTextColor?: string; tripId: string
+  routeShortName?: string; tripShortName?: string; displayName?: string; cancelled?: boolean; tripCancelled?: boolean
+  source?: string; previousStops?: MPlace[]; nextStops?: MPlace[]
+}
+export interface MMatch {
+  type: string; id: string; name: string; lat: number; lon: number; country?: string; modes?: string[]
+  areas?: { name: string; adminLevel: number; matched: boolean; default?: boolean }[]
+  street?: string; houseNumber?: string; score: number
+}
+export interface MPlan { itineraries: MItinerary[]; direct: MItinerary[]; previousPageCursor?: string; nextPageCursor?: string }
+export interface MBoard { stopTimes: MStopTime[]; place?: MPlace; previousPageCursor?: string; nextPageCursor?: string }
+export interface MSegment {
+  trips: { tripId: string; displayName?: string; routeShortName?: string }[]
+  mode: string; from: MPlace; to: MPlace; departure: string; arrival: string
+  scheduledDeparture: string; scheduledArrival: string; realTime?: boolean; polyline: string
+}
+
+export interface PlanQuery {
+  from: string; to: string; via?: string; time?: string; arrive?: boolean; modes?: string; maxTransfers?: number
+  minTransfer?: number; wheelchair?: boolean; bike?: boolean; noReservation?: boolean; cursor?: string; lang?: string
+}
+export interface BoardQuery {
+  stop?: string; center?: string; time?: string; arrive?: boolean; modes?: string; n?: number; cursor?: string
+  direction?: 'EARLIER' | 'LATER'; stops?: boolean; lang?: string; window?: number
+}
+
+/** Alles, was die übrige App von einem MOTIS-Server braucht. Der Demomodus bietet dieselben Funktionen. */
+export interface Backend {
+  demo: boolean
+  geocode(text: string, near?: string, lang?: string): Promise<MMatch[]>
+  nearby(place: string, lang?: string): Promise<MMatch[]>
+  plan(q: PlanQuery): Promise<MPlan>
+  refresh(id: string, lang?: string): Promise<MItinerary>
+  board(q: BoardQuery): Promise<MBoard>
+  trip(id: string, lang?: string): Promise<MItinerary>
+  map(q: { min: string; max: string; zoom: number; start: string; end: string; modes: string; precision: number }): Promise<MSegment[]>
+}
+
+const BASE = 'https://api.transitous.org'
+const get = <T>(path: string, params: Parameters<typeof query>[0], ttl: number, timeout?: number) =>
+  load<T>(`${BASE}${path}?${query(params)}`, { ttl, timeout })
+
+export const transitous: Backend = {
+  demo: false,
+  geocode: (text, near, lang) =>
+    get('/api/v1/geocode', { text, language: lang, place: near, placeBias: near ? 2 : undefined, numResults: 14 }, 3600, 6000),
+  nearby: (place, lang) => get('/api/v1/reverse-geocode', { place, type: 'STOP', numResults: 12, language: lang }, 600, 6000),
+  plan: (q) =>
+    get('/api/v6/plan', {
+      fromPlace: q.from, toPlace: q.to, via: q.via, time: q.time, arriveBy: q.arrive || undefined,
+      transitModes: q.modes, maxTransfers: q.maxTransfers, additionalTransferTime: q.minTransfer,
+      pedestrianProfile: q.wheelchair ? 'WHEELCHAIR' : undefined, requireBikeTransport: q.bike || undefined,
+      noCompulsoryReservation: q.noReservation || undefined, pageCursor: q.cursor, language: q.lang,
+      numItineraries: 6, joinInterlinedLegs: false, detailedTransfers: false,
+    }, 25, 25_000),
+  refresh: (id, lang) =>
+    get('/api/v6/refresh-itinerary', { itineraryId: id, joinInterlinedLegs: false, detailedTransfers: false, language: lang }, 20, 15_000),
+  board: (q) =>
+    get('/api/v6/stoptimes', {
+      stopId: q.stop, center: q.center, time: q.time, arriveBy: q.arrive || undefined, mode: q.modes, n: q.n ?? 40,
+      direction: q.direction, pageCursor: q.cursor, fetchStops: q.stops || undefined, language: q.lang, window: q.window,
+    }, 20, 12_000),
+  trip: (id, lang) => get('/api/v6/trip', { tripId: id, joinInterlinedLegs: false, language: lang }, 15, 12_000),
+  map: (q) =>
+    get('/api/v6/map/trips', { min: q.min, max: q.max, zoom: q.zoom, startTime: q.start, endTime: q.end, modes: q.modes, precision: q.precision }, 45, 15_000),
+}
+
+/* ---------- Übersetzung ---------- */
+
+const MODES: Record<string, Mode> = {
+  HIGHSPEED_RAIL: 'highspeed', LONG_DISTANCE: 'longdistance', NIGHT_RAIL: 'night', REGIONAL_FAST_RAIL: 'regionalfast',
+  REGIONAL_RAIL: 'regional', RAIL: 'regional', SUBURBAN: 'suburban', METRO: 'suburban', SUBWAY: 'subway', TRAM: 'tram',
+  BUS: 'bus', COACH: 'coach', FERRY: 'ferry', FUNICULAR: 'cable', AERIAL_LIFT: 'cable', AREAL_LIFT: 'cable',
+  CABLE_CAR: 'cable', AIRPLANE: 'air', WALK: 'walk', BIKE: 'walk', CAR: 'walk',
+}
+export const toMode = (m: string): Mode => MODES[m] ?? 'other'
+
+/** Gruppen, die man in der Suche an- und abwählen kann. */
+export const MODE_GROUPS: Record<string, string[]> = {
+  fast: ['HIGHSPEED_RAIL'],
+  long: ['LONG_DISTANCE', 'NIGHT_RAIL'],
+  regional: ['REGIONAL_FAST_RAIL', 'REGIONAL_RAIL'],
+  suburban: ['SUBURBAN'],
+  local: ['SUBWAY', 'TRAM', 'BUS', 'FUNICULAR', 'AERIAL_LIFT'],
+  coach: ['COACH'],
+  ferry: ['FERRY'],
+}
+export const RAIL = 'HIGHSPEED_RAIL,LONG_DISTANCE,NIGHT_RAIL,REGIONAL_FAST_RAIL,REGIONAL_RAIL,SUBURBAN'
+export function modesFor(groups?: string | null): string | undefined {
+  if (!groups) return undefined
+  const picked = groups.split(',').flatMap((g) => MODE_GROUPS[g] ?? [])
+  return picked.length ? picked.join(',') : undefined
+}
+
+const RAIL_MODES = new Set<Mode>(['highspeed', 'longdistance', 'night', 'regionalfast', 'regional', 'suburban'])
+export const isRail = (m: Mode) => RAIL_MODES.has(m)
+
+export function toLine(x: Pick<MLeg, 'mode' | 'displayName' | 'routeShortName' | 'tripShortName' | 'agencyName' | 'agencyUrl' | 'routeColor' | 'routeTextColor'>): Line {
+  const mode = toMode(x.mode)
+  const short = x.routeShortName?.trim() ?? ''
+  const own = x.tripShortName?.trim() ?? ''
+  let name = (x.displayName?.trim() || short || own || '').replace(/\s+/g, ' ')
+  // "RJX" + "00068" ergibt "RJX 68", "RJX68" wird lesbar getrennt, Linien wie "S1" bleiben
+  const bare = own.replace(/^0+(?=\d)/, '')
+  if (isRail(mode) && /^\p{L}+$/u.test(name) && /^\d+$/.test(bare)) name = `${name} ${bare}`
+  name = name.replace(/^(\p{Lu}{2,4})\s?0*(\d{1,6})$/u, (_, c, n) => `${c} ${n}`)
+  const category = (name.match(/^[\p{L}]+/u)?.[0] ?? short.match(/^[\p{L}]+/u)?.[0] ?? '').slice(0, 14)
+  // Betriebliche Kürzel wie "PITO68" sind keine Zugnummern
+  const digits = own.match(/^(?:\p{L}{1,3}\s?)?0*(\d{1,6})(?!\d)/u)?.[1]
+  const fromName = isRail(mode) && !['suburban', 'regional', 'regionalfast'].includes(mode) ? name.match(/(\d{1,6})$/)?.[1] : undefined
+  return {
+    name: name || 'Zug', category, number: digits ?? fromName, mode,
+    operator: x.agencyName || undefined, operatorUrl: x.agencyUrl || undefined,
+    color: hex(x.routeColor), textColor: hex(x.routeTextColor),
+  }
+}
+const hex = (c?: string) => (c && /^#?[0-9a-f]{6}$/i.test(c) ? `#${c.replace('#', '')}` : undefined)
+
+function basis(live: boolean, reason?: string): Basis {
+  switch (reason) {
+    case 'OBSERVED': return 'observed'
+    case 'PREDICTED': return 'predicted'
+    case 'PROPAGATED': case 'INCONSISTENT_RT': return 'propagated'
+    case 'NO_RT_DATA': return 'plan'
+    default: return live ? 'predicted' : 'plan'
+  }
+}
+
+function moment(plan: string | undefined, live: string | undefined, rt: boolean, reason?: string): Moment | undefined {
+  const at = plan ?? live
+  if (!at) return undefined
+  const b = basis(rt, reason)
+  return { plan: at, live: b === 'plan' ? undefined : live ?? at, basis: b }
+}
+
+export function toNotice(a: MAlert): Notice {
+  return {
+    title: clean(a.headerText || a.descriptionText || a.causeDetail || ''),
+    text: a.headerText && a.descriptionText && clean(a.descriptionText) !== clean(a.headerText) ? clean(a.descriptionText) : undefined,
+    cause: a.cause && a.cause !== 'UNKNOWN_CAUSE' ? a.cause : undefined,
+    effect: a.effect && a.effect !== 'UNKNOWN_EFFECT' ? a.effect : undefined,
+    url: a.url && /^https?:\/\//.test(a.url) ? a.url : undefined,
+    from: a.impactPeriod?.[0]?.start, until: a.impactPeriod?.[0]?.end,
+    severity: a.severityLevel === 'SEVERE' ? 'severe' : a.severityLevel === 'WARNING' ? 'warning' : a.severityLevel === 'INFO' ? 'info' : undefined,
+  }
+}
+/** Meldungen kommen teils als HTML. Wir zeigen nur Text. */
+export function clean(s: string): string {
+  return s
+    .replace(/<\s*(br|\/p|\/li|\/div)\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&amp;/g, '&')
+    .replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim()
+}
+export function notices(list: (MAlert[] | undefined)[], from?: string, to?: string): Notice[] {
+  const seen = new Set<string>()
+  const out: Notice[] = []
+  for (const a of list.flat()) {
+    if (!a) continue
+    const active = !a.impactPeriod?.length || !from || !to || a.impactPeriod.some((p) => (!p.start || p.start <= to) && (!p.end || p.end >= from))
+    if (!active) continue
+    const n = toNotice(a)
+    const key = n.title + (n.text ?? '')
+    if (!n.title || seen.has(key)) continue
+    seen.add(key)
+    out.push(n)
+  }
+  return out.slice(0, 12)
+}
+
+export function toCall(p: MPlace, rt: boolean): Call {
+  return {
+    id: p.stopId ?? `${p.lat},${p.lon}`, name: tidy(p.name), lat: p.lat, lon: p.lon,
+    country: countryAt(p.lat, p.lon), tz: p.tz,
+    arr: moment(p.scheduledArrival, p.arrival, rt, p.arrivalTimestampReason),
+    dep: moment(p.scheduledDeparture, p.departure, rt, p.departureTimestampReason),
+    track: p.track || undefined, planTrack: p.scheduledTrack || undefined,
+    cancelled: p.cancelled || undefined,
+    noBoard: p.pickupType === 'NOT_ALLOWED' || undefined, noAlight: p.dropoffType === 'NOT_ALLOWED' || undefined,
+  }
+}
+/** "Wien Hbf (Bahnsteige 3-12)" → "Wien Hbf" */
+export const tidy = (n: string) => n.replace(/\s*\((Bahnsteig|Bstg|Gleis|Gl\.)[^)]*\)\s*$/i, '').trim()
+
+export function toLeg(l: MLeg): Leg {
+  const rt = !!l.realTime
+  if (!l.tripId || toMode(l.mode) === 'walk')
+    return {
+      type: 'walk', from: toCall(l.from, false), to: toCall(l.to, false), start: l.startTime, end: l.endTime,
+      minutes: Math.round(l.duration / 60), meters: l.distance ? Math.round(l.distance) : undefined, polyline: geometry(l),
+    }
+  const from = toCall(l.from, rt)
+  const to = toCall(l.to, rt)
+  const calls = [from, ...(l.intermediateStops ?? []).map((p) => toCall(p, rt)), to]
+  return {
+    type: 'trip', tripId: l.tripId, line: toLine(l), headsign: l.headsign ? tidy(l.headsign) : undefined,
+    origin: l.tripFrom && { id: l.tripFrom.stopId ?? '', name: tidy(l.tripFrom.name) },
+    destination: l.tripTo && { id: l.tripTo.stopId ?? '', name: tidy(l.tripTo.name) },
+    calls, live: rt, cancelled: !!l.cancelled, stay: l.interlineWithPreviousLeg || undefined,
+    notices: notices([l.alerts, l.from.alerts, l.to.alerts], l.startTime, l.endTime),
+    bikes: l.bikesAllowed, wheelchair: l.wheelchairAccessible ? l.wheelchairAccessible === 'ACCESSIBLE' : undefined,
+    reservation: l.reservation === 'COMPULSORY' || undefined,
+    polyline: geometry(l), feed: feedOf(l.source),
+  }
+}
+const geometry = (l: MLeg) => (l.legGeometry?.points ? `${l.legGeometry.precision ?? 6}:${l.legGeometry.points}` : undefined)
+const feedOf = (s?: string) => s?.split('/')[0].replace(/\.(gtfs|netex)?\.?zip$/i, '') || undefined
+
+export function toJourney(i: MItinerary, index = 0): Journey {
+  const legs = i.legs.map(toLeg)
+  const first = legs[0]
+  const last = legs[legs.length - 1]
+  const trips = legs.filter((l): l is TripLeg => l.type === 'trip')
+  const head = trips[0]?.calls[0].dep
+  const tail = trips.at(-1)?.calls.at(-1)?.arr
+  // Fußweg vor dem ersten und nach dem letzten Zug wird mit verschoben
+  const lead = first?.type === 'walk' && head ? first.minutes : 0
+  const trail = last?.type === 'walk' && tail && trips.length ? last.minutes : 0
+  const dep = head ? shift(head, -lead) : { plan: i.startTime, basis: 'plan' as const }
+  const arr = tail ? shift(tail, trail) : { plan: i.endTime, basis: 'plan' as const }
+  return {
+    id: i.id || `${i.startTime}-${index}`, dep, arr,
+    minutes: Math.round((Date.parse(arr.live ?? arr.plan) - Date.parse(dep.live ?? dep.plan)) / 60000),
+    transfers: Math.max(0, trips.filter((t) => !t.stay).length - 1), legs,
+  }
+}
+function shift(m: Moment, min: number): Moment {
+  if (!min) return m
+  const s = (t: string) => new Date(Date.parse(t) + min * 60000).toISOString()
+  return { ...m, plan: s(m.plan), live: m.live && s(m.live) }
+}
+
+export function toTrip(i: MItinerary): Trip {
+  const legs = i.legs.map(toLeg).filter((l): l is TripLeg => l.type === 'trip')
+  const [head, ...rest] = legs
+  if (!head) throw new Error('Leerer Zuglauf')
+  for (const r of rest) {
+    // Durchgebundene Züge: der gemeinsame Halt wird zusammengelegt
+    const joint = head.calls.at(-1)!
+    if (joint.name === r.calls[0].name) {
+      joint.dep = r.calls[0].dep
+      head.calls.push(...r.calls.slice(1))
+    } else head.calls.push(...r.calls)
+    head.notices.push(...r.notices.filter((n) => !head.notices.some((o) => o.title === n.title)))
+    head.destination = r.destination ?? head.destination
+  }
+  return { ...head, origin: { id: head.calls[0].id, name: head.calls[0].name }, destination: { id: head.calls.at(-1)!.id, name: head.calls.at(-1)!.name }, updatedAt: new Date().toISOString() }
+}
+
+export function toRow(s: MStopTime, arrivals: boolean): BoardRow | undefined {
+  const rt = !!s.realTime
+  const c = toCall(s.place, rt)
+  const at = arrivals ? c.arr : c.dep
+  if (!at) return undefined
+  const via = (arrivals ? s.previousStops : s.nextStops)?.map((p) => tidy(p.name))
+  return {
+    tripId: s.tripId, line: toLine(s),
+    direction: tidy(arrivals ? s.tripFrom?.name ?? '' : s.tripTo?.name || s.headsign || ''),
+    origin: s.tripFrom && tidy(s.tripFrom.name), at, track: c.track, planTrack: c.planTrack,
+    cancelled: !!(s.cancelled || s.tripCancelled || s.place.cancelled), stopName: c.name, live: rt,
+    via: via && highlights(arrivals ? via.slice(1) : via.slice(0, -1)),
+  }
+}
+/** Drei Zwischenhalte, bevorzugt große Bahnhöfe. */
+function highlights(names: string[]): string[] {
+  if (names.length <= 3) return names
+  const big = names.map((n, i) => ({ n, i, s: /\b(Hbf|HB|Hauptbahnhof|Centrale?|Centraal|hl\.\s?n)/i.test(n) ? 2 : /\b(Bahnhof|Bf|Flughafen|Airport|Gare)\b/i.test(n) ? 1 : 0 }))
+  const top = big.sort((a, b) => b.s - a.s || a.i - b.i).slice(0, 3)
+  return top.sort((a, b) => a.i - b.i).map((x) => x.n)
+}
+
+export function toStation(m: MMatch): Station {
+  const areas = (m.areas ?? []).filter((a) => a.adminLevel >= 3 && !/church|kirche|bistum|dioce|erzbis/i.test(a.name) && !/^\d+$/.test(a.name))
+  const region = areas.find((a) => a.default && a.adminLevel <= 8 && !m.name.includes(a.name)) ?? areas.find((a) => a.adminLevel === 4) ?? areas.find((a) => a.adminLevel >= 5 && a.adminLevel <= 8)
+  const kind = m.type === 'STOP' ? 'stop' : m.type === 'ADDRESS' ? 'address' : 'place'
+  const name = kind === 'address' && m.street ? `${m.street}${m.houseNumber ? ` ${m.houseNumber}` : ''}` : tidy(m.name)
+  return {
+    id: kind === 'stop' ? m.id : `${m.lat.toFixed(5)},${m.lon.toFixed(5)}`, name, lat: m.lat, lon: m.lon, kind,
+    country: m.country?.toUpperCase() || countryAt(m.lat, m.lon),
+    region: region?.name === name ? undefined : region?.name,
+    modes: m.modes ? [...new Set(m.modes.map(toMode))] : undefined,
+  }
+}
+
+export function toMapTrain(s: MSegment, precision: number): MapTrain | undefined {
+  const t = s.trips[0]
+  if (!t) return undefined
+  let path = decodePolyline(s.polyline, precision)
+  if (path.length > 60) {
+    const step = Math.ceil(path.length / 60)
+    path = path.filter((_, i) => i % step === 0 || i === path.length - 1)
+  }
+  return {
+    id: t.tripId, name: toLine({ mode: s.mode, displayName: t.displayName, routeShortName: t.routeShortName }).name,
+    mode: toMode(s.mode), live: !!s.realTime,
+    delay: Math.round((Date.parse(s.arrival) - Date.parse(s.scheduledArrival)) / 60000),
+    dep: s.departure, arr: s.arrival, from: tidy(s.from.name), to: tidy(s.to.name), path,
+  }
+}

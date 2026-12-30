@@ -1,0 +1,265 @@
+/** Das einheitliche Format, in das jede Quelle übersetzt wird. Zeiten sind ISO-Strings in UTC. */
+
+export type Mode =
+  | 'highspeed' | 'longdistance' | 'night' | 'regionalfast' | 'regional' | 'suburban'
+  | 'subway' | 'tram' | 'bus' | 'coach' | 'ferry' | 'cable' | 'air' | 'other' | 'walk'
+
+/** Woher eine Zeit stammt. */
+export type Basis = 'observed' | 'predicted' | 'propagated' | 'plan'
+
+export interface Station {
+  id: string
+  name: string
+  lat: number
+  lon: number
+  kind: 'stop' | 'address' | 'place'
+  country?: string
+  region?: string
+  modes?: Mode[]
+}
+
+export interface Moment {
+  plan: string
+  live?: string
+  basis: Basis
+  /** Quelle, falls sie von der Basisquelle abweicht */
+  src?: SourceId
+}
+
+export interface Notice {
+  title: string
+  text?: string
+  cause?: string
+  effect?: string
+  url?: string
+  from?: string
+  until?: string
+  severity?: 'info' | 'warning' | 'severe'
+}
+
+export interface Call {
+  id: string
+  name: string
+  lat: number
+  lon: number
+  country?: string
+  tz?: string
+  arr?: Moment
+  dep?: Moment
+  track?: string
+  planTrack?: string
+  trackSrc?: SourceId
+  cancelled?: boolean
+  noBoard?: boolean
+  noAlight?: boolean
+  extra?: boolean
+  load?: { first?: number; second?: number }
+  notices?: Notice[]
+}
+
+export interface Line {
+  /** "RJX 68", "S1", "RE 5" */
+  name: string
+  category: string
+  /** Zugnummer, falls bekannt */
+  number?: string
+  mode: Mode
+  operator?: string
+  operatorUrl?: string
+  color?: string
+  textColor?: string
+}
+
+export interface TripLeg {
+  type: 'trip'
+  tripId: string
+  line: Line
+  headsign?: string
+  origin?: { id: string; name: string }
+  destination?: { id: string; name: string }
+  calls: Call[]
+  live: boolean
+  cancelled: boolean
+  notices: Notice[]
+  bikes?: boolean
+  wheelchair?: boolean
+  reservation?: boolean
+  /** Durchgehend sitzen bleiben ab dem vorigen Abschnitt */
+  stay?: boolean
+  polyline?: string
+  feed?: string
+}
+
+export interface WalkLeg {
+  type: 'walk'
+  from: Call
+  to: Call
+  start: string
+  end: string
+  minutes: number
+  meters?: number
+  polyline?: string
+}
+
+export type Leg = TripLeg | WalkLeg
+
+export interface Journey {
+  id: string
+  dep: Moment
+  arr: Moment
+  minutes: number
+  transfers: number
+  legs: Leg[]
+}
+
+export interface JourneyList {
+  journeys: Journey[]
+  earlier?: string
+  later?: string
+  demo?: boolean
+  updatedAt: string
+}
+
+export interface BoardRow {
+  tripId: string
+  line: Line
+  direction: string
+  origin?: string
+  at: Moment
+  track?: string
+  planTrack?: string
+  cancelled: boolean
+  stopName: string
+  via?: string[]
+  reasons?: Reason[]
+  live: boolean
+  src?: SourceId
+}
+
+export interface Board {
+  station: Station
+  arrivals: boolean
+  rows: BoardRow[]
+  earlier?: string
+  later?: string
+  sources: SourceReport[]
+  notices: Notice[]
+  demo?: boolean
+  updatedAt: string
+}
+
+export type SourceId = 'transitous' | 'dbf' | 'db' | 'ch' | 'fi' | 'no' | 'be' | 'at' | 'own' | 'demo'
+
+export interface SourceReport {
+  id: SourceId
+  state: 'ok' | 'nomatch' | 'error' | 'off'
+  /** Verspätung in Minuten, die diese Quelle nennt */
+  delay?: number
+  /** Halt, auf den sich die Angabe bezieht */
+  at?: string
+  cancelled?: boolean
+  checkedAt: string
+  detail?: string
+}
+
+export interface Reason {
+  text: string
+  textEn?: string
+  src: SourceId
+  at?: string
+  kind: 'delay' | 'quality' | 'info'
+}
+
+export interface DelayStep {
+  from: string
+  to: string
+  /** Halt, wenn die Verspätung beim Aufenthalt entstand */
+  dwell: boolean
+  minutes: number
+}
+
+export interface Turnaround {
+  tripId: string
+  line: Line
+  /** Woher der Zug kommt bzw. wohin er danach fährt */
+  place: string
+  at: Moment
+  track?: string
+  cancelled: boolean
+  planMinutes: number
+  liveMinutes?: number
+  certainty: 'confirmed' | 'likely' | 'possible'
+  evidence: ('track' | 'line' | 'operator' | 'route' | 'vehicle')[]
+  vehicles?: string[]
+}
+
+export interface Coach {
+  number?: string
+  type: string
+  classes: number[]
+  sector?: string
+  offers: string[]
+  closed?: boolean
+}
+
+export interface Formation {
+  station: string
+  track?: string
+  coaches: Coach[]
+  src: SourceId
+}
+
+export interface Trip extends TripLeg {
+  updatedAt: string
+  demo?: boolean
+}
+
+export interface Insight {
+  trip: Trip
+  reasons: Reason[]
+  steps: DelayStep[]
+  before?: Turnaround
+  after?: Turnaround
+  /** Späteste Abfahrt, die sich aus der Ankunft des Zubringers ergibt */
+  knockOn?: { minutes: number; at: string }
+  formation?: Formation
+  vehicles?: string[]
+  sources: SourceReport[]
+}
+
+export interface MapTrain {
+  id: string
+  name: string
+  mode: Mode
+  live: boolean
+  delay: number
+  dep: string
+  arr: string
+  from: string
+  to: string
+  /** [lon, lat] */
+  path: [number, number][]
+}
+
+export interface MapTrains {
+  trains: MapTrain[]
+  demo?: boolean
+  updatedAt: string
+}
+
+export interface SourceStatus {
+  id: SourceId
+  name: string
+  area: string
+  gives: string[]
+  keyless: boolean
+  state: 'ok' | 'error' | 'off'
+  ms?: number
+  detail?: string
+  url: string
+}
+
+export interface ApiError {
+  error: 'not_found' | 'bad_request' | 'upstream' | 'busy' | 'timeout'
+  message: string
+}

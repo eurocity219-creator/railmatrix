@@ -1,0 +1,101 @@
+/**
+ * Aus welchem Zug wendet dieser Zug? Dafür gibt es europaweit keine offene Datenquelle.
+ * Wir leiten es ab: Welcher Zug endet vorher am selben Bahnhof, möglichst am selben Gleis,
+ * auf derselben Linie und beim selben Betreiber? Wo Fahrzeugnummern offen sind, wird damit bestätigt.
+ */
+import type { Trip, Turnaround } from '../shared/types.ts'
+import { late } from './delays.ts'
+import { plain } from './enrich/types.ts'
+import { type Backend, type MStopTime, RAIL, tidy, toCall, toLine, toMode } from './motis.ts'
+import { mins } from './time.ts'
+
+const FAMILY: Record<string, number> = { highspeed: 2, longdistance: 2, night: 2, regionalfast: 1, regional: 1, suburban: 0 }
+
+export async function findTurnaround(backend: Backend, trip: Trip, side: 'before' | 'after', lang?: string): Promise<Turnaround | undefined> {
+  const call = side === 'before' ? trip.calls[0] : trip.calls.at(-1)!
+  const own = side === 'before' ? call.dep : call.arr
+  if (!own || !(trip.line.mode in FAMILY)) return undefined
+  const board = await backend.board({
+    stop: call.id, center: `${call.lat},${call.lon}`, time: own.plan, arrive: side === 'before', modes: RAIL,
+    n: 45, direction: side === 'before' ? 'EARLIER' : 'LATER', lang,
+  })
+  return pickTurnaround(trip, board.stopTimes, side)
+}
+
+export function pickTurnaround(trip: Trip, entries: MStopTime[], side: 'before' | 'after'): Turnaround | undefined {
+  const before = side === 'before'
+  const call = before ? trip.calls[0] : trip.calls.at(-1)!
+  const own = (before ? call.dep : call.arr)!
+  const ownTrack = track(call.track ?? call.planTrack)
+  const here = plain(call.name)
+  const far = plain((before ? trip.destination : trip.origin)?.name ?? '')
+  const limit = trip.line.mode === 'suburban' ? 45 : trip.line.mode === 'night' ? 0 : 150
+  if (!limit) return undefined
+
+  type Candidate = { score: number; turn: Turnaround; gap: number; end: boolean; track?: string }
+  const list: Candidate[] = []
+  for (const e of entries) {
+    if (e.tripId === trip.tripId) continue
+    const c = toCall(e.place, !!e.realTime)
+    const at = before ? c.arr : c.dep
+    if (!at) continue
+    const gap = before ? mins(own.plan, at.plan) : mins(at.plan, own.plan)
+    if (gap < 2 || gap > limit) continue
+    const edge = before ? e.tripTo : e.tripFrom
+    const end = !!edge && (edge.stopId === e.place.stopId || plain(edge.name) === here)
+    const line = toLine(e)
+    const t = track(c.track ?? c.planTrack)
+    const evidence: Turnaround['evidence'] = []
+    let score = 0
+    if (t && ownTrack) {
+      if (t === ownTrack) {
+        score += 4
+        evidence.push('track')
+      } else score -= 3
+    }
+    const mode = toMode(e.mode)
+    if (FAMILY[mode] !== FAMILY[trip.line.mode]) score -= 5
+    if (line.name === trip.line.name || (line.category === trip.line.category && !!line.category && FAMILY[mode] === 2)) {
+      score += 2
+      evidence.push('line')
+    }
+    if (line.operator && trip.line.operator) {
+      if (line.operator === trip.line.operator) {
+        score += 1.5
+        evidence.push('operator')
+      } else score -= 4
+    }
+    const other = plain((before ? e.tripFrom : e.tripTo)?.name ?? '')
+    if (far && other && far === other) {
+      score += 2
+      evidence.push('route')
+    }
+    if (gap >= 4 && gap <= 70) score += 0.5
+    score -= gap / 200
+    list.push({
+      score, gap, end, track: t,
+      turn: {
+        tripId: e.tripId, line, place: tidy((before ? e.tripFrom : e.tripTo)?.name ?? e.headsign ?? ''), at, track: c.track ?? c.planTrack,
+        cancelled: !!(e.cancelled || e.tripCancelled || e.place.cancelled), planMinutes: gap, certainty: 'possible', evidence,
+      },
+    })
+  }
+  const sorted = list.filter((c) => c.end && c.score >= 3.5).sort((a, b) => b.score - a.score || a.gap - b.gap)
+  const best = sorted.find((c) => {
+    if (!c.track || c.track !== ownTrack) return true
+    // Stand dazwischen ein anderer Zug am selben Gleis, kann es nicht dieser gewesen sein
+    return !list.some((o) => o !== c && o.track === c.track && o.gap < c.gap && !o.turn.cancelled)
+  })
+  if (!best) return undefined
+  const { turn } = best
+  const rival = sorted.find((c) => c !== best && !(c.track && c.track === best.track && c.gap > best.gap) && Math.abs(c.score - best.score) < 1)
+  turn.certainty = turn.evidence.includes('track') && turn.evidence.length >= 3 && !rival ? 'likely' : 'possible'
+  const ownLate = late(own) ?? 0
+  const feed = late(turn.at)
+  if (feed !== undefined) turn.liveMinutes = before ? turn.planMinutes + ownLate - feed : turn.planMinutes + feed - ownLate
+  return turn
+}
+const track = (t?: string) => t?.trim().toUpperCase().replace(/^(GLEIS|GL\.?|BSTG\.?)\s*/, '').replace(/(?<=\d)\s?[A-Z](-[A-Z])?$/, '') || undefined
+
+/** Mindestzeit, die ein Zug zum Wenden braucht: Führerstand wechseln, Bremsprobe, Aufrüsten. */
+export const minTurn = (mode: string) => (mode === 'suburban' ? 4 : FAMILY[mode] === 2 ? 10 : 6)

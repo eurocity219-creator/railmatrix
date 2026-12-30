@@ -1,0 +1,150 @@
+import { useMemo, useState, useSyncExternalStore } from 'react'
+import type { Journey, TripLeg, WalkLeg } from '../../shared/types.ts'
+import { Icon } from '../components/icons.tsx'
+import { AxisGrid, AxisHead, axisFor, Strip } from '../components/Matrix.tsx'
+import { RailMap } from '../components/RailMap.tsx'
+import { Stops } from '../components/Stops.tsx'
+import { BackButton, Delay, IconButton, Problem, ShareButton, Skeleton, Stale, Time, Track, TrainName, useNow } from '../components/ui.tsx'
+import { useApi } from '../lib/api.ts'
+import { best, changes, day, late, shortName, span, transfer } from '../lib/format.ts'
+import { type T, useT } from '../lib/i18n.ts'
+import { knownJourney } from '../lib/known.ts'
+import { href, type Route } from '../lib/router.ts'
+import { savedJourneys, settings } from '../lib/store.ts'
+import { resultsLink } from './Search.tsx'
+import { Notices, routeOnMap } from './Train.tsx'
+
+const ends = (j: Journey) => {
+  const trips = j.legs.filter((l): l is TripLeg => l.type === 'trip')
+  return { trips, from: trips[0]?.calls[0], to: trips.at(-1)?.calls.at(-1) }
+}
+
+export function JourneyPage({ route }: { route: Route }) {
+  const t = useT()
+  const id = route.params.get('id') ?? ''
+  const q = useApi<Journey>(id ? 'journey' : null, { id }, 30_000)
+  const saved = useSyncExternalStore(savedJourneys.subscribe, savedJourneys.get)
+  const mine = saved.find((s) => s.id === id)
+  const j = q.data ?? knownJourney(id) ?? mine?.journey
+  if (!j)
+    return (
+      <div className="page"><header className="bar is-yellow"><BackButton /><span className="bar-title"><b>{t('results')}</b></span></header>
+        {q.error ? <Problem error={q.error} retry={q.reload} /> : <Skeleton rows={8} kind="stops" />}
+      </div>
+    )
+  const { trips, from, to } = ends(j)
+  const toggle = () => savedJourneys.set((old) => mine ? old.filter((s) => s.id !== id) : [{ id, from: from!.name, to: to!.name, journey: j, at: new Date().toISOString(), demo: settings.get().demo }, ...old].slice(0, 30))
+  const arrDelay = late(j.arr)
+  const axis = axisFor([j])
+  const notices = trips.flatMap((l) => l.notices).filter((n, i, all) => all.findIndex((o) => o.title === n.title) === i)
+  return (
+    <div className="page journey-page">
+      <header className="bar is-yellow">
+        <BackButton />
+        <h1 className="bar-title"><b>{shortName(from?.name ?? '')}</b><b>{shortName(to?.name ?? '')}</b><small>{day(best(j.dep), t, true)}</small></h1>
+        <IconButton icon="save" fill={!!mine} pressed={!!mine} label={t(mine ? 'unsave' : 'save')} onClick={toggle} />
+        <ShareButton title={`${from?.name}, ${to?.name}`} />
+      </header>
+      <Stale q={q.data || !q.error ? q : { ...q, at: mine ? Date.parse(mine.at) : Date.now() }} />
+      <div className="journey-body">
+        <section className="journey-sum">
+          <p className="journey-times"><Time m={j.dep} tz={from?.tz} big /><span className="dash" aria-hidden="true" /><Time m={j.arr} tz={to?.tz} big /></p>
+          <p className="journey-facts"><b>{span(j.minutes, t)}</b><span>{changes(j.transfers, t)}</span><Delay minutes={arrDelay} live={arrDelay !== undefined} /></p>
+          <div className="matrix is-single"><AxisHead axis={axis} /><AxisGrid axis={axis} /><Strip j={j} axis={axis} /></div>
+          {(arrDelay ?? 0) >= 60 ? <p className="hint"><Icon name="info" size={18} />{t('compensation')}</p> : null}
+        </section>
+        <ol className="legs">
+          {j.legs.map((l, i) => {
+            if (l.type === 'walk') {
+              const between = i > 0 && i < j.legs.length - 1
+              return between ? null : <Walk key={i} l={l} t={t} />
+            }
+            const next = j.legs[i + 1]
+            const after = next?.type === 'walk' ? j.legs[i + 2] : next
+            return (
+              <li key={i} className="leg">
+                <Leg l={l} />
+                {after?.type === 'trip' ? <Change a={l} b={after} walk={next.type === 'walk' ? next : undefined} dest={to!} t={t} /> : null}
+              </li>
+            )
+          })}
+        </ol>
+        <JourneyMap j={j} t={t} />
+        <Notices list={notices} t={t} />
+      </div>
+    </div>
+  )
+}
+
+function Walk({ l, t }: { l: WalkLeg; t: T }) {
+  if (l.minutes < 1) return null
+  return <li className="leg-walk"><Icon name="walk" size={20} /><span>{t('walkTo', { n: l.minutes, s: /^(START|END)$/.test(l.to.name) ? '…' : shortName(l.to.name) })}{l.meters ? <small>{t('meters', { n: l.meters })}</small> : null}</span></li>
+}
+
+function Leg({ l }: { l: TripLeg }) {
+  const t = useT()
+  const [open, setOpen] = useState(false)
+  const a = l.calls[0]
+  const b = l.calls.at(-1)!
+  const mid = l.calls.length - 2
+  const minutes = Math.round((Date.parse(best(b.arr!)) - Date.parse(best(a.dep!))) / 60_000)
+  const link = href('/zug', { id: l.tripId, ab: a.name, an: b.name })
+  return (
+    <article className={`leg-box mode-line-${l.line.mode}${l.cancelled ? ' is-cancelled' : ''}`}>
+      <div className="leg-end">
+        <Time m={a.dep} tz={a.tz} cancelled={l.cancelled || a.cancelled} />
+        <b>{a.name}</b>
+        <span className="leg-track"><span>{t('track')}</span><Track now={a.track} plan={a.planTrack} /></span>
+      </div>
+      <a className="leg-train" href={link}>
+        <TrainName line={l.line} size="large" />
+        <span className="leg-info">
+          <b>{t('direction', { s: shortName(l.destination?.name ?? l.headsign ?? '') })}</b>
+          <Delay minutes={late(a.dep)} live={l.live} cancelled={l.cancelled} />
+          {l.reservation ? <small>{t('reservationNeeded')}</small> : null}
+        </span>
+        <Icon name="next" size={18} />
+      </a>
+      {mid > 0 ? (
+        <button type="button" className="leg-more" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name={open ? 'up' : 'down'} size={16} />{mid === 1 ? t('stops1') : t('stopsN', { n: mid })}, {span(minutes, t)}</button>
+      ) : <p className="leg-more is-plain">{t('nonstop')}, {span(minutes, t)}</p>}
+      {open ? <Stops calls={l.calls} mode={l.line.mode} live={l.live} /> : null}
+      <div className="leg-end">
+        <Time m={b.arr} tz={b.tz} cancelled={l.cancelled || b.cancelled} />
+        <b>{b.name}</b>
+        <span className="leg-track"><span>{t('track')}</span><Track now={b.track} plan={b.planTrack} /></span>
+      </div>
+    </article>
+  )
+}
+
+function Change({ a, b, walk, dest, t }: { a: TripLeg; b: TripLeg; walk?: WalkLeg; dest: { id: string; name: string; lat: number; lon: number }; t: T }) {
+  if (b.stay) return <p className="change is-safe"><Icon name="train" size={20} /><b>{t('staySeated')}</b></p>
+  const x = transfer(a, b, walk?.minutes ?? 0)
+  const here = a.calls.at(-1)!
+  const moved = walk && walk.minutes >= 1 && shortName(here.name) !== shortName(b.calls[0].name)
+  return (
+    <div className={`change is-${x.state}`}>
+      <Icon name={x.state === 'missed' ? 'warn' : moved ? 'walk' : 'swap'} size={20} />
+      <div>
+        <b>{x.state === 'missed' ? t('missed') : t('changeTime', { n: x.minutes })}</b>
+        <span>{x.state === 'missed' ? null : t(x.state)}{moved ? ` ${t('walkTo', { n: walk.minutes, s: shortName(b.calls[0].name) })}` : ''}</span>
+        {x.state !== 'safe' ? (
+          <a href={resultsLink({ id: here.id, name: here.name, lat: here.lat, lon: here.lon, kind: 'stop' }, { id: dest.id, name: dest.name, lat: dest.lat, lon: dest.lon, kind: 'stop' }, { time: best(here.arr!) })}>{t('altFind', { s: shortName(here.name) })}</a>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+function JourneyMap({ j, t }: { j: Journey; t: T }) {
+  const now = useNow(30_000)
+  const r = useMemo(() => {
+    const parts = j.legs.filter((l): l is TripLeg => l.type === 'trip').map((l) => routeOnMap(l, now))
+    return {
+      path: parts.flatMap((p) => p.path), train: parts.find((p) => p.train)?.train,
+      stops: parts.flatMap((p, i) => [p.stops[0], ...(i === parts.length - 1 ? [p.stops.at(-1)!] : [])]).map((s) => ({ ...s, major: true })),
+    }
+  }, [j, now])
+  return <section className="block is-map"><h2>{t('map')}</h2><RailMap route={r} label={t('map')} /></section>
+}

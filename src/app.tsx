@@ -1,0 +1,113 @@
+import { Component, type ReactNode, useEffect, useSyncExternalStore } from 'react'
+import { Icon, type IconName, Logo } from './components/icons.tsx'
+import { type Key, useT } from './lib/i18n.ts'
+import { isList, type Route, useListRoute, useRoute } from './lib/router.ts'
+import { settings } from './lib/store.ts'
+import { BoardPage } from './pages/BoardPage.tsx'
+import { DataPage } from './pages/DataPage.tsx'
+import { JourneyPage } from './pages/JourneyPage.tsx'
+import { MapPage } from './pages/MapPage.tsx'
+import { ResultsPage } from './pages/Results.tsx'
+import { SavedPage } from './pages/Saved.tsx'
+import { SearchPage } from './pages/Search.tsx'
+import { TrainPage } from './pages/Train.tsx'
+
+const wideQuery = matchMedia('(min-width: 1000px)')
+const useWide = () => useSyncExternalStore((fn) => { wideQuery.addEventListener('change', fn); return () => wideQuery.removeEventListener('change', fn) }, () => wideQuery.matches)
+
+const TABS: [path: string, icon: IconName, label: Key][] = [['/', 'search', 'search'], ['/bahnhof', 'board', 'station'], ['/karte', 'map', 'map'], ['/gemerkt', 'save', 'saved']]
+const tabOf = (r: Route, list: Route) => {
+  const p = isList(r.path) || r.path === '/karte' ? r.path : r.path === '/daten' ? '' : list.path
+  return p === '/verbindungen' ? '/' : p
+}
+
+function List({ route, detail, wide }: { route: Route; detail?: Route; wide: boolean }) {
+  const active = detail?.params.get('id') ?? undefined
+  switch (route.path) {
+    case '/verbindungen': return <ResultsPage key={route.full} route={route} active={active} />
+    case '/bahnhof': return <BoardPage key={route.params.get('id') ?? ''} route={route} active={active} />
+    case '/gemerkt': return <SavedPage />
+    default: return <SearchPage wide={wide} />
+  }
+}
+function Detail({ route }: { route: Route }) {
+  switch (route.path) {
+    case '/reise': return <JourneyPage key={route.params.get('id')} route={route} />
+    case '/zug': return <TrainPage key={route.params.get('id')} route={route} />
+    case '/daten': return <DataPage />
+    default: return <MapPage />
+  }
+}
+
+export function App() {
+  const t = useT()
+  const s = useSyncExternalStore(settings.subscribe, settings.get)
+  const route = useRoute()
+  const list = useListRoute()
+  const wide = useWide()
+  useEffect(() => {
+    const dark = matchMedia('(prefers-color-scheme: dark)')
+    const apply = () => {
+      const theme = s.theme === 'auto' ? (dark.matches ? 'dark' : 'light') : s.theme
+      document.documentElement.dataset.theme = theme
+      document.documentElement.lang = s.lang
+      document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'dark' ? '#0B1640' : '#FFD51E')
+    }
+    apply()
+    dark.addEventListener('change', apply)
+    return () => dark.removeEventListener('change', apply)
+  }, [s.theme, s.lang])
+  useEffect(() => {
+    const p = route.params
+    const label = route.path === '/verbindungen' ? `${p.get('vonName')} – ${p.get('nachName')}` : route.path === '/bahnhof' && p.get('name') ? p.get('name')! : route.path === '/karte' ? t('map') : route.path === '/gemerkt' ? t('saved') : ''
+    document.title = label ? `${label} | RailMatrix` : 'RailMatrix'
+  }, [route, t])
+
+  const tab = tabOf(route, list)
+  const nav = (
+    <nav className="tabs" aria-label="RailMatrix">
+      {TABS.map(([path, icon, label]) => (
+        <a key={path} href={`#${path}`} aria-current={tab === path ? 'page' : undefined}><Icon name={icon} fill={icon === 'save' && tab === path} /><span>{t(label)}</span></a>
+      ))}
+    </nav>
+  )
+  const listing = isList(route.path)
+  const demo = s.demo ? (
+    <p className="demo-banner"><span>{t('demoBanner')}</span>{import.meta.env.VITE_DEMO_ONLY === '1' ? null : <button type="button" onClick={() => settings.set((o) => ({ ...o, demo: false }))}>{t('demoOff')}</button>}</p>
+  ) : null
+  if (wide)
+    return (
+      <div className={`shell is-wide${route.path === '/karte' ? ' is-map' : ''}`}>
+        <header className="topbar"><a className="brand" href="#/"><Logo size={30} /><b>RailMatrix</b></a>{nav}<a className="icon-button" href="#/daten" aria-label={t('settings')} aria-current={route.path === '/daten' ? 'page' : undefined}><Icon name="gear" /></a></header>
+        {demo}
+        {route.path === '/karte' ? <main className="pane is-full"><MapPage /></main> : (
+          <>
+            <aside className="pane is-list"><Guard key={list.full}><List route={listing ? route : list} detail={listing ? undefined : route} wide /></Guard></aside>
+            <main className="pane is-detail"><Guard key={route.full}>{listing ? <MapPage ambient /> : <Detail route={route} />}</Guard></main>
+          </>
+        )}
+      </div>
+    )
+  return (
+    <div className="shell">
+      {demo}
+      <main><Guard key={route.full}>{listing ? <List route={route} wide={false} /> : <Detail route={route} />}</Guard></main>
+      {nav}
+    </div>
+  )
+}
+
+/** Ein Fehler in einer Ansicht darf nicht die ganze App mitnehmen. */
+class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  render() {
+    return this.state.failed ? <Broken retry={() => this.setState({ failed: false })} /> : this.props.children
+  }
+}
+function Broken({ retry }: { retry(): void }) {
+  const t = useT()
+  return <div className="problem" role="alert"><Icon name="warn" size={28} /><p>{t('errUpstream')}</p><div className="row-gap"><button type="button" className="button" onClick={retry}>{t('retry')}</button><a className="button is-quiet" href="#/">{t('search')}</a></div></div>
+}
