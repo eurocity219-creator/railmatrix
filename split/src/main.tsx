@@ -16,6 +16,8 @@ async function api<T>(path: string, params: Record<string, string | undefined>):
   if (!r.ok) throw new Error(String(r.status))
   return r.json() as Promise<T>
 }
+/** Nur Züge: Ein Ticket für die U-Bahn hilft beim Teilen nicht */
+const TRAINS = 'fast,long,regional,suburban'
 const HERE = Intl.DateTimeFormat().resolvedOptions().timeZone
 const hm = (t: string, tz?: string) => localTime(Date.parse(t), tz ?? HERE)
 const best = (m: { plan: string; live?: string }) => m.live ?? m.plan
@@ -73,7 +75,7 @@ function App() {
     const [y, m, d] = date.split('-').map(Number)
     const [h, mi] = time.split(':').map(Number)
     try {
-      const r = await api<JourneyList>('journeys', { from: a.id, fromName: a.name, fromAt: at(a), to: b.id, toName: b.name, toAt: at(b), time: new Date(localToUtc(y, m, d, h, mi, HERE)).toISOString(), lang: 'de' })
+      const r = await api<JourneyList>('journeys', { from: a.id, fromName: a.name, fromAt: at(a), to: b.id, toName: b.name, toAt: at(b), time: new Date(localToUtc(y, m, d, h, mi, HERE)).toISOString(), modes: TRAINS, lang: 'de' })
       setFound({ list: r.journeys, fail: r.journeys.length ? undefined : 'Keine Verbindung gefunden. Versuch eine andere Zeit.' })
       setTimeout(() => result.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
     } catch {
@@ -212,7 +214,7 @@ function RealChange({ j, stop, dest }: { j: Journey; stop: Stop; dest: Station }
     set({ busy: true })
     try {
       const c = stop.call
-      const r = await api<JourneyList>('journeys', { from: c.id, fromName: c.name, fromAt: `${c.lat.toFixed(4)},${c.lon.toFixed(4)}`, to: dest.id, toName: dest.name, toAt: at(dest), time: new Date(Date.parse(stop.at) + 3 * 60_000).toISOString(), lang: 'de' })
+      const r = await api<JourneyList>('journeys', { from: c.id, fromName: c.name, fromAt: `${c.lat.toFixed(4)},${c.lon.toFixed(4)}`, to: dest.id, toName: dest.name, toAt: at(dest), time: new Date(Date.parse(stop.at) + 3 * 60_000).toISOString(), modes: TRAINS, lang: 'de' })
       const other = r.journeys.filter((x) => { const f = rides(x)[0]; return f && f.tripId !== now.tripId && (!f.line.number || f.line.number !== now.line.number) }).slice(0, 3)
       const ways = await Promise.all(other.map(async (x) => {
         const leg = rides(x)[0]

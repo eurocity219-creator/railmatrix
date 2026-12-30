@@ -138,7 +138,7 @@ export const isRail = (m: Mode) => RAIL_MODES.has(m)
 
 /** Lange Markennamen auf die Kürzel bringen, die am Bahnsteig stehen. */
 const BRANDS: [RegExp, string][] = [
-  [/^railjet\s?xpress/i, 'RJX'], [/^railjet/i, 'RJ'], [/^(ÖBB )?nightjet/i, 'NJ'], [/^euronight/i, 'EN'], [/^eurocity[- ]?express/i, 'ECE'], [/^eurocity/i, 'EC'],
+  [/^railjet\s?xpress/i, 'RJX'], [/^xpress(?= ?\d)/i, 'RJX'], [/^railjet/i, 'RJ'], [/^(ÖBB )?nightjet/i, 'NJ'], [/^euronight/i, 'EN'], [/^eurocity[- ]?express/i, 'ECE'], [/^eurocity/i, 'EC'],
   [/^inter-?city[- ]?express/i, 'ICE'], [/^inter-?regio/i, 'IR'], [/^inter-?city(?! ?lyn|s)/i, 'IC'], [/^frecciarossa/i, 'FR'], [/^frecciargento/i, 'FA'], [/^frecciabianca/i, 'FB'], [/^eurostar/i, 'EST'], [/^tgv inoui/i, 'TGV'],
 ]
 const OPERATOR_TAG: [RegExp, string][] = [
