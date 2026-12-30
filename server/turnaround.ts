@@ -80,7 +80,10 @@ export function pickTurnaround(trip: Trip, entries: MStopTime[], side: 'before' 
       },
     })
   }
-  const sorted = list.filter((c) => c.end && c.score >= 3.5).sort((a, b) => b.score - a.score || a.gap - b.gap)
+  const fits = list.filter((c) => c.end && c.score >= 3.5).sort((a, b) => b.score - a.score || a.gap - b.gap)
+  // Ohne gleiches Gleis oder Gegenrichtung zählt ein Treffer nur, wenn sonst keiner in Frage kommt
+  if (fits.length === 1 && fits[0].score < 4.5 && fits[0].gap <= 60) fits[0].turn.evidence.push('only')
+  const sorted = fits.filter((c) => c.score >= 4.5 || c.turn.evidence.includes('only'))
   const best = sorted.find((c) => {
     if (!c.track || c.track !== ownTrack) return true
     // Stand dazwischen ein anderer Zug am selben Gleis, kann es nicht dieser gewesen sein

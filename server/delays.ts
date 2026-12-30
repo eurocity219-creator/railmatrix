@@ -4,6 +4,8 @@ import type { Call, DelayStep, Moment } from '../shared/types.ts'
 export const late = (m?: Moment): number | undefined =>
   m?.live && m.basis !== 'plan' ? Math.round((Date.parse(m.live) - Date.parse(m.plan)) / 60000) : undefined
 
+const floor = (n?: number) => (n === undefined ? undefined : Math.max(0, n))
+
 export function delaySteps(calls: Call[]): DelayStep[] {
   const steps: DelayStep[] = []
   let prev: { name: string; d: number } | undefined
@@ -17,8 +19,9 @@ export function delaySteps(calls: Call[]): DelayStep[] {
   }
   for (const c of calls) {
     if (c.cancelled) continue
-    const a = late(c.arr)
-    const d = late(c.dep)
+    // Zu früh da zu sein ist keine aufgeholte Verspätung
+    const a = floor(late(c.arr))
+    const d = floor(late(c.dep))
     // Hochgerechnete Werte sagen nichts darüber, wo etwas entstanden ist
     const known = (m?: Moment) => m?.basis === 'observed' || m?.basis === 'predicted'
     if (a !== undefined && known(c.arr)) {

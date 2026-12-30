@@ -189,7 +189,7 @@ export interface Turnaround {
   planMinutes: number
   liveMinutes?: number
   certainty: 'confirmed' | 'likely' | 'possible'
-  evidence: ('track' | 'line' | 'operator' | 'route' | 'vehicle')[]
+  evidence: ('track' | 'line' | 'operator' | 'route' | 'vehicle' | 'only')[]
   vehicles?: string[]
 }
 

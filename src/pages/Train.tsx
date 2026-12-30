@@ -128,7 +128,7 @@ function Why({ x, delay, t }: { x: Insight; delay?: number; t: T }) {
   )
 }
 
-const EVIDENCE: Record<Turnaround['evidence'][number], Key> = { track: 'evTrack', line: 'evLine', operator: 'evOperator', route: 'evRoute', vehicle: 'evVehicle' }
+const EVIDENCE: Record<Turnaround['evidence'][number], Key> = { track: 'evTrack', line: 'evLine', operator: 'evOperator', route: 'evRoute', vehicle: 'evVehicle', only: 'evOnly' }
 function Turn({ x, side, t }: { x: Turnaround; side: 'before' | 'after'; t: T }) {
   const l = late(x.at)
   return (

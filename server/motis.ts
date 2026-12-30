@@ -225,20 +225,24 @@ export function notices(list: (MAlert[] | undefined)[], from?: string, to?: stri
   return out.slice(0, 12)
 }
 
+/** "Gl1", "Gleis 7", "Fern 7" → "1", "7", "7" */
+const cleanTrack = (t?: string) => t?.replace(/^(Gleis|Gl\.?|Fern|Bstg\.?|Bahnsteig)\s*(?=\d)/i, '').trim() || undefined
+
 export function toCall(p: MPlace, rt: boolean): Call {
   return {
     id: p.stopId ?? `${p.lat},${p.lon}`, name: tidy(p.name), lat: p.lat, lon: p.lon,
     country: countryAt(p.lat, p.lon), tz: p.tz,
     arr: moment(p.scheduledArrival, p.arrival, rt, p.arrivalTimestampReason),
     dep: moment(p.scheduledDeparture, p.departure, rt, p.departureTimestampReason),
-    track: p.track || undefined, planTrack: p.scheduledTrack || undefined,
+    track: cleanTrack(p.track), planTrack: cleanTrack(p.scheduledTrack),
     cancelled: p.cancelled || undefined,
     noBoard: p.pickupType === 'NOT_ALLOWED' || undefined, noAlight: p.dropoffType === 'NOT_ALLOWED' || undefined,
   }
 }
 /** "Wien Hauptbahnhof (Bahnsteige 3-12)" → "Wien Hbf", "Dachau Bahnhof" → "Dachau" */
 export const tidy = (n: string) =>
-  calm(n).replace(/\s*\((Bahnsteig|Bstg|Gleis|Gl\.)[^)]*\)\s*$/i, '').replace(/(?<=\S )Hauptbahnhof\b/, 'Hbf').replace(/(?<=[^,]) (Bahnhof|Bf\.?)$/, '').replace(/ stasjon$/, '').replace(/ Hall( \d( - \d)?)+$/, '').trim()
+  calm(n).replace(/^(?:S\+U|S|U) (.+?)(?: Bhf)? \(Berlin\)$/, 'Berlin $1').replace(/^(?:S\+U|S|U) (?=\p{Lu}\p{L}+ )/u, '').replace(/, (?=(Hbf|Hauptbahnhof)$)/, ' ').replace(/^Linz\/Donau/, 'Linz')
+    .replace(/\s*\((Bahnsteig|Bstg|Gleis|Gl\.)[^)]*\)\s*$/i, '').replace(/(?<=\S )Hauptbahnhof\b/, 'Hbf').replace(/(?<=[^,]) (Bahnhof|Bf\.?)$/, '').replace(/ stasjon$/, '').replace(/ Hall( \d( - \d)?)+$/, '').trim()
 
 /** "REGGIO DI CALABRIA CENTRALE" → "Reggio di Calabria Centrale" */
 function calm(n: string): string {
