@@ -22,6 +22,8 @@ export function OptionsSheet({ value: o, via, onVia, onClearVia, onChange, onClo
   const active = o.modes.length ? o.modes : USUAL
   const flip = (g: string) => {
     const next = active.includes(g) ? active.filter((x) => x !== g) : [...active, g]
+    // Ganz ohne Verkehrsmittel gibt es keine Verbindung, das letzte bleibt an
+    if (!next.length) return
     onChange({ ...o, modes: !next.length || (next.length === USUAL.length && USUAL.every((g) => next.includes(g))) ? [] : next })
   }
   return (

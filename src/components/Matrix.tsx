@@ -71,14 +71,14 @@ function Lines({ axis }: { axis: Axis }) {
 }
 
 /** Eine Achse trägt höchstens so viel Zeit, dass die Balken lesbar bleiben. Danach beginnt eine neue. */
-export function windows(list: Journey[], dayOf: (j: Journey) => string): { day: string; list: Journey[] }[] {
+export function windows(list: Journey[], dayOf: (j: Journey) => string, whole = false): { day: string; list: Journey[] }[] {
   const lengths = list.map((j) => j.minutes).sort((a, b) => a - b)
   const room = Math.max(6 * 60, (lengths[lengths.length >> 1] ?? 0) * 1.6) * 60_000
   const out: { day: string; list: Journey[] }[] = []
   for (const j of list) {
     const last = out.at(-1)
     const day = dayOf(j)
-    if (last && last.day === day && Math.abs(Date.parse(j.dep.plan) - Date.parse(last.list[0].dep.plan)) < room) last.list.push(j)
+    if (last && last.day === day && (whole || Math.abs(Date.parse(j.dep.plan) - Date.parse(last.list[0].dep.plan)) < room)) last.list.push(j)
     else out.push({ day, list: [j] })
   }
   return out

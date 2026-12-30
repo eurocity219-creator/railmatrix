@@ -1,12 +1,12 @@
 import { useMemo, useState, useSyncExternalStore } from 'react'
-import type { Journey, TripLeg, WalkLeg } from '../../shared/types.ts'
+import type { Call, Journey, TripLeg, WalkLeg } from '../../shared/types.ts'
 import { Icon } from '../components/icons.tsx'
-import { AxisHead, axisFor, Strip } from '../components/Matrix.tsx'
+import { AxisHead, axisFor, Strip, trouble } from '../components/Matrix.tsx'
 import { RailMap } from '../components/RailMap.tsx'
 import { Stops } from '../components/Stops.tsx'
 import { BackButton, Delay, IconButton, Problem, ShareButton, Skeleton, Stale, Time, Track, TrainName, useNow } from '../components/ui.tsx'
 import { needsSeat, outsidePass } from '../../shared/pass.ts'
-import { useApi } from '../lib/api.ts'
+import { RequestError, useApi } from '../lib/api.ts'
 import { best, changes, day, late, sameStop, shortName, span, transfer } from '../lib/format.ts'
 import { type T, useT } from '../lib/i18n.ts'
 import { knownJourney } from '../lib/known.ts'
@@ -15,9 +15,15 @@ import { savedJourneys, settings } from '../lib/store.ts'
 import { resultsLink } from './Search.tsx'
 import { Notices, routeOnMap } from './Train.tsx'
 
-const ends = (j: Journey) => {
+/** Start und Ziel der Reise. Führt am Ende noch ein Fußweg weiter, ist das Ziel dort und nicht am letzten Bahnhof. */
+const ends = (j: Journey, names: URLSearchParams) => {
   const trips = j.legs.filter((l): l is TripLeg => l.type === 'trip')
-  return { trips, from: trips[0]?.calls[0], to: trips.at(-1)?.calls.at(-1) }
+  const head = j.legs[0]
+  const tail = j.legs.at(-1)
+  const named = (c: Call, given: string | null) => (/^(START|END)$/.test(c.name) ? { ...c, name: given ?? c.name } : c)
+  const from = head?.type === 'walk' && head.minutes >= 1 ? named(head.from, names.get('von')) : trips[0]?.calls[0]
+  const to = tail?.type === 'walk' && tail.minutes >= 1 ? named(tail.to, names.get('nach')) : trips.at(-1)?.calls.at(-1)
+  return { trips, from, to: to && /^END$/.test(to.name) ? trips.at(-1)?.calls.at(-1) : to, tz: trips[0]?.calls[0].tz, tzEnd: trips.at(-1)?.calls.at(-1)?.tz }
 }
 
 export function JourneyPage({ route }: { route: Route }) {
@@ -30,10 +36,11 @@ export function JourneyPage({ route }: { route: Route }) {
   if (!j)
     return (
       <div className="page"><header className="bar is-blue"><BackButton /><span className="bar-title"><b>{t('results')}</b></span></header>
-        {q.error ? <Problem error={q.error} retry={q.reload} /> : <Skeleton rows={8} kind="stops" />}
+        {q.error || !id ? <Problem error={q.error ?? new RequestError('not_found')} retry={q.reload} /> : <Skeleton rows={8} kind="stops" />}
       </div>
     )
-  const { trips, from, to } = ends(j)
+  const { trips, from, to, tz, tzEnd } = ends(j, route.params)
+  const issue = trouble(j, t)
   const toggle = () => savedJourneys.set((old) => mine ? old.filter((s) => s.id !== id) : [{ id, from: from!.name, to: to!.name, journey: j, at: new Date().toISOString(), demo: settings.get().demo }, ...old].slice(0, 30))
   const arrDelay = late(j.arr)
   const axis = axisFor([j])
@@ -42,15 +49,16 @@ export function JourneyPage({ route }: { route: Route }) {
     <div className="page journey-page">
       <header className="bar is-blue">
         <BackButton />
-        <h1 className="bar-title"><b>{shortName(from?.name ?? '')}</b><b>{shortName(to?.name ?? '')}</b><small>{day(best(j.dep), t, true, from?.tz)}</small></h1>
+        <h1 className="bar-title"><b>{shortName(from?.name ?? '')}</b><b>{shortName(to?.name ?? '')}</b><small>{day(j.dep.plan, t, true, tz)}</small></h1>
         <IconButton icon="save" fill={!!mine} pressed={!!mine} label={t(mine ? 'unsave' : 'save')} onClick={toggle} />
         <ShareButton title={`${from?.name}, ${to?.name}`} />
       </header>
       <Stale q={q.data || !q.error ? q : { ...q, at: Date.parse(j.updatedAt ?? mine?.at ?? '') || undefined }} />
       <div className="journey-body">
         <section className="journey-sum">
-          <p className="journey-times"><Time m={j.dep} tz={from?.tz} big /><span className="dash" aria-hidden="true" /><Time m={j.arr} tz={to?.tz} big /></p>
-          <p className="journey-facts"><b>{span(j.minutes, t)}</b><span>{changes(j.transfers, t)}</span><Delay minutes={arrDelay} live={arrDelay !== undefined} /></p>
+          <p className="journey-times"><Time m={j.dep} tz={tz} big /><span className="dash" aria-hidden="true" /><Time m={j.arr} tz={tzEnd} big /></p>
+          <p className="journey-facts"><b>{span(j.minutes, t)}</b><span>{changes(j.transfers, t)}</span>{issue?.level === 'bad' ? null : <Delay minutes={arrDelay} live={arrDelay !== undefined} />}</p>
+          {issue ? <p className={`journey-issue issue is-${issue.level}`}><Icon name="warn" size={18} />{issue.text}</p> : null}
           <div className="matrix is-single"><AxisHead axis={axis} /><Strip j={j} axis={axis} /></div>
           {(arrDelay ?? 0) >= 60 ? <p className="hint"><Icon name="info" size={18} />{t('compensation')}</p> : null}
         </section>

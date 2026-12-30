@@ -9,7 +9,7 @@ import { best, clock, day, shortName } from '../lib/format.ts'
 import { useT } from '../lib/i18n.ts'
 import { keepJourney } from '../lib/known.ts'
 import { go, href, type Route } from '../lib/router.ts'
-import { draft, type Options } from '../lib/store.ts'
+import { draft, type Options, revisit } from '../lib/store.ts'
 import { resultsLink } from './Search.tsx'
 
 interface Extra { before: Journey[]; after: Journey[]; earlier?: string; later?: string }
@@ -27,8 +27,9 @@ export function ResultsPage({ route, active }: { route: Route; active?: string }
   const p = route.params
   const key = route.full
   const rescue = p.get('rettung') === '1'
+  const time = p.get('zeit') && !Number.isNaN(Date.parse(p.get('zeit')!)) ? p.get('zeit')! : undefined
   const query: Params = {
-    from: p.get('von'), fromName: p.get('vonName'), to: p.get('nach'), toName: p.get('nachName'), via: p.get('ueber'), viaName: p.get('ueberName'), time: p.get('zeit'), arrive: p.get('an'), modes: p.get('mittel'), max: p.get('max'),
+    from: p.get('von'), fromName: p.get('vonName'), to: p.get('nach'), toName: p.get('nachName'), via: p.get('ueber'), viaName: p.get('ueberName'), time, arrive: p.get('an'), modes: p.get('mittel'), max: p.get('max'),
     buffer: p.get('puffer'), wheelchair: p.get('rolli'), bike: p.get('rad'), nores: p.get('frei'),
     rescue: p.get('rettung'), fromAt: rescue ? p.get('vonOrt') : undefined, toAt: rescue ? p.get('nachOrt') : undefined,
   }
@@ -50,7 +51,7 @@ export function ResultsPage({ route, active }: { route: Route; active?: string }
   }, [q.data, extra, rescue])
   const zone = list[0]?.legs.find((l) => l.type === 'trip')
   const tz = zone?.type === 'trip' ? zone.calls[0].tz : undefined
-  const parts = useMemo(() => (rescue && list.length ? [{ day: day(best(list[0].dep), t, true, tz), list }] : windows(list, (j) => day(best(j.dep), t, true, tz))).map((w) => ({ ...w, axis: axisFor(w.list) })), [list, t, tz, rescue])
+  const parts = useMemo(() => windows(list, (j) => day(j.dep.plan, t, true, tz), rescue).map((w) => ({ ...w, axis: axisFor(w.list) })), [list, t, tz, rescue])
   const won = useMemo(() => awards(list, t), [list, t])
   // Die Stunden kleben unter der Kopfleiste. Bricht der Titel um, ist sie höher.
   const bar = useRef<HTMLElement>(null)
@@ -85,14 +86,19 @@ export function ResultsPage({ route, active }: { route: Route; active?: string }
   }
   const apply = (o: Options) => {
     draft.set((d) => ({ ...d, options: o }))
-    go(resultsLink(st(p.get('von'), from), st(p.get('nach'), to), { via: p.get('ueber') ? st(p.get('ueber'), p.get('ueberName') ?? '') : undefined, time: p.get('zeit') ?? undefined, arrive: p.get('an') === '1', options: o, rescue }), true)
+    go(resultsLink(st(p.get('von'), from), st(p.get('nach'), to), { via: p.get('ueber') ? st(p.get('ueber'), p.get('ueberName') ?? '') : undefined, time, arrive: p.get('an') === '1', options: o, rescue }), true)
   }
-  const time = p.get('zeit')
+  const edit = () => {
+    const place = (id: string | null, name: string | null) => (id && name ? st(id, name) : undefined)
+    draft.set((d) => ({ ...d, from: place(p.get('von'), from) ?? d.from, to: place(p.get('nach'), to) ?? d.to, via: place(p.get('ueber'), p.get('ueberName')), options }))
+    revisit.time = time
+    revisit.arrive = p.get('an') === '1'
+  }
   return (
     <div className="page results-page" style={{ '--bar-h': `${barHeight}px` } as React.CSSProperties}>
       <header className="bar is-blue" ref={bar}>
         <BackButton />
-        <a className="bar-title" href="#/" aria-label={`${from}, ${to}. ${t('edit')}`}>
+        <a className="bar-title" href="#/" onClick={edit} aria-label={`${from}, ${to}. ${t('edit')}`}>
           <b>{shortName(from)}</b><b>{shortName(to)}</b>
           <small>{time ? `${day(time, t, false, tz)}, ${t(p.get('an') === '1' ? 'arrive' : 'depart')} ${clock(time, tz)}` : `${t('depart')} ${t('now').toLowerCase()}`}{p.get('ueberName') ? `, ${t('viaList', { s: shortName(p.get('ueberName')!) })}` : ''}</small>
         </a>
@@ -111,7 +117,7 @@ export function ResultsPage({ route, active }: { route: Route; active?: string }
               {w.day !== (parts[i - 1]?.day ?? t('day0')) ? <h2 className="matrix-day">{w.day}</h2> : null}
               <AxisHead axis={w.axis} />
               <ol className="matrix-list">
-                {w.list.map((j) => <MatrixRow key={j.id} j={j} axis={w.axis} won={won.get(j)} active={active === j.id} to={href('/reise', { id: j.id })} onOpen={() => keepJourney(j)} />)}
+                {w.list.map((j) => <MatrixRow key={j.id} j={j} axis={w.axis} won={won.get(j)} active={active === j.id} to={href('/reise', { id: j.id, ...(j.legs[0].type === 'walk' ? { von: from } : {}), ...(j.legs.at(-1)!.type === 'walk' ? { nach: to } : {}) })} onOpen={() => keepJourney(j)} />)}
               </ol>
             </section>
           ))}
@@ -120,7 +126,7 @@ export function ResultsPage({ route, active }: { route: Route; active?: string }
         </>
       ) : null}
       {q.data && !rescue ? (
-        <a className="rescue more-ways" href={resultsLink(st(p.get('von'), from), st(p.get('nach'), to), { time: p.get('zeit') ?? undefined, arrive: p.get('an') === '1', rescue: true })}>
+        <a className="rescue more-ways" href={resultsLink(st(p.get('von'), from), st(p.get('nach'), to), { via: p.get('ueber') ? st(p.get('ueber'), p.get('ueberName') ?? '') : undefined, time, arrive: p.get('an') === '1', options: { ...options, modes: [], max: undefined }, rescue: true })}>
           <Icon name="bus" size={26} /><span><b>{t('moreWays')}</b><small>{t('moreWaysText')}</small></span><Icon name="next" size={18} />
         </a>
       ) : null}

@@ -72,7 +72,7 @@ export function useApi<R>(path: string | null, params: Params = {}, every = 0): 
       window.clearTimeout(timer)
       if (busy) return
       busy = true
-      setState((o) => ({ key, loading: true, error: o.key === key ? o.error : undefined }))
+      setState((o) => ({ key, loading: true, error: o.key === key && memory.has(key) ? o.error : undefined }))
       try {
         const { data, old } = await fetchData<R>(path, params, ctl.signal)
         if (memory.size > 60) memory.delete(memory.keys().next().value!)

@@ -1,4 +1,5 @@
 /** Bildet die benötigten MOTIS-Antworten aus dem Demonetz nach, inklusive einfachem Routenplaner. */
+import { UpstreamError } from '../http.ts'
 import type { Backend, MBoard, MItinerary, MLeg, MMatch, MPlace, MPlan, MSegment, MStopTime } from '../motis.ts'
 import { minTurn } from '../turnaround.ts'
 import { type DemoLine, LINES, LINKS, STATIONS } from './network.ts'
@@ -197,6 +198,7 @@ function earliest(from: string, to: string, t0: number, f: Filter, now: number):
   const cons: Con[] = []
   for (const r of around(t0)) {
     if (f.modes && !f.modes.has(r.line.mode)) continue
+    if (f.bike && r.line.mode === 'HIGHSPEED_RAIL' && r.line.cat !== 'RJX') continue
     if (f.nores && ['TGV', 'EST', 'FR', 'AVE', 'NJ', 'EIP'].includes(r.line.cat)) continue
     if (r.cancelled && hasLive(r, now)) continue
     if (r.stops.at(-1)!.arr! < t0 || r.stops[0].dep! > t0 + DAY) continue
@@ -302,23 +304,32 @@ export const demo: Backend = {
     const now = Date.now()
     const from = key(q.from)
     const to = key(q.to)
-    const via = q.via && key(q.via)
+    const over = q.via && key(q.via)
+    const via = over === from || over === to ? undefined : over
     if (!from || !to || from === to) return { itineraries: [], direct: [] }
-    const f: Filter = { modes: q.modes ? new Set(q.modes.split(',')) : undefined, max: q.maxTransfers ?? 6, buffer: q.minTransfer ?? 0, nores: q.noReservation }
+    const f: Filter = { modes: q.modes ? new Set(q.modes.split(',')) : undefined, max: q.maxTransfers ?? 6, buffer: q.minTransfer ?? 0, nores: q.noReservation, bike: q.bike }
     const wanted = Date.parse(q.time ?? iso(now))
-    let t = q.cursor ? Number(q.cursor.split('|')[1]) : q.arrive ? wanted - 9 * 60 * MIN : wanted
+    const back = q.cursor?.startsWith('EARLIER')
+    const mark = q.cursor ? Number(q.cursor.split('|')[1]) : wanted
+    const backwards = back || (q.arrive && !q.cursor)
+    let t = backwards ? mark - 14 * 60 * MIN : mark
     const out: MItinerary[] = []
     const seen = new Set<string>()
-    for (let i = 0; i < 14 && out.length < (q.arrive ? 14 : 6); i++) {
-      let path = via ? earliest(from, via, t, f, now) : earliest(from, to, t, f, now)
-      if (via && path) {
-        const mid = itinerary(path, now)
-        const rest = earliest(via, to, Date.parse(mid.endTime) + 5 * MIN, f, now)
-        path = rest && [...path, ...rest]
+    if (q.wheelchair) f.buffer += 5
+    const passes = (p: Piece[]) => p.some((x) => !('walk' in x) && x.r.stops.slice(x.a, x.b + 1).some((s) => s.k === via))
+    for (let i = 0; i < 90 && (backwards || out.length < 6); i++) {
+      let path = earliest(from, to, t, f, now)
+      if (via && !(path && passes(path))) {
+        // Nicht ohnehin auf dem Weg: erst zum Zwischenhalt, dann weiter
+        path = earliest(from, via, t, f, now)
+        const rest = path && earliest(via, to, Date.parse(itinerary(path, now).endTime) + (5 + f.buffer) * MIN, f, now)
+        path = rest && [...path!, ...rest]
+        if (path && path.filter((x) => !('walk' in x)).length - 1 > f.max) path = undefined
       }
       if (!path) break
       const it = itinerary(path, now)
       const first = Date.parse(it.legs.find((l) => l.tripId)!.startTime)
+      if (back ? first >= mark : q.arrive && !q.cursor && Date.parse(it.endTime) > mark) break
       // Eine spätere Abfahrt mit gleicher Ankunft ist besser
       const twin = out.findIndex((o) => o.endTime === it.endTime)
       if (twin >= 0) out.splice(twin, 1)
@@ -328,9 +339,9 @@ export const demo: Backend = {
       }
       t = Math.max(first, t) + MIN
     }
-    const list = q.arrive && !q.cursor ? out.filter((i) => Date.parse(i.endTime) <= wanted).slice(-6) : out.slice(0, 6)
-    const start = list[0] ? Date.parse(list[0].startTime) : t
-    return { itineraries: list, direct: [], previousPageCursor: `EARLIER|${start - 3 * 60 * MIN}`, nextPageCursor: `LATER|${list.length ? Date.parse(list.at(-1)!.startTime) + MIN : t}` }
+    const list = backwards ? out.slice(-6) : out.slice(0, 6)
+    const start = list[0] ? Date.parse(list[0].startTime) : mark
+    return { itineraries: list, direct: [], previousPageCursor: `EARLIER|${start}`, nextPageCursor: `LATER|${list.length ? Date.parse(list.at(-1)!.startTime) + MIN : t}` }
   },
   async refresh(id) {
     const now = Date.now()
@@ -343,7 +354,7 @@ export const demo: Backend = {
         path.push({ walk: [bits[1], bits[2], l?.[2] ?? 10, l?.[3] ?? 500], at: t })
       } else {
         const r = runById(bits[0])
-        if (!r) throw new Error('Unbekannte Fahrt')
+        if (!r) throw new UpstreamError('not_found', 'Unbekannte Fahrt')
         path.push({ r, a: +bits[1], b: +bits[2] })
         t = Date.parse(call(r, +bits[2], now).arrival!)
       }
@@ -371,7 +382,7 @@ export const demo: Backend = {
     const list = earlier ? all.filter((x) => x.t <= t).slice(-n) : all.filter(visible).slice(0, n)
     if (!list.length) return { stopTimes: [], place: place(k) }
     return {
-      place: place(k), previousPageCursor: `EARLIER|${list[0].t - MIN}`, nextPageCursor: `LATER|${list.at(-1)!.t + MIN}`,
+      place: place(k), previousPageCursor: `EARLIER|${(earlier ? list[0].t : Math.max(list[0].t, t)) - MIN}`, nextPageCursor: `LATER|${list.at(-1)!.t + MIN}`,
       stopTimes: list.map(({ r, i }): MStopTime => {
         const c = common(r, now)
         return { ...c, place: call(r, i, now), tripCancelled: c.cancelled, previousStops: r.stops.slice(0, i).map((s) => place(s.k)), nextStops: r.stops.slice(i + 1).map((s) => place(s.k)) }
@@ -380,7 +391,7 @@ export const demo: Backend = {
   },
   async trip(id) {
     const r = runById(id)
-    if (!r) throw new Error('Unbekannte Fahrt')
+    if (!r) throw new UpstreamError('not_found', 'Unbekannte Fahrt')
     return itinerary([{ r, a: 0, b: r.stops.length - 1 }], Date.now())
   },
   async map(q): Promise<MSegment[]> {

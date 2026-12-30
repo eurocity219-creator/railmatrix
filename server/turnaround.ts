@@ -48,6 +48,9 @@ export function pickTurnaround(trip: Trip, entries: MStopTime[], side: 'before' 
     if (!at) continue
     const gap = before ? mins(own.plan, at.plan) : mins(at.plan, own.plan)
     if (gap < 2 || gap > limit) continue
+    // Ist der eigene Zug schon weg, bevor der andere ankam, kann er es nicht gewesen sein
+    const [first, second] = before ? [at, own] : [own, at]
+    if (first.live && second.live && second.basis === 'observed' && Date.parse(first.live) > Date.parse(second.live)) continue
     const edge = before ? e.tripTo : e.tripFrom
     const end = !!edge && (edge.stopId === e.place.stopId || plain(edge.name) === here)
     const line = toLine(e)

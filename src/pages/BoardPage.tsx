@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useMemo, useState, useSyncExternalStore } from 'react'
 import type { Board, BoardRow, Station } from '../../shared/types.ts'
 import { Icon } from '../components/icons.tsx'
 import { StationPicker, StationRow } from '../components/StationPicker.tsx'
 import { BackButton, Empty, IconButton, Problem, Segmented, Skeleton, Stale, Track, TrainName } from '../components/ui.tsx'
 import { type Params, request, RequestError, useApi } from '../lib/api.ts'
 import { best, clock, day, fromLocalInput, late, shortName, toLocalInput } from '../lib/format.ts'
-import { useT } from '../lib/i18n.ts'
+import { type T, useT } from '../lib/i18n.ts'
 import { go, href, type Route } from '../lib/router.ts'
-import { recentStations, rememberStation, savedStations, settings } from '../lib/store.ts'
+import { recentStations, rememberStation, sameStation, savedStations, settings } from '../lib/store.ts'
 import { Notices, SOURCE_NAME } from './Train.tsx'
 
 export const boardLink = (s: Pick<Station, 'id' | 'name' | 'lat' | 'lon'>, more: Params = {}) =>
@@ -52,6 +52,23 @@ const FAST = ['highspeed', 'longdistance', 'night']
 type Filter = 'rail' | 'fast' | 'regio' | 'all'
 const MODES: Record<Filter, string> = { rail: '', fast: 'fast,long', regio: 'regional,suburban', all: 'fast,long,regional,suburban,local,coach,ferry' }
 
+interface Older { key: string; before: BoardRow[]; after: BoardRow[]; earlier?: string; later?: string }
+/** Nachgeladene Zeilen überleben den Ausflug zu einem Zug */
+const kept: { value?: Older } = {}
+
+/** Datum und Uhrzeit erst übernehmen, wenn die Eingabe fertig ist. Sonst schließt sich am iPhone das Zeitrad. */
+function When({ input, onDone, t }: { input: { date: string; time: string }; onDone(v: { date: string; time: string }): void; t: T }) {
+  const [v, set] = useState(input)
+  const done = () => { if (v.date && v.time && (v.date !== input.date || v.time !== input.time)) onDone(v) }
+  return (
+    <form className="when-fields" onSubmit={(e) => { e.preventDefault(); done() }} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) done() }}>
+      <input type="date" aria-label={t('date')} value={v.date} onChange={(e) => set({ ...v, date: e.target.value })} />
+      <input type="time" aria-label={t('time')} value={v.time} onChange={(e) => set({ ...v, time: e.target.value })} />
+      <button type="submit" className="button is-main" aria-label={t('apply')} title={t('apply')} disabled={v.date === input.date && v.time === input.time}><Icon name="check" /></button>
+    </form>
+  )
+}
+
 function BoardView({ route, active }: { route: Route; active?: string }) {
   const t = useT()
   const p = route.params
@@ -59,15 +76,17 @@ function BoardView({ route, active }: { route: Route; active?: string }) {
   const name = p.get('name') ?? ''
   const arrivals = p.get('an') === '1'
   const filter = (p.get('art') as Filter) || 'rail'
-  const time = p.get('zeit')
+  const time = p.get('zeit') && !Number.isNaN(Date.parse(p.get('zeit')!)) ? p.get('zeit') : null
   const base: Params = { station: id, name, at: p.get('ort'), arrivals, time, modes: MODES[filter] }
   const q = useApi<Board>('board', base, 30_000)
-  const [older, setOlder] = useState<{ key: string; before: BoardRow[]; after: BoardRow[]; earlier?: string; later?: string }>({ key: route.full, before: [], after: [] })
+  const [older, setOlder_] = useState<Older>(() => (kept.value?.key === route.full ? kept.value : { key: route.full, before: [], after: [] }))
+  const setOlder = (next: (o: Older) => Older) => setOlder_((o) => (kept.value = next(o)))
   const [busy, setBusy] = useState<'before' | 'after' | 'fail' | undefined>()
   const [timing, setTiming] = useState(!!time)
   const fav = useSyncExternalStore(savedStations.subscribe, savedStations.get)
-  const isFav = fav.some((s) => s.id === id)
-  useEffect(() => setOlder({ key: route.full, before: [], after: [] }), [route.full])
+  const [la, lo] = p.get('ort')?.split(',').map(Number) ?? [0, 0]
+  const self = { id, name, lat: la, lon: lo }
+  const isFav = fav.some((s) => sameStation(s, self))
   const extra = older.key === route.full ? older : { key: route.full, before: [], after: [], earlier: undefined, later: undefined }
   const link = (more: Params) => boardLink({ id, name, lat: 0, lon: 0 }, { ort: p.get('ort'), an: arrivals, art: filter === 'rail' ? undefined : filter, zeit: time, ...more })
   const rows = useMemo(() => {
@@ -91,7 +110,7 @@ function BoardView({ route, active }: { route: Route; active?: string }) {
     }
   }
   const station = q.data?.station
-  const toggle = () => savedStations.set((old) => (isFav ? old.filter((s) => s.id !== id) : [...old, { id, name, lat: station?.lat ?? 0, lon: station?.lon ?? 0, country: station?.country, kind: 'stop' }]))
+  const toggle = () => savedStations.set((old) => (isFav ? old.filter((s) => !sameStation(s, self)) : [...old, { id, name, lat: station?.lat ?? 0, lon: station?.lon ?? 0, country: station?.country, kind: 'stop' }]))
   // Uhrzeiten gelten am Bahnhof, nicht am Ort des Geräts
   const tz = q.data?.rows[0]?.tz
   const input = toLocalInput(time ? Date.parse(time) : Date.now(), tz)
@@ -107,10 +126,7 @@ function BoardView({ route, active }: { route: Route; active?: string }) {
         </div>
         <Segmented label={t('station')} value={arrivals ? 'an' : 'ab'} options={[['ab', t('departures')], ['an', t('arrivals')]]} onChange={(v) => go(link({ an: v === 'an' }), true)} />
         {timing ? (
-          <div className="when-fields">
-            <input type="date" aria-label={t('date')} value={input.date} onChange={(e) => e.target.value && go(link({ zeit: new Date(fromLocalInput(e.target.value, input.time, tz)).toISOString() }), true)} />
-            <input type="time" aria-label={t('time')} value={input.time} onChange={(e) => e.target.value && go(link({ zeit: new Date(fromLocalInput(input.date, e.target.value, tz)).toISOString() }), true)} />
-          </div>
+          <When key={`${input.date}${time ?? ''}`} input={input} t={t} onDone={(v) => go(link({ zeit: new Date(fromLocalInput(v.date, v.time, tz)).toISOString() }), true)} />
         ) : null}
       </header>
       <div className="chips" role="group" aria-label={t('modes')}>
@@ -128,7 +144,7 @@ function BoardView({ route, active }: { route: Route; active?: string }) {
           <p className="board-cols" aria-hidden="true"><span>{t('colTime')}</span><span>{t(arrivals ? 'colFrom' : 'colTo')}</span><span>{t('track')}</span></p>
           <ol className="board">
             {rows.map((r) => {
-              const d = day(r.at.plan, t, true, r.tz)
+              const d = day(best(r.at), t, true, r.tz)
               const head = d !== lastDay && (lastDay !== '' || d !== t('day0')) ? d : undefined
               lastDay = d
               return <Row key={rowKey(r)} r={r} head={head} active={active === r.tripId} here={name} arrivals={arrivals} />

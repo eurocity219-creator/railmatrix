@@ -6,7 +6,7 @@ import { Icon } from '../components/icons.tsx'
 import { RailMap, type RouteOnMap } from '../components/RailMap.tsx'
 import { Stops } from '../components/Stops.tsx'
 import { BackButton, IconButton, Problem, ShareButton, Skeleton, Stale, TrainName, useNow } from '../components/ui.tsx'
-import { useApi } from '../lib/api.ts'
+import { RequestError, useApi } from '../lib/api.ts'
 import { best, clock, currentDelay, day, late, shortName, span } from '../lib/format.ts'
 import { along, type Point, project } from '../lib/geo.ts'
 import { type Key, type T, useT } from '../lib/i18n.ts'
@@ -41,7 +41,7 @@ export function TrainPage({ route }: { route: Route }) {
   if (!x)
     return (
       <div className="page"><header className="bar is-ink"><BackButton /><span className="bar-title"><b>{t('route')}</b></span></header>
-        {q.error ? <Problem error={q.error} retry={q.reload} /> : <Skeleton rows={9} kind="stops" />}
+        {q.error || !id ? <Problem error={q.error ?? new RequestError('not_found')} retry={q.reload} /> : <Skeleton rows={9} kind="stops" />}
       </div>
     )
   const { trip } = x

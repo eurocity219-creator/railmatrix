@@ -134,8 +134,12 @@ export function Sheet({ title, onClose, children, footer }: { title: string; onC
   const t = useT()
   useEffect(() => {
     const d = ref.current!
+    const before = document.activeElement as HTMLElement | null
     if (!d.open) d.showModal()
-    return () => d.close()
+    return () => {
+      d.close()
+      before?.focus?.({ preventScroll: true })
+    }
   }, [])
   return (
     <dialog ref={ref} className="sheet" aria-label={title} onCancel={(e) => { e.preventDefault(); onClose() }} onClick={(e) => { if (e.target === ref.current) onClose() }}>

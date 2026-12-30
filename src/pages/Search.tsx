@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import type { Station } from '../../shared/types.ts'
 import { Icon, Logo } from '../components/icons.tsx'
 import { StationPicker } from '../components/StationPicker.tsx'
@@ -7,7 +7,7 @@ import { OptionsSheet, countOptions } from '../components/Options.tsx'
 import { fromLocalInput, shortName, toLocalInput } from '../lib/format.ts'
 import { useT } from '../lib/i18n.ts'
 import { go, href } from '../lib/router.ts'
-import { draft, NO_OPTIONS, type Options, type Recent, recents, remember, settings } from '../lib/store.ts'
+import { draft, NO_OPTIONS, type Options, type Recent, recents, remember, revisit, settings } from '../lib/store.ts'
 import { UpcomingTrips } from './Saved.tsx'
 
 const spot = (s: Station) => (s.lat || s.lon ? `${s.lat.toFixed(4)},${s.lon.toFixed(4)}` : undefined)
@@ -37,11 +37,14 @@ export function SearchPage({ wide }: { wide: boolean }) {
   const [pick, setPick] = useState<'from' | 'to' | 'via' | null>(null)
   const [stranded, setStranded] = useState<'from' | 'to' | null>(null)
   const [lost, setLost] = useState<Station>()
-  const [when, setWhen] = useState<'now' | 'depart' | 'arrive'>('now')
-  const [clock, setClock] = useState(() => toLocalInput(Date.now()))
+  const [when, setWhen] = useState<'now' | 'depart' | 'arrive'>(revisit.time ? (revisit.arrive ? 'arrive' : 'depart') : 'now')
+  const [clock, setClock] = useState(() => toLocalInput(revisit.time ? Date.parse(revisit.time) : Date.now()))
   const [options, showOptions] = useState(false)
   const count = countOptions(d.options) + (d.via ? 1 : 0)
   const s = settings.get()
+
+  // Einmal übernommen reicht, beim nächsten Besuch gilt wieder "Jetzt"
+  useEffect(() => { revisit.time = undefined }, [])
 
   const search = () => {
     if (!d.from) return setPick('from')
@@ -98,7 +101,7 @@ export function SearchPage({ wide }: { wide: boolean }) {
           <ul className="route-list">
             {(history.length ? history : SAMPLES).map((r) => (
               <li key={r.from.id + r.to.id + (r.via?.id ?? '')}>
-                <a href={resultsLink(r.from, r.to, { via: r.via })} onClick={() => { draft.set((o) => ({ ...o, from: r.from, to: r.to, via: r.via })); remember(r) }}>
+                <a href={resultsLink(r.from, r.to, { via: r.via, options: d.options })} onClick={() => { draft.set((o) => ({ ...o, from: r.from, to: r.to, via: r.via })); remember(r) }}>
                   <span className="route-ends"><b>{shortName(r.from.name)}</b><b>{shortName(r.to.name)}</b></span>
                   {r.via ? <small>{t('viaList', { s: shortName(r.via.name) })}</small> : null}
                   <Icon name="next" size={18} />

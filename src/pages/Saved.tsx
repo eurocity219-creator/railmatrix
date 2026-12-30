@@ -31,6 +31,7 @@ function Trip({ s, onRemove }: { s: SavedJourney; onRemove?(): void }) {
         <span className="saved-when">{day(j.dep.plan, t, false, from)}</span>
         <span className="route-ends"><b>{shortName(s.from)}</b><b>{shortName(s.to)}</b></span>
         <span className="saved-times"><Time m={j.dep} tz={from} /><span className="dash" aria-hidden="true" /><Time m={j.arr} tz={to} />{issue ? <span className={`issue is-${issue.level}`}><Icon name="warn" size={15} />{issue.text}</span> : l !== undefined ? <Delay minutes={l} /> : null}</span>
+        {q.error && soon ? <small>{t('stale', { t: clock(q.at ?? (Date.parse(s.journey.updatedAt ?? s.at))) })}</small> : null}
         {next && start < now ? <small>{next.line.name}, {t('leavesAt', { t: clock(best(next.calls[0].dep!), next.calls[0].tz) })}, {shortName(next.calls[0].name)}</small> : null}
       </a>
       {onRemove ? <IconButton icon="trash" label={t('remove')} onClick={onRemove} /> : null}
@@ -43,14 +44,17 @@ export function UpcomingTrips() {
   const t = useT()
   const all = useSyncExternalStore(savedJourneys.subscribe, savedJourneys.get)
   const now = useNow(60_000)
-  const next = all.filter((s) => !over(s, now)).sort((a, b) => a.journey.dep.plan.localeCompare(b.journey.dep.plan)).slice(0, 2)
+  const { demo } = useSyncExternalStore(settings.subscribe, settings.get)
+  const next = all.filter((s) => !over(s, now) && !!s.demo === demo).sort((a, b) => a.journey.dep.plan.localeCompare(b.journey.dep.plan)).slice(0, 2)
   return next.length ? <section><h2 className="list-title">{t('saved')}</h2><ul className="saved-list">{next.map((s) => <Trip key={s.id} s={s} />)}</ul></section> : null
 }
 
 export function SavedPage() {
   const t = useT()
-  const journeys = useSyncExternalStore(savedJourneys.subscribe, savedJourneys.get)
-  const trains = useSyncExternalStore(savedTrains.subscribe, savedTrains.get)
+  const { demo } = useSyncExternalStore(settings.subscribe, settings.get)
+  // Erfundene und echte Fahrten stehen nie nebeneinander
+  const journeys = useSyncExternalStore(savedJourneys.subscribe, savedJourneys.get).filter((s) => !!s.demo === demo)
+  const trains = useSyncExternalStore(savedTrains.subscribe, savedTrains.get).filter((s) => !!s.demo === demo)
   const stations = useSyncExternalStore(savedStations.subscribe, savedStations.get)
   const now = useNow(60_000)
   const sorted = [...journeys].sort((a, b) => a.journey.dep.plan.localeCompare(b.journey.dep.plan))

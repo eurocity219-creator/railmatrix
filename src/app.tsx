@@ -26,7 +26,7 @@ function List({ route, detail, wide }: { route: Route; detail?: Route; wide: boo
   // Ein Zug aus einer Reise: Links bleibt die Reise markiert
   const active = (detail?.path === '/zug' && trail && route.path === '/verbindungen' ? trail : detail)?.params.get('id') ?? undefined
   switch (route.path) {
-    case '/verbindungen': return <ResultsPage key={route.full} route={route} active={active} />
+    case '/verbindungen': return !route.params.get('von') || !route.params.get('nach') ? <SearchPage wide={wide} /> : <ResultsPage key={route.full} route={route} active={active} />
     case '/bahnhof': return <BoardPage key={route.params.get('id') ?? ''} route={route} active={active} />
     case '/gemerkt': return <SavedPage />
     default: return <SearchPage wide={wide} />
@@ -37,7 +37,8 @@ function Detail({ route }: { route: Route }) {
     case '/reise': return <JourneyPage key={route.params.get('id')} route={route} />
     case '/zug': return <TrainPage key={route.params.get('id')} route={route} />
     case '/daten': return <DataPage />
-    default: return <MapPage />
+    case '/karte': return <MapPage />
+    default: return <Lost />
   }
 }
 
@@ -61,7 +62,7 @@ export function App() {
   }, [s.theme, s.lang])
   useEffect(() => {
     const p = route.params
-    const label = route.path === '/verbindungen' ? `${p.get('vonName')} – ${p.get('nachName')}` : route.path === '/bahnhof' && p.get('name') ? p.get('name')! : route.path === '/karte' ? t('map') : route.path === '/gemerkt' ? t('saved') : ''
+    const label = route.path === '/verbindungen' && p.get('vonName') ? `${p.get('vonName')} – ${p.get('nachName')}` : route.path === '/bahnhof' && p.get('name') ? p.get('name')! : route.path === '/karte' ? t('map') : route.path === '/gemerkt' ? t('saved') : ''
     document.title = label ? `${label} | RailMatrix` : 'RailMatrix'
   }, [route, t])
 
@@ -84,8 +85,8 @@ export function App() {
         {demo}
         {route.path === '/karte' ? <main className="pane is-full"><MapPage /></main> : (
           <>
-            <aside className="pane is-list"><Guard key={list.full}><List route={listing ? route : list} detail={listing ? undefined : route} wide /></Guard></aside>
-            <main className="pane is-detail"><Guard key={route.full}>{listing ? <MapPage ambient /> : <Detail route={route} />}</Guard></main>
+            <aside className="pane is-list"><Guard key={guardKey(listing ? route : list)}><List route={listing ? route : list} detail={listing ? undefined : route} wide /></Guard></aside>
+            <main className="pane is-detail"><Guard key={listing ? 'map' : route.full}>{listing ? <MapPage ambient /> : <Detail route={route} />}</Guard></main>
           </>
         )}
       </div>
@@ -93,7 +94,7 @@ export function App() {
   return (
     <div className="shell">
       {demo}
-      <main><Guard key={route.full}>{listing ? <List route={route} wide={false} /> : <Detail route={route} />}</Guard></main>
+      <main><Guard key={guardKey(route)}>{listing ? <List route={route} wide={false} /> : <Detail route={route} />}</Guard></main>
       {nav}
     </div>
   )
@@ -108,6 +109,12 @@ class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
   render() {
     return this.state.failed ? <Broken retry={() => this.setState({ failed: false })} /> : this.props.children
   }
+}
+/** Die Tafel bleibt stehen, wenn man nur Filter oder Uhrzeit ändert. Sonst verliert man beim Tippen den Fokus. */
+const guardKey = (r: Route) => (r.path === '/bahnhof' ? `${r.path}|${r.params.get('id')}` : r.full)
+function Lost() {
+  const t = useT()
+  return <div className="problem" role="alert"><Icon name="warn" size={28} /><p>{t('errPage')}</p><a className="button" href="#/">{t('search')}</a></div>
 }
 function Broken({ retry }: { retry(): void }) {
   const t = useT()

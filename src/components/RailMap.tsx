@@ -19,6 +19,9 @@ interface Props {
 type Prepared = { t: MapTrain; path: Point[]; a: number; b: number }
 const css = (el: Element, n: string) => getComputedStyle(el).getPropertyValue(n).trim()
 
+/** Letzter Ausschnitt der großen Karte, damit sie nach einem Ausflug zum Zug gleich aussieht */
+let remembered: { x: number; y: number; k: number } | undefined
+
 export function RailMap({ trains, selected, onSelect, onView, route, start, label, ref }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const props = useRef({ trains, selected, onSelect, onView, route })
@@ -36,7 +39,7 @@ export function RailMap({ trains, selected, onSelect, onView, route, start, labe
     let H = 0
     let dpr = 1
     const c0 = project(start?.lon ?? 11.5, start?.lat ?? 48.8)
-    const view = { x: c0[0], y: c0[1], k: start?.scale ?? 4 }
+    const view = interactive && remembered ? { ...remembered } : { x: c0[0], y: c0[1], k: start?.scale ?? 4 }
     let drawn = { ...view, W: 0, H: 0 }
     let base: Base | undefined
     let rail: Path2D[] | undefined
@@ -125,7 +128,7 @@ export function RailMap({ trains, selected, onSelect, onView, route, start, labe
     }
     const paint = () => {
       frame = 0
-      if (!W || gone) return
+      if (!W || !H || gone) return
       const g = ctx
       g.setTransform(1, 0, 0, 1, 0, 0)
       g.fillStyle = color['map-sea']
@@ -249,6 +252,7 @@ export function RailMap({ trains, selected, onSelect, onView, route, start, labe
       dirty()
       window.clearTimeout(settle)
       settle = window.setTimeout(() => {
+        if (interactive) remembered = { ...view }
         redraw()
         const [w, n] = unproject(view.x - W / 2 / view.k, view.y - H / 2 / view.k)
         const [e, s] = unproject(view.x + W / 2 / view.k, view.y + H / 2 / view.k)

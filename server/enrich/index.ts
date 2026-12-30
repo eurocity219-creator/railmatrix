@@ -83,10 +83,12 @@ const isDelayNotice = (n: Notice) => n.effect === 'SIGNIFICANT_DELAYS' || n.effe
 function firstDelay(trip: Trip, now: number): number | undefined {
   let last: number | undefined
   for (const c of trip.calls) {
-    const l = late(c.dep) ?? late(c.arr)
+    if (c.cancelled) continue
+    const m = [c.dep, c.arr].find((x) => late(x) !== undefined)
+    const l = late(m)
     if (l === undefined) continue
     last = l
-    if (Date.parse((c.dep ?? c.arr)!.live!) >= now) return l
+    if (Date.parse(m!.live!) >= now) return l
   }
   return last
 }

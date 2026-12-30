@@ -278,6 +278,8 @@ button:disabled { cursor: default; opacity: .55; }
 
 /* ---------- Reise ---------- */
 .journey-sum { padding: 16px var(--gutter) 12px; background: var(--floor); } .journey-times { display: flex; gap: 12px; align-items: flex-start; } .journey-times .time.is-big { font-size: 34px; } .journey-times .time.is-big .time-live { font-size: 22px; } .journey-times .dash { width: 20px; margin-top: 18px; }
+.journey-issue { margin-top: 8px; font-size: 18px; line-height: 1.3; }
+.board-head .when-fields { grid-template-columns: 1.25fr 1fr auto; } .board-head .when-fields .button { min-height: 48px; padding: 6px 11px; background: var(--yellow); border-color: var(--yellow); color: var(--on-yellow); }
 .journey-facts { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 6px; }
 .legs { padding: 18px var(--gutter) 0; }
 .leg-box { position: relative; padding-left: 20px; --c: var(--m-local); } .leg-box.mode-line-highspeed { --c: var(--m-highspeed); } .leg-box.mode-line-longdistance { --c: var(--m-longdistance); } .leg-box.mode-line-night { --c: var(--m-night); } .leg-box.mode-line-regional, .leg-box.mode-line-regionalfast { --c: var(--m-regional); } .leg-box.mode-line-suburban { --c: var(--m-suburban); }

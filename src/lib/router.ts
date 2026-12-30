@@ -26,13 +26,16 @@ const follow = () => {
 
 window.addEventListener('hashchange', () => {
   // Ein neuer Eintrag hat noch keinen Zustand, ein alter bringt seinen mit
-  if (typeof history.state?.depth === 'number') depth = history.state.depth
-  else history.replaceState({ depth: ++depth }, '')
+  const old = typeof history.state?.depth === 'number'
   current = parse(location.hash)
   if (isList(current.path)) list = current
+  else if (old && history.state.list) list = parse(history.state.list)
+  if (old) depth = history.state.depth
+  else history.replaceState({ depth: ++depth, list: list.full }, '')
   follow()
   listeners.forEach((l) => l())
-  const y = scroll.get(current.full) ?? 0
+  // Zurück landet man an der alten Stelle, vorwärts oben
+  const y = old ? scroll.get(current.full) ?? 0 : 0
   requestAnimationFrame(() => window.scrollTo(0, y))
 })
 if (typeof history.state?.depth !== 'number') history.replaceState({ depth }, '')
@@ -47,7 +50,7 @@ export const href = (path: string, params: Record<string, string | number | bool
 export function go(to: string, replace = false) {
   scroll.set(current.full, window.scrollY)
   if (replace) {
-    history.replaceState({ depth }, '', to)
+    history.replaceState({ depth, list: list.full }, '', to)
     window.dispatchEvent(new HashChangeEvent('hashchange'))
   } else location.hash = to.replace(/^#/, '')
 }

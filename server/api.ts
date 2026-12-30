@@ -64,6 +64,7 @@ export async function handle(url: URL, demo: () => Promise<Backend>): Promise<Ap
     }
   } catch (e) {
     if (e instanceof UpstreamError) return fail(e.kind === 'not_found' ? 404 : e.kind === 'timeout' ? 504 : e.kind === 'busy' ? 503 : 502, e.kind, e.message)
+    if (e instanceof Error && e.message === 'Leerer Zuglauf') return fail(404, 'not_found', 'Diese Fahrt gibt es nicht')
     console.error('[api]', path, e)
     return fail(500, 'upstream', 'Unerwartete Antwort der Quelle')
   }

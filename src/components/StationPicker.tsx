@@ -53,12 +53,21 @@ export function StationPicker({ title, hint, onPick, onClose, stopsOnly }: { tit
       }
     }, () => setGeo('fail'), { timeout: 10_000, maximumAge: 60_000 })
   }
+  const fresh = text.trim() === term
   const list = term.length >= 2 ? q.data : undefined
+  // Enter vor der Antwort: merken und den ersten Treffer nehmen, sobald er zum Text passt
+  const [wanted, setWanted] = useState(false)
+  useEffect(() => {
+    if (wanted && fresh && list) {
+      setWanted(false)
+      if (list[0]) onPick(list[0])
+    }
+  }, [wanted, fresh, list, onPick])
   return (
     <Sheet title={title} onClose={onClose}>
-      <form className="picker-field" role="search" onSubmit={(e) => { e.preventDefault(); if (list?.[0]) onPick(list[0]) }}>
+      <form className="picker-field" role="search" onSubmit={(e) => { e.preventDefault(); setTerm(text.trim()); setWanted(text.trim().length >= 2) }}>
         <Icon name="search" />
-        <input ref={input} value={text} onChange={(e) => setText(e.target.value)} placeholder={hint} aria-label={title} autoComplete="off" autoCorrect="off" autoCapitalize="words" spellCheck={false} enterKeyHint="search" />
+        <input ref={input} value={text} onChange={(e) => { setText(e.target.value); setWanted(false) }} placeholder={hint} aria-label={title} autoComplete="off" autoCorrect="off" autoCapitalize="words" spellCheck={false} enterKeyHint="search" />
         {text ? <button type="button" className="clear" onClick={() => { setText(''); input.current?.focus() }} aria-label={t('clear')}><Icon name="close" size={18} /></button> : null}
       </form>
       {q.error && term.length >= 2 && !list ? <p className="picker-note" role="alert">{t(q.error.code === 'offline' ? 'errOffline' : 'errUpstream')} <button type="button" className="as-link" onClick={q.reload}>{t('retry')}</button></p> : null}
