@@ -141,7 +141,10 @@ function Planner({ j, dest }: { j: Journey; dest: Station }) {
   const whole = amount(prices.whole)
   const parts = tickets.map((t) => amount(prices[`${t.from.name}>${t.to.name}`]))
   const sum = parts.every((p) => p !== undefined) ? parts.reduce<number>((a, b) => a + b!, 0) : undefined
-  const list = all ? stops : good
+  const list = all || !good.length ? stops : good
+  // Der Schnitt, an dem das unzulässige Ticket beginnt oder endet
+  const banned = new Set(tickets.flatMap((t) => t.verdicts.filter((v) => v.rule.verdict === 'no').map((v) => v.country)))
+  const bad = stops.find((s) => cuts.includes(s.key) && !s.change && !!s.call.country && banned.has(s.call.country))
   const toggle = (k: string) => setCuts((o) => (o.includes(k) ? o.filter((x) => x !== k) : [...o, k]))
   if (!stops.length) return <section><h2>Hier teilen</h2><p>Der Zug hält unterwegs nicht. Diese Fahrt lässt sich nicht teilen.</p></section>
   return (
@@ -150,17 +153,17 @@ function Planner({ j, dest }: { j: Journey; dest: Station }) {
       <p className="hint">Tippe auf einen Bahnhof, um das Ticket dort zu trennen.</p>
       <ul className="cuts">
         {list.map((s) => (
-          <li key={s.key}><button type="button" aria-pressed={cuts.includes(s.key)} onClick={() => toggle(s.key)}><b>{s.call.name}</b><small>{hm(s.at, s.call.tz)}{s.change ? ', hier steigst du um' : s.border ? ', an der Grenze' : ''}</small></button></li>
+          <li key={s.key}><button type="button" aria-pressed={cuts.includes(s.key)} onClick={() => toggle(s.key)}><b>{s.call.name}</b><small>{hm(s.at, s.call.tz)}{s.change ? ', hier steigst du um' : s.border ? ', nächster Halt an der Grenze' : ''}</small></button></li>
         ))}
       </ul>
-      {stops.length > good.length ? <button type="button" className="link" onClick={() => setAll(!all)}>{all ? 'Nur sinnvolle Stellen zeigen' : `Alle ${stops.length} Halte zeigen`}</button> : null}
+      {good.length && stops.length > good.length ? <button type="button" className="link" onClick={() => setAll(!all)}>{all ? 'Nur sinnvolle Stellen zeigen' : `Alle ${stops.length} Halte zeigen`}</button> : null}
 
       <h2>{tickets.length === 1 ? 'Ein Ticket' : `Deine ${tickets.length} Tickets`}</h2>
       <Judgement state={state} count={tickets.length} />
       <ol className="tickets">
         {tickets.map((t, i) => <TicketCard key={t.from.id + t.to.id + i} t={t} n={i + 1} price={prices[`${t.from.name}>${t.to.name}`] ?? ''} onPrice={(v) => setPrices((o) => ({ ...o, [`${t.from.name}>${t.to.name}`]: v }))} />)}
       </ol>
-      {state === 'no' ? <RealChange j={j} stop={stops.find((s) => cuts.includes(s.key) && !s.change)!} dest={dest} /> : null}
+      {state === 'no' && bad ? <RealChange key={bad.key} j={j} stop={bad} dest={dest} /> : null}
 
       <h2>Lohnt es sich?</h2>
       <p className="hint">Bahnen geben Preise nicht offen weiter. Trag ein, was du in den Shops siehst, wir rechnen.</p>

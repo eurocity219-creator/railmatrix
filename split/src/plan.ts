@@ -13,12 +13,14 @@ export function stopsOf(j: Journey): Stop[] {
   const legs = rides(j)
   const out: Stop[] = []
   legs.forEach((l, li) => {
+    // Betriebshalte ohne Ein- und Ausstieg zählen nicht. Liegt die Grenze dort, ist der nächste echte Halt der Grenzhalt.
+    const real = (c: Call) => !c.cancelled && !c.noBoard && !c.noAlight
     l.calls.forEach((c, i) => {
       const last = i === l.calls.length - 1
       if (i === 0 || (last && li === legs.length - 1) || c.cancelled) return
       if (!last && (c.noBoard || c.noAlight)) return
-      const next = l.calls[i + 1]
-      const prev = l.calls[i - 1]
+      const next = l.calls.slice(i + 1).find((x, n, rest) => real(x) || n === rest.length - 1)
+      const prev = l.calls.slice(0, i).reverse().find((x, n, rest) => real(x) || n === rest.length - 1)
       out.push({
         key: `${li}.${i}`, call: c, leg: li, at: best(c.arr ?? c.dep), change: last,
         border: (!!next?.country && !!c.country && next.country !== c.country) || (!!prev?.country && !!c.country && prev.country !== c.country),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Call, Journey, TripLeg } from '../shared/types.ts'
-import { split, stopsOf, worst } from '../split/src/plan.ts'
+import { promising, split, stopsOf, worst } from '../split/src/plan.ts'
 
 const t = (min: number) => new Date(Date.parse('2027-01-14T07:00:00Z') + min * 60_000).toISOString()
 const call = (name: string, country: string, min: number): Call => ({ id: name, name, lat: 0, lon: 0, country, arr: { plan: t(min), basis: 'plan' }, dep: { plan: t(min + 1), basis: 'plan' } })
@@ -16,6 +16,12 @@ describe('Tickets teilen', () => {
     expect(tickets.map((x) => [x.from.name, x.to.name, x.seated])).toEqual([['Wien Hbf', 'Hegyeshalom', false], ['Hegyeshalom', 'Budapest-Keleti', true]])
     expect(worst(tickets)).toBe('no')
     expect(tickets[1].verdicts[0]).toMatchObject({ country: 'HU', rule: { verdict: 'no' } })
+  })
+  it('nimmt den ersten echten Halt nach der Grenze, wenn der Zug am Grenzbahnhof nur aus Betriebsgründen steht', () => {
+    const rjx = trip(ride('RJX 269', call('Wien Hbf', 'AT', 0), { ...call('Hegyeshalom', 'HU', 40), noBoard: true, noAlight: true }, call('Mosonmagyaróvár', 'HU', 52), call('Győr', 'HU', 70), { ...call('Budapest-Keleti', 'HU', 160), noBoard: true }))
+    expect(stopsOf(rjx).map((s) => s.call.name)).toEqual(['Mosonmagyaróvár', 'Győr'])
+    expect(promising(stopsOf(rjx)).map((s) => s.call.name)).toEqual(['Mosonmagyaróvár'])
+    expect(worst(split(rjx, ['0.2']))).toBe('no')
   })
   it('hat nichts gegen ein Ticket je Zug, wenn man wirklich umsteigt', () => {
     const j = trip(ride('REX', call('Wien Hbf', 'AT', 0), call('Hegyeshalom', 'HU', 50)), ride('IC 937', call('Hegyeshalom', 'HU', 60), call('Budapest-Keleti', 'HU', 170)))
