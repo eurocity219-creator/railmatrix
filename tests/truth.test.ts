@@ -9,7 +9,7 @@ import { fromDbf, fromTimetable, matches, parseTimetable } from '../server/enric
 import { fiUpdates } from '../server/enrich/fi.ts'
 import { applyUpdates, mergeBoard, overlap, settle } from '../server/enrich/merge.ts'
 import { serviceDay } from '../server/enrich/types.ts'
-import { mergeTwins } from '../server/motis.ts'
+import { mergeTwins, tidy, toJourney, toLine } from '../server/motis.ts'
 
 const soon = (min: number) => new Date(Math.floor(Date.now() / 60_000) * 60_000 + min * 60_000).toISOString()
 const m = (plan: string, late?: number, basis: Moment['basis'] = 'predicted'): Moment => (late === undefined ? { plan, basis: 'plan' } : { plan, live: new Date(Date.parse(plan) + late * 60_000).toISOString(), basis })
@@ -101,6 +101,17 @@ describe('Falsche Auskünfte bleiben behoben', () => {
       ['St. Margrethen', '8506311:0:1', 47.4531, 9.6382, 'CH'], ['Bregenz', 'at_at:48:1', 47.503, 9.7407, 'AT'], ['Nordsee', undefined, 56, 3, undefined], ['Bern', '8507000', 46.9489, 7.4391, 'CH'], ['Roma', 'it_830008409', 41.9, 12.5, 'IT'],
     ]
     expect(places.map(([n, id, la, lo]) => [n, countryOf(id, la, lo)])).toEqual(places.map(([n, , , , c]) => [n, c]))
+  })
+  it('macht aus fremden Zugnamen kurze', () => {
+    const n = (displayName: string, agencyName = '', tripShortName?: string, mode = 'LONG_DISTANCE') => toLine({ mode, displayName, agencyName, tripShortName } as never).name
+    expect([n('IC 61124/5 Krasiński (P84)'), n('EIP 3500/1 Ex03'), n('NTV 9939'), n('Ø Göteborg-Halmstad-Malmö-Københ', 'Öresundståg', undefined, 'REGIONAL_RAIL'), n('1073', 'Skånetrafiken', undefined, 'REGIONAL_RAIL')]).toEqual(['IC 61124', 'EIP 3500', 'Italo 9939', 'ÖTÅG', 'Skåne 1073'])
+    expect([tidy('Estación de tren Barcelona-Sants'), tidy('Milano Centrale (Milan)'), tidy('BOLOGNA C.LE')]).toEqual(['Barcelona-Sants', 'Milano Centrale', 'Bologna C.le'])
+  })
+  it('erfindet keinen Fußweg innerhalb desselben Bahnhofs', () => {
+    const p = (name: string, t: string) => ({ name, stopId: name, lat: 47.4, lon: 8.5, scheduledArrival: t, scheduledDeparture: t, arrival: t, departure: t })
+    const leg = (mode: string, a: string, b: string, t: string, u: string, tripId?: string) => ({ mode, tripId, displayName: 'IC 3', from: p(a, t), to: p(b, u), startTime: t, endTime: u, duration: (Date.parse(u) - Date.parse(t)) / 1000 })
+    const j = toJourney({ duration: 0, startTime: soon(0), endTime: soon(69), transfers: 0, legs: [leg('RAIL', 'Basel SBB', 'Zürich HB', soon(0), soon(60), 'x'), leg('WALK', 'Zürich HB', 'Zürich HB', soon(60), soon(69))] })
+    expect([j.legs.length, j.arr.plan]).toEqual([1, soon(60)])
   })
   it('nennt einen Umstieg am selben Bahnsteig nicht verpasst', () => {
     const a = trip([call('Wien Hbf', undefined, m(soon(0))), call('St. Pölten Hbf', m(soon(30), 2), undefined, { track: '5' })])

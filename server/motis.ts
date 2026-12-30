@@ -142,7 +142,7 @@ const BRANDS: [RegExp, string][] = [
   [/^inter-?city[- ]?express/i, 'ICE'], [/^inter-?regio/i, 'IR'], [/^inter-?city(?! ?lyn|s)/i, 'IC'], [/^frecciarossa/i, 'FR'], [/^frecciargento/i, 'FA'], [/^frecciabianca/i, 'FB'], [/^eurostar/i, 'EST'], [/^tgv inoui/i, 'TGV'],
 ]
 const OPERATOR_TAG: [RegExp, string][] = [
-  [/^SJ\b/i, 'SJ'], [/^VR\b/i, 'VR'], [/mälartåg/i, 'Mälartåg'], [/snälltåget/i, 'Snälltåget'], [/arlanda express/i, 'AEX'], [/öresundståg/i, 'ÖTÅG'], [/västtrafik/i, 'Västtrafik'], [/tågab/i, 'Tågab'], [/norrtåg/i, 'Norrtåg'],
+  [/^SJ\b/i, 'SJ'], [/^VR\b/i, 'VR'], [/mälartåg/i, 'Mälartåg'], [/snälltåget/i, 'Snälltåget'], [/arlanda express/i, 'AEX'], [/öresundståg/i, 'ÖTÅG'], [/skånetrafiken/i, 'Skåne'], [/västtrafik/i, 'Västtrafik'], [/tågab/i, 'Tågab'], [/norrtåg/i, 'Norrtåg'],
   [/^vy\b/i, 'Vy'], [/^go-?ahead nord/i, 'GA'], [/^dsb\b/i, 'DSB'], [/iryo/i, 'iryo'], [/renfe/i, 'Renfe'], [/comboios de portugal|^cp\b/i, 'CP'], [/cfr c/i, 'CFR'], [/hellenic/i, 'HT'], [/bdž|бдж/i, 'BDŽ'], [/^hž\b/i, 'HŽ'], [/^sž\b/i, 'SŽ'],
   [/ltg/i, 'LTG'], [/elron/i, 'Elron'], [/vivi|pasažieru/i, 'Vivi'], [/iarnr/i, 'IÉ'], [/trenitalia/i, 'TI'], [/trenord/i, 'TN'], [/eurostar/i, 'EST'], [/^sncf/i, 'SNCF'], [/^ns\b/i, 'NS'],
 ]
@@ -164,6 +164,10 @@ export function toLine(x: Pick<MLeg, 'mode' | 'displayName' | 'routeShortName' |
     own = own && /^\d/.test(own) ? own : pair[2]
   }
   for (const [long, code] of BRANDS) name = name.replace(long, code)
+  // "IC 61124/5 Krasiński (P84)" reicht als "IC 61124", und aus "NTV" wird der Name, der am Zug steht
+  if (isRail(mode)) name = name.replace(/^(\p{Lu}{2,4} \d{1,6})(\/\d+)?\s.*$/u, '$1').replace(/^(\p{Lu}{2,4} \d{1,6})\/\d+$/u, '$1').replace(/^NTV\b/, 'Italo')
+  // Manche Datensätze schreiben den halben Laufweg in den Namen
+  if (isRail(mode) && name.length > 18 && /-.*-/.test(name)) name = /öresundståg/i.test(x.agencyName ?? '') ? 'ÖTÅG' : name.split(/[\s:]/)[0]
   // "RJX" + "00068" ergibt "RJX 68", "RJX68" wird lesbar getrennt, Linien wie "S1" bleiben
   const bare = own.replace(/^0+(?=\d)/, '')
   if (isRail(mode) && /^\p{L}+$/u.test(name) && /^\d+$/.test(bare)) name = `${name} ${bare}`
@@ -256,7 +260,7 @@ export function toCall(p: MPlace, rt: boolean): Call {
 }
 /** "Wien Hauptbahnhof (Bahnsteige 3-12)" → "Wien Hbf", "Dachau Bahnhof" → "Dachau" */
 export const tidy = (n: string) =>
-  calm(n).replace(/^(?:S\+U|S|U) (.+?)(?: Bhf)? \(Berlin\)$/, 'Berlin $1').replace(/^(?:S\+U|S|U) (?=\p{Lu}\p{L}+ )/u, '').replace(/, (?=(Hbf|Hauptbahnhof)$)/, ' ').replace(/^Linz\/Donau/, 'Linz')
+  calm(n).replace(/^Estación de tren (de )?/i, '').replace(/ \((Rome|Milan|Florence|Venice|Naples|Turin|Genoa|Padua)\)$/, '').replace(/ C\.Le$/, ' C.le').replace(/^(?:S\+U|S|U) (.+?)(?: Bhf)? \(Berlin\)$/, 'Berlin $1').replace(/^(?:S\+U|S|U) (?=\p{Lu}\p{L}+ )/u, '').replace(/, (?=(Hbf|Hauptbahnhof)$)/, ' ').replace(/^Linz\/Donau/, 'Linz')
     .replace(/\s*\((Bahnsteig|Bstg|Gleis|Gl\.)[^)]*\)\s*$/i, '').replace(/(?<=\S )Hauptbahnhof\b/, 'Hbf').replace(/(?<=[^,]) (Bahnhof|Bf\.?)$/, '').replace(/ stasjon$/, '').replace(/ Hall( \d( - \d)?)+$/, '').trim()
 
 /** "REGGIO DI CALABRIA CENTRALE" → "Reggio di Calabria Centrale" */
@@ -318,6 +322,10 @@ function joinThrough(legs: Leg[]): Leg[] {
 
 export function toJourney(i: MItinerary, index = 0): Journey {
   const legs = joinThrough(i.legs.map(toLeg))
+  // Der Weg von "Zürich HB" zu "Zürich HB" ist keiner: Ein anderer Datensatz führt denselben Bahnhof an anderer Stelle
+  const idle = (l?: Leg) => l?.type === 'walk' && legs.length > 1 && !/^(START|END)$/.test(l.from.name + l.to.name) && sameStop(l.from.name, l.to.name)
+  if (idle(legs[0])) legs.shift()
+  if (idle(legs.at(-1))) legs.pop()
   const first = legs[0]
   const last = legs[legs.length - 1]
   const trips = legs.filter((l): l is TripLeg => l.type === 'trip')
