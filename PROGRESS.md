@@ -3,7 +3,7 @@
 | Phase | Stand |
 |---|---|
 | 1 Konzept und Architektur | fertig: `SPEC.md`, `DECISIONS.md` |
-| 2 Aufbau | fertig: alle Ansichten, 9 Quellen, Demonetz, 42 Tests |
+| 2 Aufbau | fertig: alle Ansichten, 9 Quellen, Demonetz, 43 Tests |
 | 3 Prüfrunden | siehe unten |
 
 ## Prüfrunden
@@ -21,3 +21,5 @@
 **Runde 6, Bedienung.** 25 Funde des Testers behoben, seine Kernprüfungen danach wiederholt.
 
 **Runde 7, Europa außerhalb von DACH.** 30 Länder gemessen. Größter Fund: Bahnhofstafeln zeigten nur einen Betreiber, weil jeder seinen Bahnhof getrennt führt. Irland mit Echtzeit ergänzt. Verbindungen Paris–Rom, Budapest–Warschau, Amsterdam–Barcelona, Stockholm–Kopenhagen und Sinsheim–Zürich live geprüft. Zugnamen aus Polen, Italien, Spanien, Schweden und Irland gekürzt.
+
+**Runde 8, Teilstrecke im echten Browser.** Beim RJX 269 Wien–Budapest schlug das Werkzeug keine Trennstelle vor, weil Hegyeshalom dort nur ein Betriebshalt ist. Jetzt zählt der erste echte Halt nach der Grenze, also Mosonmagyaróvár. Für den erlaubten Weg mit Umsteigen werden auch die Halte danach geprüft und Inlandszüge von grenzüberschreitenden getrennt.
