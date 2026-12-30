@@ -86,7 +86,7 @@ export const transitous: Backend = {
       transitModes: q.modes, maxTransfers: q.maxTransfers, additionalTransferTime: q.minTransfer,
       pedestrianProfile: q.wheelchair ? 'WHEELCHAIR' : undefined, requireBikeTransport: q.bike || undefined,
       noCompulsoryReservation: q.noReservation || undefined, pageCursor: q.cursor, language: q.lang,
-      numItineraries: 6, joinInterlinedLegs: false, detailedTransfers: false,
+      numItineraries: 6, joinInterlinedLegs: false, detailedTransfers: false, detailedLegs: false,
     }, 25, 25_000),
   refresh: (id, lang) =>
     get('/api/v6/refresh-itinerary', { itineraryId: id, joinInterlinedLegs: false, detailedTransfers: false, language: lang }, 20, 15_000),
@@ -143,7 +143,7 @@ const TRUE_MODE: Record<string, Mode> = {
   IC: 'longdistance', EC: 'longdistance', WB: 'longdistance', D: 'longdistance', FLX: 'longdistance', NJ: 'night', EN: 'night',
 }
 
-export function toLine(x: Pick<MLeg, 'mode' | 'displayName' | 'routeShortName' | 'tripShortName' | 'agencyName' | 'agencyUrl' | 'routeColor' | 'routeTextColor'>): Line {
+export function toLine(x: Pick<MLeg, 'mode' | 'displayName' | 'routeShortName' | 'tripShortName' | 'agencyName' | 'agencyUrl' | 'routeColor' | 'routeTextColor' | 'tripId'>): Line {
   let mode = toMode(x.mode)
   const short = x.routeShortName?.trim() ?? ''
   let own = x.tripShortName?.trim() ?? ''
@@ -163,11 +163,12 @@ export function toLine(x: Pick<MLeg, 'mode' | 'displayName' | 'routeShortName' |
   const category = (name.match(/^[\p{L}]+/u)?.[0] ?? short.match(/^[\p{L}]+/u)?.[0] ?? '').slice(0, 14)
   // Betriebliche Kürzel wie "PITO68" sind keine Zugnummern
   if (isRail(mode)) mode = TRUE_MODE[category] ?? mode
-  const digits = own.match(/^(?:\p{L}{1,3}\s?)?0*(\d{1,6})(?!\d)/u)?.[1]
+  const inId = x.tripId?.match(/fi-digitraffic_(\d{1,5})_/)?.[1]
+  const digits = inId ?? own.match(/^(?:\p{L}{1,3}\s?)?0*(\d{1,6})(?!\d)/u)?.[1]
   const fromName = isRail(mode) && !['suburban', 'regional', 'regionalfast'].includes(mode) ? name.match(/(\d{1,6})$/)?.[1] : undefined
   return {
     name: name || 'Zug', category, number: digits ?? fromName, mode,
-    operator: x.agencyName || undefined, operatorUrl: x.agencyUrl || undefined,
+    operator: operatorName(x.agencyName), operatorUrl: x.agencyUrl || undefined,
     color: hex(x.routeColor), textColor: hex(x.routeTextColor),
   }
 }
@@ -235,8 +236,13 @@ export function toCall(p: MPlace, rt: boolean): Call {
     noBoard: p.pickupType === 'NOT_ALLOWED' || undefined, noAlight: p.dropoffType === 'NOT_ALLOWED' || undefined,
   }
 }
-/** "Wien Hbf (Bahnsteige 3-12)" → "Wien Hbf" */
-export const tidy = (n: string) => n.replace(/\s*\((Bahnsteig|Bstg|Gleis|Gl\.)[^)]*\)\s*$/i, '').trim()
+/** "Wien Hauptbahnhof (Bahnsteige 3-12)" → "Wien Hbf", "Dachau Bahnhof" → "Dachau" */
+export const tidy = (n: string) =>
+  n.replace(/\s*\((Bahnsteig|Bstg|Gleis|Gl\.)[^)]*\)\s*$/i, '').replace(/(?<=\S )Hauptbahnhof\b/, 'Hbf').replace(/(?<=[^,]) (Bahnhof|Bf\.?)$/, '').replace(/ Hall( \d( - \d)?)+$/, '').trim()
+
+/** Rechtsformen und Abteilungen interessieren am Bahnsteig niemanden. */
+const operatorName = (n?: string) =>
+  n?.replace(/^OEBB\b/, 'ÖBB').replace(/\s+(AG|GmbH|Zrt\.|S\.A\.|SA)(?=\s|$)/g, '').replace(/\s+Kundenservice$/, '').replace(/^Österreichische Bundesbahnen$/, 'ÖBB Personenverkehr').replace(/^Schweizerische Bundesbahnen SBB$/, 'SBB').trim() || undefined
 
 export function toLeg(l: MLeg): Leg {
   const rt = !!l.realTime
@@ -338,18 +344,69 @@ export function toStation(m: MMatch): Station {
   }
 }
 
-export function toMapTrain(s: MSegment, precision: number): MapTrain | undefined {
+/** Linienzug auf das Nötige eindampfen (Douglas-Peucker). */
+export function simplify(p: [number, number][], tolerance: number): [number, number][] {
+  if (p.length < 3) return p
+  const keep = new Uint8Array(p.length)
+  keep[0] = keep[p.length - 1] = 1
+  const stack: [number, number][] = [[0, p.length - 1]]
+  while (stack.length) {
+    const [a, b] = stack.pop()!
+    const [ax, ay] = p[a]
+    const dx = p[b][0] - ax
+    const dy = p[b][1] - ay
+    const len = Math.hypot(dx, dy) || 1e-9
+    let far = 0
+    let at = -1
+    for (let i = a + 1; i < b; i++) {
+      const d = Math.abs(dy * (p[i][0] - ax) - dx * (p[i][1] - ay)) / len
+      if (d > far) {
+        far = d
+        at = i
+      }
+    }
+    if (far > tolerance && at > 0) {
+      keep[at] = 1
+      stack.push([a, at], [at, b])
+    }
+  }
+  return p.filter((_, i) => keep[i])
+}
+
+export function toMapTrain(s: MSegment, precision: number, zoom: number): MapTrain | undefined {
   const t = s.trips[0]
   if (!t) return undefined
-  let path = decodePolyline(s.polyline, precision)
-  if (path.length > 60) {
-    const step = Math.ceil(path.length / 60)
-    path = path.filter((_, i) => i % step === 0 || i === path.length - 1)
-  }
+  const line = toLine({ mode: s.mode, displayName: t.displayName, routeShortName: t.routeShortName, tripId: t.tripId })
+  if (!isRail(line.mode)) return undefined
+  const digits = zoom <= 7 ? 100 : 1000
   return {
-    id: t.tripId, name: toLine({ mode: s.mode, displayName: t.displayName, routeShortName: t.routeShortName }).name,
-    mode: toMode(s.mode), live: !!s.realTime,
+    id: t.tripId, name: line.name, mode: line.mode, live: !!s.realTime,
     delay: Math.round((Date.parse(s.arrival) - Date.parse(s.scheduledArrival)) / 60000),
-    dep: s.departure, arr: s.arrival, from: tidy(s.from.name), to: tidy(s.to.name), path,
+    dep: s.departure, arr: s.arrival, from: tidy(s.from.name), to: tidy(s.to.name),
+    path: simplify(decodePolyline(s.polyline, precision), zoom <= 5 ? 0.03 : zoom <= 6 ? 0.015 : zoom <= 8 ? 0.005 : 0.0015).map(([x, y]) => [Math.round(x * digits) / digits, Math.round(y * digits) / digits]),
   }
+}
+
+/** Grenzzüge stehen in mehreren Datensätzen. Es zählt der mit Echtzeit, ergänzt um Gleis und Betreiber. */
+export function mergeTwins(rows: BoardRow[]): BoardRow[] {
+  const out: BoardRow[] = []
+  for (const r of rows) {
+    const i = out.findIndex((o) => {
+      if (Math.abs(Date.parse(o.at.plan) - Date.parse(r.at.plan)) > 120_000) return false
+      if (o.tripId === r.tripId) return true
+      return o.line.number && r.line.number ? o.line.number === r.line.number && isRail(o.line.mode) === isRail(r.line.mode) : o.line.name === r.line.name && o.direction === r.direction && o.track === r.track && o.at.plan === r.at.plan
+    })
+    if (i < 0) {
+      out.push(r)
+      continue
+    }
+    const o = out[i]
+    const [best, other] = r.live && !o.live ? [r, o] : [o, r]
+    out[i] = {
+      ...best, track: best.track ?? other.track, planTrack: best.planTrack ?? other.planTrack, cancelled: best.cancelled,
+      via: best.via && best.via.length >= (other.via?.length ?? 0) ? best.via : other.via,
+      line: { ...best.line, name: best.line.name.length <= other.line.name.length ? best.line.name : other.line.name, operator: best.line.operator ?? other.line.operator },
+    }
+  }
+  return out
 }

@@ -1,8 +1,9 @@
 /** Belgien über iRail: Verspätung je Halt, Gleiswechsel, Störungen und Fahrzeugnummern. */
-import type { Notice } from '../../shared/types.ts'
+import type { BoardRow, Notice, Trip } from '../../shared/types.ts'
 import { load, query } from '../http.ts'
 import { iso, localDate } from '../time.ts'
-import { type BoardUpdate, digits, report, type Source, type StopUpdate } from './types.ts'
+import { focusCall } from './de.ts'
+import { type BoardUpdate, digits, type Findings, report, type Source, type StopUpdate } from './types.ts'
 
 const BASE = 'https://api.irail.be/v1'
 const TZ = 'Europe/Brussels'
@@ -36,6 +37,21 @@ export function beUpdates(v: BeVehicle): StopUpdate[] {
 }
 const idOf = (category: string, number: string) => `BE.NMBS.${category.replace(/\s/g, '')}${number}`
 
+/** Der Zuglauf-Dienst fällt gelegentlich aus. Dann hilft die Tafel am nächsten Halt. */
+async function fromBoard(self: Source, trip: Trip, now: number): Promise<Findings | undefined> {
+  const f = focusCall(trip.calls, now, ['BE'])
+  if (!f) return { report: report('be', 'error') }
+  const at = (f.arrivals ? f.call.arr : f.call.dep)!
+  const b = await self.board!({ id: f.call.id, name: f.call.name.split(' / ')[0], lat: f.call.lat, lon: f.call.lon, kind: 'stop' }, [{ at } as BoardRow], f.arrivals, now)
+  const hit = b?.updates.find((u) => u.number === trip.line.number && Date.parse(u.plan) === Date.parse(at.plan))
+  if (!hit?.live) return { report: report('be', 'nomatch', { at: f.call.name }) }
+  const live = { at: hit.live, seen: false }
+  return {
+    report: report('be', 'ok', { at: f.call.name, delay: Math.round((Date.parse(hit.live) - Date.parse(hit.plan)) / 60000), cancelled: hit.cancelled || undefined }),
+    updates: [{ name: f.call.name, planDep: f.arrivals ? undefined : hit.plan, planArr: f.arrivals ? hit.plan : undefined, dep: f.arrivals ? undefined : live, arr: f.arrivals ? live : undefined, track: hit.track, cancelled: hit.cancelled }],
+  }
+}
+
 export const belgium: Source = {
   id: 'be',
   countries: ['BE'],
@@ -43,7 +59,9 @@ export const belgium: Source = {
   async trip(trip, now) {
     if (!trip.line.number) return undefined
     const start = Date.parse((trip.calls[0].dep ?? trip.calls[0].arr)!.plan)
-    const v = await load<BeVehicle>(`${BASE}/vehicle?${query({ id: idOf(trip.line.category || 'IC', trip.line.number), date: day(start), format: 'json', lang: 'de' })}`, { ttl: 30, timeout: 7000 })
+    const whole = load<BeVehicle>(`${BASE}/vehicle?${query({ id: idOf(trip.line.category || 'IC', trip.line.number), date: day(start), format: 'json', lang: 'de' })}`, { ttl: 30, timeout: 6000 })
+    const v = await whole.catch(() => undefined)
+    if (!v) return this.board ? fromBoard(this, trip, now) : undefined
     const updates = beUpdates(v)
     if (!updates.length) return { report: report('be', 'nomatch') }
     const next = updates.find((u) => (u.dep && Date.parse(u.dep.at) >= now) || (u.arr && Date.parse(u.arr.at) >= now)) ?? updates.at(-1)
@@ -57,12 +75,12 @@ export const belgium: Source = {
   async board(station, rows, arrivals, now) {
     const first = rows[0] ? Date.parse(rows[0].at.plan) : now
     if (Math.abs(first - now) > 6 * 3600_000) return undefined
-    const uic = station.id.match(/(88\d{5})/)?.[1]
+    const uic = station.id.match(/(88\d{5})(?!\d)/)?.[1]
     const time = new Intl.DateTimeFormat('de-BE', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(first).replace(/\D/g, '')
     type Entry = { station: string; time: string; delay: string; vehicle: string; platform?: string; platforminfo?: { name: string; normal: Flag }; canceled: Flag }
     const [data, trouble] = await Promise.all([
       load<{ departures?: { departure?: Entry[] }; arrivals?: { arrival?: Entry[] } }>(
-        `${BASE}/liveboard?${query({ id: uic && `BE.NMBS.00${uic}`, station: uic ? undefined : station.name, arrdep: arrivals ? 'arrival' : 'departure', date: day(first), time, format: 'json', lang: 'de' })}`, { ttl: 30, timeout: 7000 }),
+        `${BASE}/liveboard?${query({ id: uic && `BE.NMBS.00${uic}`, station: uic ? undefined : station.name.split(' / ')[0], arrdep: arrivals ? 'arrival' : 'departure', date: day(first), time, format: 'json', lang: 'de' })}`, { ttl: 30, timeout: 7000 }),
       load<{ disturbance?: { title: string; description: string; link?: string; type?: string }[] }>(`${BASE}/disturbances?format=json&lang=de`, { ttl: 300, timeout: 4000 }).catch(() => ({ disturbance: [] })),
     ])
     const list = (arrivals ? data.arrivals?.arrival : data.departures?.departure) ?? []

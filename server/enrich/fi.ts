@@ -3,7 +3,7 @@ import type { Reason } from '../../shared/types.ts'
 import { load } from '../http.ts'
 import { FI_CAUSE } from '../reasons.ts'
 import { iso, localDate } from '../time.ts'
-import { report, type Source, type StopUpdate } from './types.ts'
+import { type BoardUpdate, report, type Source, type StopUpdate } from './types.ts'
 
 const BASE = 'https://rata.digitraffic.fi/api/v1'
 const TZ = 'Europe/Helsinki'
@@ -67,6 +67,23 @@ export const finland: Source = {
       updates, reasons: reasons.slice(0, 3), cancelled: train.cancelled,
       vehicles: await this.vehicles!(number, day, trip.line.category).catch(() => undefined),
     }
+  },
+  async board(station, rows, arrivals, now) {
+    const code = station.id.match(/fi-digitraffic_([A-ZÄÖÅ]{2,5})$/i)?.[1]
+    const first = rows[0] ? Date.parse(rows[0].at.plan) : now
+    if (!code || first - now > 6 * 3600_000 || now - first > 3600_000) return undefined
+    const span = arrivals ? 'arrival' : 'departure'
+    const other = arrivals ? 'departure' : 'arrival'
+    const trains = await load<FiTrain[]>(
+      `${BASE}/live-trains/station/${code}?minutes_before_${span}=300&minutes_after_${span}=30&minutes_before_${other}=0&minutes_after_${other}=0`, { ttl: 20, headers, timeout: 7000 })
+    const updates = trains.flatMap((t): BoardUpdate[] => {
+      const row = t.timeTableRows.find((r) => r.stationShortCode === code && r.type === (arrivals ? 'ARRIVAL' : 'DEPARTURE'))
+      if (!row) return []
+      const live = row.actualTime ?? row.liveEstimateTime
+      const reasons = [...new Set((row.causes ?? []).map((c) => c.categoryCode))].flatMap((c): Reason[] => (FI_CAUSE[c] ? [{ text: FI_CAUSE[c][0], textEn: FI_CAUSE[c][1], src: 'fi', kind: 'delay' }] : []))
+      return [{ number: String(t.trainNumber), name: t.commuterLineID || `${t.trainType} ${t.trainNumber}`, plan: iso(Date.parse(row.scheduledTime)), live: live && iso(Date.parse(live)), track: row.commercialTrack || undefined, cancelled: row.cancelled || t.cancelled, reasons }]
+    })
+    return { report: report('fi', 'ok', { at: station.name }), updates }
   },
   async vehicles(number, day) {
     interface Unit { vehicleNumber?: string; vehicleId?: number }

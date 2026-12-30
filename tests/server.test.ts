@@ -11,7 +11,7 @@ import { noUpdates } from '../server/enrich/no.ts'
 import { vaoUpdates } from '../server/enrich/at.ts'
 import { sameStop } from '../server/enrich/types.ts'
 import { decodePolyline } from '../server/polyline.ts'
-import { clean, type MStopTime, toLine, toTrip } from '../server/motis.ts'
+import { clean, mergeTwins, type MStopTime, tidy, toLine, toTrip } from '../server/motis.ts'
 import { encode } from '../server/demo/motis.ts'
 import { localToUtc } from '../server/time.ts'
 import { pickTurnaround } from '../server/turnaround.ts'
@@ -67,6 +67,11 @@ describe('Grundgerüst', () => {
   it('vergleicht Bahnhofsnamen tolerant', () => {
     expect(sameStop('St. Pölten Hauptbahnhof', 'St.Pölten Hbf')).toBe(true)
     expect(sameStop('Linz Hbf', 'Lienz')).toBe(false)
+    expect(sameStop('Luik-Guillemins / Liège-Guillemins', 'Liège-Guillemins')).toBe(true)
+    expect(tidy('Wien Hauptbahnhof')).toBe('Wien Hbf')
+    expect(tidy('Dachau Bahnhof')).toBe('Dachau')
+    expect(tidy('Brig, Bahnhof')).toBe('Brig, Bahnhof')
+    expect(tidy('Hauptbahnhof')).toBe('Hauptbahnhof')
     expect(sameStop('Frankfurt (Main) Hbf', 'Frankfurt(Main)Hbf')).toBe(true)
   })
 })
@@ -119,6 +124,19 @@ describe('Deutschland', () => {
     expect(mergeBoard(rows, fromTimetable(parseTimetable(plan), parseTimetable(chg), false), 'db')).toBe(1)
     expect(rows[0]).toMatchObject({ track: '6', planTrack: '4', live: true, src: 'db' })
     expect(rows[1].reasons).toBeUndefined()
+  })
+})
+
+describe('Doppelte Datensätze', () => {
+  it('legt Grenzzüge zusammen und behält Echtzeit und Gleis', () => {
+    const base = { direction: 'Zürich HB', cancelled: false, stopName: 'Wien Hbf' }
+    const [r, ...rest] = mergeTwins([
+      { ...base, tripId: 'at', line: { name: 'EN 40462', category: 'EN', number: '40462', mode: 'night', operator: 'ÖBB' }, at: { plan: '2026-12-30T22:28:00Z', basis: 'plan' }, track: '8', live: false },
+      { ...base, tripId: 'hu', line: { name: 'EN 40462', category: 'EN', number: '40462', mode: 'night' }, at: { plan: '2026-12-30T22:28:00Z', live: '2026-12-30T22:35:00Z', basis: 'predicted' }, live: true },
+      { ...base, tripId: 'x', line: { name: 'EN 462', category: 'EN', number: '462', mode: 'night' }, at: { plan: '2026-12-30T22:28:00Z', basis: 'plan' }, live: false },
+    ])
+    expect(r).toMatchObject({ tripId: 'hu', track: '8', live: true, line: { operator: 'ÖBB' } })
+    expect(rest).toHaveLength(1)
   })
 })
 

@@ -5,7 +5,7 @@ import { hasKey } from './enrich/de.ts'
 import { mergeBoard } from './enrich/merge.ts'
 import { UpstreamError } from './http.ts'
 import {
-  type Backend, modesFor, notices, RAIL, tidy, toJourney, toMapTrain, toRow, toStation, transitous,
+  type Backend, mergeTwins, modesFor, notices, RAIL, tidy, toJourney, toMapTrain, toRow, toStation, transitous,
 } from './motis.ts'
 
 export interface ApiResult { status: number; body: unknown; /** Sekunden im gemeinsamen Zwischenspeicher */ cache: number }
@@ -23,7 +23,9 @@ async function findStop(b: Backend, name: string, at: string | undefined, lang: 
   const [lat, lon] = at?.split(',').map(Number) ?? []
   const km = (m: { lat: number; lon: number }) => (at ? Math.hypot((m.lat - lat) * 111, (m.lon - lon) * 111 * Math.cos((lat * Math.PI) / 180)) : 0)
   const near = list.filter((m) => km(m) < 1.5)
-  return (near.find((m) => tidy(m.name) === tidy(name)) ?? near.sort((x, y) => km(x) - km(y))[0] ?? (at ? undefined : list[0]))?.id
+  // Der Datensatz des jeweiligen Landes kennt seinen Bahnhof am besten
+  const home = (m: { id: string; country?: string }) => (m.country && m.id.startsWith(`${m.country.toLowerCase()}-`) ? 0 : 1)
+  return (near.filter((m) => tidy(m.name) === tidy(name)).sort((x, y) => home(x) - home(y))[0] ?? near.sort((x, y) => km(x) - km(y))[0] ?? (at ? undefined : list[0]))?.id
 }
 async function resolve(b: Backend, id: string, name: string | null, lang: string): Promise<string> {
   if (!id.startsWith('stop:')) return id
@@ -146,14 +148,7 @@ async function board(b: Backend, q: URLSearchParams, lang: string) {
   })
   const place = res.place
   const rows = res.stopTimes.flatMap((s) => toRow(s, arrivals) ?? [])
-  // Doppelte Fahrten aus überlappenden Datensätzen zusammenlegen
-  const seen = new Map<string, number>()
-  const unique = rows.filter((r, i) => {
-    const key = `${r.at.plan}|${r.line.number ?? r.line.name}|${r.direction}`
-    if (seen.has(key)) return false
-    seen.set(key, i)
-    return true
-  })
+  const unique = mergeTwins(rows)
   const [lat, lon] = center?.split(',').map(Number) ?? [place?.lat ?? res.stopTimes[0]?.place.lat ?? 0, place?.lon ?? res.stopTimes[0]?.place.lon ?? 0]
   const station: Station = toStation({ type: 'STOP', id, name: q.get('name') || (place?.name && place.name !== 'center' ? place.name : res.stopTimes[0]?.place.name) || '', lat, lon, score: 0 })
   const out: Board = {
@@ -192,7 +187,11 @@ async function trains(b: Backend, q: URLSearchParams) {
   const precision = zoom >= 8 ? 4 : 3
   const list = await b.map({ min: `${s},${w}`, max: `${n},${e}`, zoom, start: start.toISOString(), end: end.toISOString(), modes, precision })
   const seen = new Set<string>()
-  const out = list.flatMap((x) => toMapTrain(x, precision) ?? []).filter((t) => !seen.has(t.id) && seen.add(t.id))
+  const out = list.flatMap((x) => toMapTrain(x, precision, zoom) ?? []).sort((x, y) => +y.live - +x.live).filter((t) => {
+    // Grenzzüge stehen in mehreren Datensätzen
+    const twin = /\d/.test(t.name) ? `${t.name}|${t.arr.slice(0, 15)}` : t.id
+    return !seen.has(t.id) && !seen.has(twin) && seen.add(t.id) && seen.add(twin)
+  })
   return ok({ trains: out.slice(0, 1500), demo: b.demo || undefined, updatedAt: stamp() } satisfies MapTrains, 45)
 }
 
