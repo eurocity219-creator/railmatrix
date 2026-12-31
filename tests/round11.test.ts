@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { detourOf, portionsOf } from '../server/alike.ts'
+import { activityPayload } from '../server/apns.ts'
 import { report, sumUp } from '../server/crowd.ts'
 import { candidates, choose, limitOf, pick, tagsOf } from '../server/ideas.ts'
 import { goodSub, look, memoryShelf, news, nextLook, type Post, pushApi, type Watch, watchId } from '../server/push.ts'
@@ -38,6 +39,11 @@ describe('Richtiger Zug', () => {
     expect(p[0].splitAt).toBe('Debrecen')
     const short = row('c', 'EC 143', 0, [['Budapest-Keleti', 160], ['Debrecen', 330]])
     expect(portionsOf(a, [a, short])).toBeUndefined()
+    // Zwei Nummern, ein Gleis: gekuppelt, einer endet früher
+    const zrh = row('z', 'RJX 162', 0, [['Linz Hbf', 75], ['Innsbruck Hbf', 250], ['Zürich HB', 470]], { track: '5' })
+    const ibk = row('i', 'RJX 562', 0, [['Linz Hbf', 75], ['Innsbruck Hbf', 250]], { track: '5' })
+    expect(portionsOf(zrh, [zrh, ibk])!.map((x) => [x.to, x.splitAt])).toEqual([['Zürich HB', 'Innsbruck Hbf'], ['Innsbruck Hbf', 'Innsbruck Hbf']])
+    expect(portionsOf(ibk, [zrh, { ...ibk, tripId: 'i2', track: '6' }])).toBeDefined()
   })
 })
 
@@ -86,7 +92,13 @@ describe('Benachrichtigungen', () => {
     expect(at(3000)).toBeGreaterThan(3600); expect(at(120)).toBe(600); expect(at(20)).toBe(120); expect(at(5)).toBe(60)
     expect(nextLook(card({ phase: 'done' }), T0)).toBeUndefined()
   })
+  it('schreibt die Karte so, wie ActivityKit sie liest', () => {
+    const p = activityPayload(card({ dep: '2001-01-01T00:01:00Z' }), T0, { title: 'Neues Gleis', body: '' }).aps
+    expect(p.event).toBe('update'); expect(p['content-state'].card.dep).toBe(60); expect(JSON.stringify(p).length).toBeLessThan(4000)
+    expect(activityPayload(card({ phase: 'done' }), T0).aps.event).toBe('end')
+  })
   it('nimmt nur echte Zustelldienste an', () => {
+    expect(goodSub({ activity: 'ab'.repeat(40) })).toBe(false)
     expect(goodSub(SUB)).toBe(true)
     for (const endpoint of ['https://evil.example/x', 'http://web.push.apple.com/x', 'https://web.push.apple.com.evil.example/x', 'https://web.push.apple.com:8443/x']) expect(goodSub({ ...SUB, endpoint })).toBe(false)
   })

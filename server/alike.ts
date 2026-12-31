@@ -46,7 +46,9 @@ export function portionsOf(r: BoardRow, raw: BoardRow[]): Portion[] | undefined 
     if (last < 0) continue
     const at = mine.lastIndexOf(theirs[last])
     // Endet einer der beiden Wege am gemeinsamen Halt, ist es derselbe Zug in einem kürzeren Datensatz
-    if (last === theirs.length - 1 || at === mine.length - 1) continue
+    // Haben beide eine eigene Nummer, sind es zwei gekuppelte Züge, und einer bleibt dort stehen (RJX 562 bis Innsbruck, RJX 162 bis Zürich)
+    const ends = last === theirs.length - 1 || at === mine.length - 1
+    if (ends && (number || !r.line.number || !o.line.number || (last === theirs.length - 1 && at === mine.length - 1))) continue
     parts.push({ row: o, splitAt: r.path[at].n })
   }
   if (!parts.length) return undefined

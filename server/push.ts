@@ -6,6 +6,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { generateVAPIDKeys, sendNotification } from 'web-push'
 import { type LiveCard, liveCard } from '../shared/live.ts'
+import { apnsReady, sendActivity } from './apns.ts'
 import type { TripLeg } from '../shared/types.ts'
 import { localTime } from './time.ts'
 
@@ -76,7 +77,7 @@ const key = (id: string) => `push/w/${id}.json`
 
 /* ---------- Was hat sich geändert? ---------- */
 
-export interface Note { title: string; body: string; tag: string; url: string; /** ohne Ton, ersetzt die alte Anzeige */ quiet?: boolean; /** 0 bis 100 */ progress?: number }
+export interface Note { title: string; body: string; tag: string; url: string; /** ohne Ton, ersetzt die alte Anzeige */ quiet?: boolean; /** 0 bis 100 */ progress?: number; /** Nur für die Live Activity der iPhone-App */ card?: LiveCard }
 type Say = Record<'track' | 'trackNew' | 'late' | 'ontime' | 'earlier' | 'gone' | 'soon' | 'board' | 'off' | 'arr' | 'left' | 'steady' | 'on' | 'onBody', (x: Record<string, string | number>) => string>
 const DE: Say = {
   track: (x) => `Neues Gleis: ${x.b} statt ${x.a}`, trackNew: (x) => `Abfahrt auf Gleis ${x.b}`, late: (x) => `Neue Abfahrt: ${x.t} (+${x.n} min)`, ontime: (x) => `Wieder pünktlich: Abfahrt ${x.t}`, earlier: (x) => `Abfahrt doch früher: ${x.t} (+${x.n} min)`,
@@ -151,7 +152,13 @@ export type Enqueue = (m: Post, delay: number) => Promise<void>
 export type Lookup = (tripId: string, lang: string) => Promise<TripLeg>
 export type Send = (sub: Sub, note: Note, ttl: number) => Promise<'ok' | 'gone' | 'fail'>
 
+/** Das Token einer Live Activity reist als Adresse mit, damit alles andere gleich bleibt */
+const APPLE = 'apns:'
+const asSub = (s: unknown): unknown => { const a = (s as { activity?: unknown } | undefined)?.activity; return typeof a === 'string' && /^[0-9a-f]{64,400}$/.test(a) && apnsReady() ? { endpoint: APPLE + a, keys: { p256dh: '', auth: a } } : s }
+const fine = (s: unknown): s is Sub => (s as Sub | undefined)?.endpoint?.startsWith?.(APPLE) ? apnsReady() && /^apns:[0-9a-f]{64,400}$/.test((s as Sub).endpoint) : goodSub(s)
+
 export const deliver: Send = async (sub, note, ttl) => {
+  if (sub.endpoint.startsWith(APPLE)) return note.card ? sendActivity(sub.endpoint.slice(APPLE.length), note.card, note.quiet ? undefined : { title: note.title, body: note.body }) : 'ok'
   const k = await pushKeys()
   try {
     await sendNotification(sub, JSON.stringify(note), { vapidDetails: { subject: 'https://railmatrix.vercel.app', ...k }, TTL: ttl, urgency: note.quiet ? 'low' : 'high', topic: note.quiet ? 'live' : undefined, timeout: 8000 })
@@ -169,8 +176,9 @@ export interface PushReply { state: 'ok' | 'bad' | 'none' | 'busy'; id?: string;
 export async function pushApi(input: unknown, lookup: Lookup, enqueue: Enqueue, send: Send = deliver, s: Shelf = shelf(), now = Date.now()): Promise<{ status: number; body: PushReply }> {
   const q = (input ?? {}) as { op?: string; sub?: unknown; tripId?: string; ab?: string; an?: string; name?: string; lang?: string; url?: string; steady?: boolean; id?: string }
   const bad = { status: 400, body: { state: 'bad' as const } }
+  q.sub = asSub(q.sub)
   if (q.op === 'key') return { status: 200, body: { state: 'ok', key: (await pushKeys(s)).publicKey } }
-  if (!goodSub(q.sub)) return bad
+  if (!fine(q.sub)) return bad
   if (q.op === 'stop') {
     if (!/^[0-9a-f]{40}$/.test(q.id ?? '')) return bad
     const w = await s.read<Watch>(key(q.id!))
@@ -218,7 +226,10 @@ export async function look(m: Post, lookup: Lookup, enqueue: Enqueue, send: Send
     return 'later'
   }
   const { notes, told } = news(w, card, now)
-  for (const n of notes) if ((await send(w.sub, n, n.quiet ? 300 : 1800)) === 'gone') { await s.remove(key(m.id)); return 'gone' }
+  // Die Live Activity bekommt immer die ganze Karte, mit Ton nur bei echten Neuigkeiten
+  const real = notes.filter((n) => !n.quiet)
+  const list: Note[] = w.sub.endpoint.startsWith(APPLE) ? [{ title: real[0]?.title ?? '', body: real[0]?.body ?? '', tag: 'live', url: w.url, quiet: !real.length, card }] : notes
+  for (const n of list) if ((await send(w.sub, n, n.quiet ? 300 : 1800)) === 'gone') { await s.remove(key(m.id)); return 'gone' }
   const delay = nextLook(card, now, w.steady)
   if (delay === undefined) { await s.remove(key(m.id)); return 'done' }
   // Kennt die Quelle kurz keine Echtzeit, bleibt der letzte bekannte Stand stehen, sonst gäbe es falschen Alarm

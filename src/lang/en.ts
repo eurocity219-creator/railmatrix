@@ -91,6 +91,7 @@ const en: Record<Key, string> = {
   hp4t: 'Open the doors with a button. Let people get off first. The doors close shortly before departure.', hp5: 'Your seat', hp5t: 'On many trains you sit wherever it is free. Small displays above the seat show what is reserved. Some fast trains always need a reservation.', hp6: 'Ticket',
   hp6t: 'There is usually no gate and no check-in. You show your ticket on the train. Buy it before you get on.', hp7: 'Luggage', hp7t: 'You carry it yourself. Large bags go on the rack near the door, small ones above your seat.', hp8: 'Changing trains',
   hp8t: 'Ten minutes are usually enough. The app tells you the next platform. If it gets tight, ask the train staff.', hp9: 'Running late?', hp9t: 'If you arrive at least 60 minutes late, you usually get money back in the EU. Keep your ticket.', mkAll: 'Highlights along the way',
-  mkHint: 'Tap the i for photos and stories.', mkAhead: 'in {n} km', mkPassed: 'passed', 
+  mkHint: 'Tap the i for photos and stories.', mkAhead: 'in {n} km', mkPassed: 'passed',
+  privacy4: "With notifications on, our server keeps the trip and your device's delivery address and deletes both after you arrive. Reports from the train are stored without a name. What you write under Ideas may be read by an AI in the EU.",
 }
 export default en

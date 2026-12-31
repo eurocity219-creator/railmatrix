@@ -1,0 +1,4 @@
+<resources>
+    <color name="eu">#003399</color><color name="signal">#FFCC00</color><color name="late">#D5142F</color><color name="night">#0B1B4D</color>
+    <style name="App" parent="android:Theme.Material.Light.NoActionBar"><item name="android:statusBarColor">@color/eu</item><item name="android:windowBackground">@color/eu</item></style>
+</resources>

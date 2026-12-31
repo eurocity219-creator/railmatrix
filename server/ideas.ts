@@ -7,7 +7,7 @@ import { PLACES, type Place, type Tag } from '../shared/places.ts'
 import { distance } from '../shared/landmarks.ts'
 import type { Idea, Ideas, Reach, ReachSpot } from '../shared/types.ts'
 import { UpstreamError } from './http.ts'
-import { reach } from './reach.ts'
+import { reachBest } from './reach.ts'
 
 export interface Ask {
   at: string; name: string; minutes: number; time: string; lang: string
@@ -139,10 +139,11 @@ export async function choose(q: Ask, list: Candidate[], think: Think): Promise<{
 }
 
 export async function ideas(q: Ask, think: Think | undefined = gateway, places: Place[] = PLACES): Promise<Ideas> {
+  const later = (min: number) => new Date(Date.parse(q.time) + min * 60_000).toISOString()
   const [out, back] = await Promise.all([
-    reach(q.at, q.time, Math.max(q.minutes, q.to ? 480 : 0)),
+    reachBest(q.at, [0, 45, 90].map(later), Math.max(q.minutes, q.to ? 480 : 0)),
     // Von wo erreicht man das Ziel noch am selben Abend?
-    q.to ? reach(q.to.at, new Date(Date.parse(q.time) + 13 * 3600_000).toISOString(), 480, true).catch(() => undefined) : undefined,
+    q.to ? reachBest(q.to.at, [600, 660, 720].map(later), 480, true).catch(() => undefined) : undefined,
   ])
   const list = candidates(q, out, back, places)
   if (!list.length) throw new UpstreamError('not_found', 'Kein passender Ort')

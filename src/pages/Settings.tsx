@@ -70,7 +70,7 @@ export function SettingsPage() {
           <a className="set-row" href="#/daten"><Icon name="layers" size={24} /><span><b>{t('stData')}</b><small>{t('stDataText')}</small></span><Icon name="next" size={18} /></a>
         </section>
         {standalone ? null : <section className="block"><h2>{t('install')}</h2><p>{t('installText')}</p></section>}
-        <section className="block"><h2>{t('privacy')}</h2><ul className="plain"><li>{t('privacy1')}</li><li>{t('privacy2')}</li><li>{t('privacy3')}</li></ul></section>
+        <section className="block"><h2>{t('privacy')}</h2><ul className="plain"><li>{t('privacy1')}</li><li>{t('privacy2')}</li><li>{t('privacy3')}</li><li>{t('privacy4')}</li></ul></section>
         <section className="block">
           <h2>{t('about')}</h2>
           <p>{t('aboutText')}</p>

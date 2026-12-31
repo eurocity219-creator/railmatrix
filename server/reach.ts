@@ -31,3 +31,14 @@ export function thin(list: ReachSpot[], cap = 6000): ReachSpot[] {
   }
   return [...best.values()].sort((a, b) => a.minutes - b.minutes).slice(0, cap)
 }
+
+/**
+ * Reine Fahrzeit statt Fahrzeit samt Warten auf den ersten Zug: Mehrere Startzeiten fragen und je Ort die kürzeste nehmen.
+ * Fällt eine Anfrage aus, zählen die übrigen.
+ */
+export async function reachBest(at: string, times: string[], minutes: number, arrive = false): Promise<Reach> {
+  const all = await Promise.allSettled(times.map((t) => reach(at, t, minutes, arrive)))
+  const good = all.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []))
+  if (!good.length) throw (all[0] as PromiseRejectedResult).reason
+  return { ...good[0], spots: thin(good.flatMap((r) => r.spots)) }
+}

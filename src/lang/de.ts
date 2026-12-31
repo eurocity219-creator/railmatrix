@@ -90,7 +90,8 @@ const de = {
   hp4t: 'Türen öffnest du mit einem Knopf. Lass zuerst die Leute aussteigen. Die Türen schließen kurz vor der Abfahrt.', hp5: 'Sitzplatz', hp5t: 'In vielen Zügen setzt du dich, wo frei ist. Kleine Anzeigen über dem Sitz zeigen, was reserviert ist. In manchen Schnellzügen brauchst du immer eine Reservierung.', hp6: 'Ticket',
   hp6t: 'Es gibt meist keine Sperre und keinen Check-in. Das Ticket zeigst du im Zug. Kauf es vor dem Einsteigen.', hp7: 'Gepäck', hp7t: 'Du nimmst es selbst mit. Große Koffer kommen ins Regal bei der Tür, kleine über den Sitz.', hp8: 'Umsteigen',
   hp8t: 'Zehn Minuten reichen meist. Die App sagt dir das nächste Gleis. Wird es knapp, frag das Zugpersonal.', hp9: 'Zu spät?', hp9t: 'Kommst du mindestens 60 Minuten zu spät an, bekommst du in der EU meist Geld zurück. Heb dein Ticket auf.', mkAll: 'Höhepunkte der Strecke',
-  mkHint: 'Tippe auf das i für Fotos und Geschichten.', mkAhead: 'in {n} km', mkPassed: 'vorbei', 
+  mkHint: 'Tippe auf das i für Fotos und Geschichten.', mkAhead: 'in {n} km', mkPassed: 'vorbei',
+  privacy4: "Mit Benachrichtigung merkt sich unser Server die Fahrt und die Zustelladresse deines Geräts und löscht beides nach der Ankunft. Meldungen aus dem Zug speichern wir ohne Namen. Was du bei den Ideen schreibst, kann eine KI in der EU lesen.",
 }
 export default de
 export type Key = keyof typeof de

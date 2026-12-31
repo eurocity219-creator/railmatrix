@@ -16,6 +16,7 @@ import { stage, tripsOf, upNext } from '../lib/follow.ts'
 import { best, sameStop, shortName, transfer } from '../lib/format.ts'
 import { useT } from '../lib/i18n.ts'
 import { knownJourney } from '../lib/known.ts'
+import { hasNative, showNative } from '../lib/native.ts'
 import { go, href, type Route } from '../lib/router.ts'
 import { savedJourneys, savedTrains, settings } from '../lib/store.ts'
 import { MapLink, routeOnMap } from './Train.tsx'
@@ -113,7 +114,7 @@ function Ride({ trip, x, ab, an, j, at, reise, stale, free }: { trip: TripLeg; x
         <CrowdBox leg={trip} x={x} ab={v.from.name} />
         <AlongLine legs={own} range={range} done={v.phase === 'ride' || v.phase === 'halt' ? v.kmDone : v.phase === 'done' ? Infinity : undefined} />
         <section className="block is-map"><h2>{t('map')}</h2><MapLink to={settings.get().demo ? undefined : href('/karte', { zug: trip.tripId })} t={t}><RailMap route={r} label={t('map')} /></MapLink></section>
-        <div className="gutter"><Awake /><a className="ext-link" href={href('/zug', { id: trip.tripId, ab: v.from.name, an: v.to.name })}><span><b>{t('lvAll')}</b><small>{t('lvAllText')}</small></span><Icon name="next" size={20} /></a></div>
+        <div className="gutter">{hasNative() ? <button type="button" className="button is-main" onClick={() => showNative({ id: trip.tripId, ab: v.from.name, an: v.to.name })}><Icon name="bell" size={20} />{t('ntSteady')}</button> : <Awake />}<a className="ext-link" href={href('/zug', { id: trip.tripId, ab: v.from.name, an: v.to.name })}><span><b>{t('lvAll')}</b><small>{t('lvAllText')}</small></span><Icon name="next" size={20} /></a></div>
       </div>
     </div>
   )
