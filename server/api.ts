@@ -10,6 +10,7 @@ import { photo } from './photo.ts'
 import { reach } from './reach.ts'
 import {
   type Backend, mergeTwins, modesFor, notices, RAIL, tidy, toJourney, toLine, toMapTrain, toRow, toStation, toTrip, transitous,
+  BORDER,
 } from './motis.ts'
 
 export interface ApiResult { status: number; body: unknown; /** Sekunden im gemeinsamen Zwischenspeicher */ cache: number }
@@ -230,10 +231,24 @@ async function board(b: Backend, q: URLSearchParams, lang: string) {
       }
     }
   }
+  if (!b.demo) await throughTrains(b, unique, arrivals, lang)
   if (!when && !q.get('cursor') && !b.demo) unique = unique.filter((r) => Date.parse(r.at.live ?? r.at.plan) > now - 90_000)
   out.rows = unique.sort((x, y) => (x.at.live ?? x.at.plan).localeCompare(y.at.live ?? y.at.plan))
   out.sources.unshift({ id: b.demo ? 'demo' : 'transitous', state: 'ok', checkedAt: stamp() })
   return ok(out, 20)
+}
+
+/** Endet ein Fernzug laut Datensatz an der Grenze, sagt sein ganzer Lauf, wohin er wirklich fährt. */
+async function throughTrains(b: Backend, rows: BoardRow[], arrivals: boolean, lang: string) {
+  const edge = rows.filter((r) => !r.cancelled && /^(highspeed|longdistance|night)$/.test(r.line.mode) && BORDER.test(r.direction)).slice(0, 6)
+  const slow = new Promise<void>((go) => setTimeout(go, 3500).unref?.())
+  await Promise.race([slow, Promise.all(edge.map(async (r) => {
+    const end = await remember(`end:${arrivals}:${r.tripId}`, 6 * 3600, async () => {
+      const t = toTrip(await b.trip(r.tripId, lang))
+      return (arrivals ? t.origin : t.destination)?.name ?? ''
+    }).catch(() => '')
+    if (end) r.direction = end
+  }))])
 }
 
 /** Je Land ein großer Bahnhof. Daran messen wir, wie viel Echtzeit es dort wirklich gibt. */

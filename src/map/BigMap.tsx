@@ -2,7 +2,7 @@
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import type {} from 'geojson'
-import { type GeoJSONSource, type LngLatBoundsLike, Map as Libre, setWorkerUrl } from 'maplibre-gl'
+import { type ExpressionSpecification, type GeoJSONSource, type LngLatBoundsLike, Map as Libre, setWorkerUrl } from 'maplibre-gl'
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react'
 import { type Landmark, LANDMARKS } from '../../shared/landmarks.ts'
 import type { MapTrain } from '../../shared/types.ts'
@@ -130,9 +130,11 @@ export default function BigMap(props: Props) {
       m.addLayer({ id: 'route', type: 'line', source: 'route', filter: ['!=', ['get', 'walk'], true], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': route, 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 4, 14, 7.5] } }, before)
       m.addLayer({ id: 'route-walk', type: 'line', source: 'route', filter: ['==', ['get', 'walk'], true], layout: { 'line-cap': 'round' }, paint: { 'line-color': route, 'line-width': 4, 'line-dasharray': [0.1, 1.8] } }, before)
       m.addLayer({ id: 'path', type: 'line', source: 'path', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': COLORS.routeDark, 'line-width': 6, 'line-opacity': 0.9 } }, before)
-      m.addLayer({ id: 'reach', type: 'circle', source: 'reach', paint: {
-        'circle-radius': ['interpolate', ['linear'], ['zoom'], 3, 3.2, 7, 8, 11, 13], 'circle-stroke-width': 1, 'circle-stroke-color': halo, 'circle-opacity': 0.92,
-        'circle-color': ['interpolate', ['linear'], ['get', 'm'], 0, '#ffe066', 60, '#ffc400', 120, '#8fce5a', 240, '#1fa6a0', 360, '#2763d6', 600, '#5a2a9c'],
+      const warm: ExpressionSpecification = ['interpolate', ['linear'], ['get', 'm'], 0, '#ffe066', 60, '#ffc400', 120, '#8fce5a', 240, '#1fa6a0', 360, '#2763d6', 600, '#5a2a9c']
+      // Um jeden Bahnhof etwa 15 Kilometer Umkreis, so entsteht eine Fläche statt einer Punktwolke
+      m.addLayer({ id: 'reach-area', type: 'circle', source: 'reach', layout: { 'circle-sort-key': ['-', 0, ['get', 'm']] }, paint: { 'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 3, 2.4, 11, 614], 'circle-color': warm, 'circle-opacity': dark ? 0.42 : 0.5, 'circle-blur': 0.3 } }, m.getLayer('border') ? 'border' : before)
+      m.addLayer({ id: 'reach', type: 'circle', source: 'reach', layout: { 'circle-sort-key': ['-', 0, ['get', 'm']] }, paint: {
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 1.2, 6, 2.6, 8, 5, 11, 10], 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 5, 0, 7, 1], 'circle-stroke-color': halo, 'circle-color': warm,
       } })
       m.addLayer({ id: 'stations', type: 'circle', source: 'stations', filter: ['any', ['<=', ['get', 'rank'], 1], ['all', ['==', ['get', 'rank'], 2], ['>=', ['zoom'], 6]], ['all', ['==', ['get', 'rank'], 3], ['>=', ['zoom'], 8]], ['>=', ['zoom'], 9.6]], paint: {
         'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, ['match', ['get', 'rank'], 1, 3, 2], 10, ['match', ['get', 'rank'], [1, 2], 5, 3.4], 15, ['match', ['get', 'rank'], [1, 2], 9, 7]],

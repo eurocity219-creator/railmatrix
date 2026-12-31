@@ -140,8 +140,6 @@ export interface BoardRow {
   via?: string[]
   reasons?: Reason[]
   live: boolean
-  /** Ankunft am Ziel, bei Ankunftstafeln die Abfahrt am Start */
-  until?: string
   src?: SourceId
 }
 

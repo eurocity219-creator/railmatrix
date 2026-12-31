@@ -382,9 +382,10 @@ export function toRow(s: MStopTime, arrivals: boolean): BoardRow | undefined {
   const via = (arrivals ? s.previousStops : s.nextStops)?.map((p) => tidy(p.name))
   return {
     tripId: s.tripId, line: lineName(toLine(s), s.tripFrom ? tidy(s.tripFrom.name) : undefined, s.tripTo ? tidy(s.tripTo.name) : undefined, s.tripId),
-    direction: tidy(arrivals ? s.tripFrom?.name ?? '' : s.tripTo?.name || s.headsign || ''),
+    // Die ÖBB teilt Züge an der Grenze. Der Zugzielanzeiger nennt trotzdem das echte Ziel.
+    direction: tidy(arrivals ? s.tripFrom?.name ?? '' : (/_at-Railway/.test(s.tripId) && s.headsign) || s.tripTo?.name || s.headsign || ''),
     origin: s.tripFrom && tidy(s.tripFrom.name), at, tz: c.tz, track: c.track, planTrack: c.planTrack,
-    cancelled: !!(s.cancelled || s.tripCancelled || s.place.cancelled), stopName: c.name, live: rt, until: arrivals ? s.tripFrom?.scheduledDeparture ?? s.tripFrom?.departure : s.tripTo?.scheduledArrival ?? s.tripTo?.arrival,
+    cancelled: !!(s.cancelled || s.tripCancelled || s.place.cancelled), stopName: c.name, live: rt,
     via: via && highlights(arrivals ? via.slice(1) : via.slice(0, -1)),
   }
 }
@@ -433,6 +434,8 @@ function better(a: Line, b: Line): Line {
   return good(a) !== good(b) ? (good(a) ? a : b) : a.name.length <= b.name.length ? a : b
 }
 
+/** An diesen Bahnhöfen teilen Datensätze durchgehende Züge */
+export const BORDER = /^(Hegyeshalom|B[řr]eclav|K[úu]ty|Dev[íi]nska Nov[áa] Ves|Marchegg|Tarvisio Boscoverde|Jesenice|Spielfeld-Stra[ßs]|Passau Hbf|Salzburg Hbf|Kufstein|Buchs ?\(?SG\)?|Lindau-Reutin|Brenner\b|Brennero|Chiasso|Domodossola|Basel Bad|Kehl|Aachen Hbf|Emmerich|Bad Bentheim|Frankfurt ?\(Oder\)|G[öo]rlitz|D[ěe][čc][íi]n|Cheb|Schirnding|Padborg|Flensburg|[ŠS]t[úu]rovo|Szob|L[őo]k[öo]sh[áa]za|Curtici|Z[áa]hony|Gy[ée]k[ée]nyes|Rosenbach|Villa Opicina|Ventimiglia|Modane|Irun|Hendaye|Bohum[íi]n|Zebrzydowice|Horn[íi] Dvo[řr]i[šs]t[ěe]|Summerau|Gm[üu]nd)/
 /** Grenzzüge stehen in mehreren Datensätzen. Es zählt der mit Echtzeit, ergänzt um Gleis und Betreiber. */
 export function mergeTwins(rows: BoardRow[]): BoardRow[] {
   const out: BoardRow[] = []
@@ -453,10 +456,9 @@ export function mergeTwins(rows: BoardRow[]): BoardRow[] {
     const o = out[i]
     const [best, other] = r.live && !o.live ? [r, o] : [o, r]
     // Ein Datensatz endet oft an der Grenze. Als Ziel zählt der, der weiter fährt.
-    const reach = (x: BoardRow) => (x.until ? Math.abs(Date.parse(x.until) - Date.parse(x.at.plan)) : 0)
-    const far = reach(other) > reach(best) + 60_000 ? other : best
+    const far = BORDER.test(best.direction) && !BORDER.test(other.direction) ? other : best
     out[i] = {
-      ...best, direction: far.direction, origin: far.origin ?? best.origin, until: far.until, track: best.track ?? other.track, planTrack: best.planTrack ?? other.planTrack, cancelled: best.cancelled,
+      ...best, direction: far.direction, origin: far.origin ?? best.origin, track: best.track ?? other.track, planTrack: best.planTrack ?? other.planTrack, cancelled: best.cancelled,
       via: best.via && best.via.length >= (other.via?.length ?? 0) ? best.via : other.via,
       line: { ...better(best.line, other.line), number: best.line.number ?? other.line.number, operator: best.line.operator ?? other.line.operator },
     }
