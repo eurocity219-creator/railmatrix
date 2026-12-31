@@ -136,8 +136,8 @@ describe('Benachrichtigungen', () => {
 describe('Ideen', () => {
   const reachOf = (xs: [string, number, number][]): Reach => ({ at: '50.836,4.336', limit: 480, time: iso(0), spots: xs.map(([id, minutes, trains]) => { const p = PLACES.find((q) => q.id === id)!; return { name: p.name, lat: p.at[0], lon: p.at[1], minutes, trains } }) }) as unknown as Reach
   it('findet Lille zwischen Brüssel und Paris', () => {
-    const out = reachOf([['lille', 38, 1], ['paris', 85, 1], ['ghent', 30, 1], ['amsterdam', 115, 1]].filter(([id]) => PLACES.some((p) => p.id === id)) as [string, number, number][])
-    const back = reachOf([['lille', 62, 1]])
+    const out = reachOf([['lille', 38, 1], ['paris', 85, 1], ['leuven', 25, 1], ['gent', 30, 1], ['amsterdam', 115, 1]].filter(([id]) => PLACES.some((p) => p.id === id)) as [string, number, number][])
+    const back = reachOf([['lille', 62, 1], ['leuven', 120, 1]])
     const paris = PLACES.find((p) => p.id === 'paris')!
     const list = candidates({ at: '50.8357,4.3365', name: 'Bruxelles-Midi', minutes: 300, time: iso(0), lang: 'de', pass: true, to: { at: paris.at.join(), name: 'Paris' } }, out, back)
     expect(list.map((c) => c.p.id)).toEqual(['lille'])

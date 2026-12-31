@@ -77,7 +77,8 @@ export function candidates(q: Ask, out: Reach, back?: Reach, places: Place[] = P
       onward = back && spotAt(back, p.at)?.minutes
       const [ab, ac, cb] = [distance([home[1], home[0]], [goal[1], goal[0]]), distance([home[1], home[0]], [p.at[1], p.at[0]]), distance([p.at[1], p.at[0]], [goal[1], goal[0]])]
       // Kein Zickzack: Der Umweg bleibt klein, in Kilometern und in Minuten
-      if (ac + cb > ab * 1.3 + 25) return []
+      // Und er führt näher ans Ziel: Löwen liegt von Brüssel aus nicht auf dem Weg nach Paris
+      if (ac + cb > ab * 1.3 + 25 || cb > ab) return []
       if (back && onward === undefined) return []
       if (onward !== undefined && direct !== undefined) {
         extra = Math.max(0, s.minutes + onward - direct)
