@@ -37,8 +37,17 @@ export function thin(list: ReachSpot[], cap = 6000): ReachSpot[] {
  * Fällt eine Anfrage aus, zählen die übrigen.
  */
 export async function reachBest(at: string, times: string[], minutes: number, arrive = false): Promise<Reach> {
-  const all = await Promise.allSettled(times.map((t) => reach(at, t, minutes, arrive)))
-  const good = all.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []))
-  if (!good.length) throw (all[0] as PromiseRejectedResult).reason
+  const good: Reach[] = []
+  let bad: unknown
+  // Höchstens zwei zugleich: Der Dienst ist gemeinnützig und bremst Stöße aus
+  for (let i = 0; i < times.length; i += 2) {
+    const pair = await Promise.allSettled(times.slice(i, i + 2).map((t) => reach(at, t, minutes, arrive).catch(async (e) => {
+      if (!(e instanceof UpstreamError) || e.kind !== 'busy') throw e
+      await new Promise((r) => setTimeout(r, 1500))
+      return reach(at, t, minutes, arrive)
+    })))
+    for (const r of pair) if (r.status === 'fulfilled') good.push(r.value); else bad = r.reason
+  }
+  if (!good.length) throw bad
   return { ...good[0], spots: thin(good.flatMap((r) => r.spots)) }
 }

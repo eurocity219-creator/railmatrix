@@ -22,7 +22,8 @@ if (process.env.APP !== 'split') {
   mkdirSync(watch, { recursive: true })
   await build({ entryPoints: [join(root, 'server/watch.ts')], bundle: true, minify: true, platform: 'node', format: 'esm', target: 'node22', banner: { js: "import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);" }, outfile: join(watch, 'index.mjs') })
   json(join(watch, '.vc-config.json'), {
-    runtime: 'nodejs22.x', handler: 'index.mjs', launcherType: 'Nodejs', shouldAddHelpers: false, maxDuration: 60, regions: ['fra1'],
+    // Der Empfänger braucht den gelesenen Inhalt und res.status, deshalb hier mit den Helfern von Vercel
+    runtime: 'nodejs22.x', handler: 'index.mjs', launcherType: 'Nodejs', shouldAddHelpers: true, maxDuration: 60, regions: ['fra1'],
     experimentalTriggers: [{ type: 'queue/v2beta', topic: 'fahrten', consumer: 'watch', retryAfterSeconds: 60 }],
   })
 }
