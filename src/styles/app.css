@@ -176,6 +176,7 @@ button:disabled { cursor: default; opacity: .55; }
 .track s { color: var(--muted); font-weight: 500; font-size: 15px; }
 .track.is-changed b { background: var(--bad); border-color: var(--bad); color: var(--paper); }
 .track.is-long { font-size: 14px; } .track.is-long b { max-width: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.track { flex-wrap: wrap; } .track small { flex-basis: 100%; text-align: center; font-size: 14px; font-weight: 600; color: var(--muted); }
 .track.is-empty { min-width: 30px; }
 .delay { font-weight: 700; } .delay.is-none { color: var(--muted); font-weight: 500; }
 

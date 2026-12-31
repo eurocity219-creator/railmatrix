@@ -90,7 +90,7 @@ function Ride({ trip, x, ab, an, j, at, reise, stale, free }: { trip: TripLeg; x
   const waiting = v.phase === 'later' || v.phase === 'soon' || v.phase === 'board'
   return (
     <div className="page live-page">
-      <LivePanel leg={trip} ab={v.from.name} an={v.to.name} sector={sec.all} name={<NameTag title={trip.line.title} />} tools={
+      <LivePanel leg={trip} ab={v.from.name} an={v.to.name} sector={v.from.sector ?? sec.all} name={<NameTag title={trip.line.title} />} tools={
         <div className="display-tools"><BackButton /><span className="grow" /><Bell list={bells} /><IconButton icon="save" fill={isSaved} pressed={isSaved} label={t(isSaved ? 'unsave' : 'save')} onClick={save} /><ShareButton title={`${trip.line.name}, ${v.from.name} – ${v.to.name}`} /></div>
       } />
       <Stale q={stale} />

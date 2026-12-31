@@ -48,6 +48,8 @@ export interface Call {
   dep?: Moment
   track?: string
   planTrack?: string
+  /** Abschnitt am Bahnsteig, zum Beispiel A–C */
+  sector?: string
   trackSrc?: SourceId
   /** Der ganze Halt entfällt */
   cancelled?: boolean
@@ -145,6 +147,8 @@ export interface BoardRow {
   tz?: string
   track?: string
   planTrack?: string
+  /** Abschnitt am Bahnsteig, zum Beispiel A–C */
+  sector?: string
   cancelled: boolean
   stopName: string
   via?: string[]

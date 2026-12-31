@@ -3,6 +3,7 @@ import type { BoardRow, Call, Check, Moment, Reason, SourceId, Trip } from '../.
 import { late } from '../delays.ts'
 import { lineNumber, matches } from './de.ts'
 import { type BoardUpdate, type Live, sameStop, type StopUpdate } from './types.ts'
+import { berth } from '../../shared/names.ts'
 
 const near = (a?: string, b?: string, min = 1) => !!a && !!b && Math.abs(Date.parse(a) - Date.parse(b)) <= min * 60_000
 
@@ -43,11 +44,13 @@ export function applyUpdates(trip: Trip, updates: StopUpdate[], src: SourceId): 
     const fresh = late(c.dep) ?? late(c.arr)
     // Weiß es die Landesquelle deutlich besser, stimmen auch die alten Werte dahinter nicht mehr
     shift = fresh !== undefined && Math.abs(fresh - (old ?? 0)) >= 3 ? { after: idx, minutes: fresh } : undefined
-    if (u.track && u.track !== c.track) {
-      c.planTrack = u.planTrack ?? c.planTrack ?? c.track
-      c.track = u.track
+    const [now, plan] = [berth(u.track), berth(u.planTrack)]
+    c.sector = now.sector ?? plan.sector ?? c.sector
+    if (now.track && now.track !== c.track) {
+      c.planTrack = plan.track ?? c.planTrack ?? c.track
+      c.track = now.track
       c.trackSrc = src
-    } else if (u.planTrack && !c.planTrack) c.planTrack = u.planTrack
+    } else if (plan.track && !c.planTrack) c.planTrack = plan.track
     if (u.cancelled) c.cancelled = true
     if (u.arrCancelled && c.arr) c.arrCancelled = true
     if (u.depCancelled && c.dep) c.depCancelled = true
@@ -141,9 +144,11 @@ export function mergeBoard(rows: BoardRow[], updates: BoardUpdate[], src: Source
       row.live = true
       row.src = src
     }
-    if (u.track) {
-      if (u.planTrack || (row.track && row.track !== u.track)) row.planTrack = u.planTrack ?? row.planTrack ?? row.track
-      row.track = u.track
+    const [now, plan] = [berth(u.track), berth(u.planTrack)]
+    row.sector = now.sector ?? plan.sector ?? row.sector
+    if (now.track) {
+      if (plan.track || (row.track && row.track !== now.track)) row.planTrack = plan.track ?? row.planTrack ?? row.track
+      row.track = now.track
     }
     if (u.cancelled) row.cancelled = true
     if (!row.line.number && u.number) row.line.number = u.number

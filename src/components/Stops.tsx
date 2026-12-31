@@ -64,7 +64,7 @@ export function Stops({ calls, mode, from, to, live, gone, inner }: { calls: Cal
               {!c.cancelled && c.noAlight && c.dep && i > 0 ? <small>{t('noAlighting')}</small> : null}
               {load ? <small className={`load is-${load}`}>{t(load === 1 ? 'load1' : load === 2 ? 'load2' : 'load3')}</small> : null}
             </span>
-            <span className="stop-track"><Track now={c.track} plan={c.planTrack} /></span>
+            <span className="stop-track"><Track now={c.track} plan={c.planTrack} sector={c.sector} /></span>
             {showTrace ? (
               <span className="stop-trace" aria-hidden="true">
                 <svg viewBox="0 0 100 100" preserveAspectRatio="none">

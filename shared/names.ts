@@ -13,3 +13,9 @@ export const sameStop = (a: string, b: string): boolean => {
   const y = plain(b)
   return !!x && !!y && (x === y || (Math.min(x.length, y.length) >= 4 && (x.startsWith(y) || y.startsWith(x))))
 }
+
+/** "8A-B", "12 C-F" → Gleis 8, Sektor A–B. Ein einzelner Buchstabe bleibt dran, denn "21A" ist oft ein eigenes Gleis. */
+export function berth(t?: string): { track?: string; sector?: string } {
+  const m = t?.trim().match(/^(\d{1,3}[a-z]?)\s*([A-H])\s*[-–]\s*([A-H])$/)
+  return m ? { track: m[1], sector: m[2] === m[3] ? m[2] : `${m[2]}–${m[3]}` } : { track: t }
+}

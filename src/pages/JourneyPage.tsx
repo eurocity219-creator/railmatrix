@@ -115,7 +115,7 @@ function Leg({ l }: { l: TripLeg }) {
       <div className="leg-end">
         <Time m={a.dep} tz={a.tz} cancelled={l.cancelled || a.cancelled} />
         <b>{a.name}</b>
-        <span className="leg-track"><span>{t('track')}</span><Track now={a.track} plan={a.planTrack} /></span>
+        <span className="leg-track"><span>{t('track')}</span><Track now={a.track} plan={a.planTrack} sector={a.sector} /></span>
       </div>
       <a className="leg-train" href={link}>
         <TrainName line={l.line} size="large" />
@@ -136,7 +136,7 @@ function Leg({ l }: { l: TripLeg }) {
       <div className="leg-end">
         <Time m={b.arr} tz={b.tz} cancelled={l.cancelled || b.cancelled} />
         <b>{b.name}</b>
-        <span className="leg-track"><span>{t('track')}</span><Track now={b.track} plan={b.planTrack} /></span>
+        <span className="leg-track"><span>{t('track')}</span><Track now={b.track} plan={b.planTrack} sector={b.sector} /></span>
       </div>
     </article>
   )

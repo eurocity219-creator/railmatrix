@@ -84,7 +84,7 @@ export function LivePanel({ leg, ab, an, compact, tools, sector, name }: { leg: 
           : <><span><b>{km(v.km)} km</b>{span(Math.max(0, v.toArr - v.toDep), t)}</span><span><b>{t('lvIn', { t: span(v.toDep, t) })}</b>{v.stops.length > 1 ? t('stopsN', { n: v.stops.length }) : v.stops.length ? t('stops1') : t('nonstop')}</span></>}
       </p>
       <div className="live-now" aria-live="polite">
-        {v.phase === 'cancelled' || v.phase === 'done' ? <span className="sign is-mark"><Icon name={v.phase === 'done' ? 'check' : 'warn'} size={compact ? 26 : 34} /></span> : <Sign now={side.track} plan={side.planTrack} sector={riding ? undefined : sector} place={riding ? shortName(v.to.name).split(/[\s-]/)[0] : undefined} />}
+        {v.phase === 'cancelled' || v.phase === 'done' ? <span className="sign is-mark"><Icon name={v.phase === 'done' ? 'check' : 'warn'} size={compact ? 26 : 34} /></span> : <Sign now={side.track} plan={side.planTrack} sector={riding ? v.to.sector : sector ?? v.from.sector} place={riding ? shortName(v.to.name).split(/[\s-]/)[0] : undefined} />}
         <p><strong>{go.head}</strong>{go.text ? <span>{go.text}</span> : null}{!compact && v.speed && v.phase === 'ride' ? <small>{t('lvSpeed', { n: v.speed })}</small> : null}</p>
       </div>
     </section>

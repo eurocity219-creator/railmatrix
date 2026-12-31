@@ -7,6 +7,7 @@ import { goodSub, look, memoryShelf, news, nextLook, type Post, pushApi, type Wa
 import { trainTitle } from '../server/titles.ts'
 import { LANDMARKS, passing } from '../shared/landmarks.ts'
 import { type LiveCard, liveView } from '../shared/live.ts'
+import { berth } from '../shared/names.ts'
 import { operatorInfo, OPERATORS } from '../shared/operators.ts'
 import { needsSeat, passRule, seatRule } from '../shared/pass.ts'
 import { PLACES } from '../shared/places.ts'
@@ -49,6 +50,13 @@ describe('Richtiger Zug', () => {
 
 const stop = (name: string, lon: number, arr?: number, dep?: number, x: Partial<Call> = {}): Call => ({ id: name, name, lat: 48, lon, tz: 'Europe/Vienna', cancelled: false, ...(arr !== undefined ? { arr: { plan: iso(arr) } } : {}), ...(dep !== undefined ? { dep: { plan: iso(dep) } } : {}), ...x }) as Call
 const leg = (calls: Call[], x: Partial<TripLeg> = {}): TripLeg => ({ type: 'trip', tripId: '20270110_x', line: line('RJ 1'), calls, live: true, cancelled: false, notices: [], ...x }) as TripLeg
+describe('Gleis und Sektor', () => {
+  it('trennt den Sektor vom Gleis', () => {
+    expect(berth('8A-B')).toEqual({ track: '8', sector: 'A–B' }); expect(berth('12 C-F')).toEqual({ track: '12', sector: 'C–F' })
+    expect(berth('21A')).toEqual({ track: '21A' }); expect(berth('1a')).toEqual({ track: '1a' }); expect(berth('Voie 3')).toEqual({ track: 'Voie 3' }); expect(berth(undefined)).toEqual({ track: undefined })
+  })
+  it('schreibt mehrere Namen lesbar', () => expect(trainTitle({ routeLongName: 'EC AVALA/BARTÓK BÉLA', tripId: '20261231_08:39_hu-x' })).toBe('Avala / Bartók Béla'))
+})
 describe('Live-Ansicht', () => {
   const l = leg([stop('A', 10, undefined, 0), stop('B', 11, 60, 65), stop('C', 13, 185)])
   it('kennt jede Phase', () => {

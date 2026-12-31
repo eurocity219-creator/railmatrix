@@ -112,7 +112,7 @@ export interface LiveCard {
   v: 1; id: string; train: string; title?: string; phase: Phase
   from: string; to: string; tzFrom?: string; tzTo?: string
   depPlan?: string; dep?: string; arrPlan?: string; arr?: string
-  track?: string; trackPlan?: string; trackTo?: string
+  track?: string; trackPlan?: string; trackTo?: string; /** Abschnitt am Bahnsteig */ sector?: string
   progress: number; km: number; kmDone: number; next?: string; nextAt?: string; nextTrack?: string
   /** Haben die Zeiten eine Echtzeitquelle? */
   live: boolean; updatedAt: string
@@ -122,7 +122,7 @@ export function liveCard(leg: TripLeg, now: number, ab?: string, an?: string): L
   return {
     v: 1, id: leg.tripId, train: leg.line.name, title: leg.line.title, phase: v.phase, from: v.from.name, to: v.to.name, tzFrom: v.from.tz, tzTo: v.to.tz,
     depPlan: v.from.dep?.plan, dep: v.from.dep?.live, arrPlan: v.to.arr?.plan, arr: v.to.arr?.live,
-    track: v.from.track ?? v.from.planTrack, trackPlan: v.from.planTrack, trackTo: v.to.track ?? v.to.planTrack,
+    track: v.from.track ?? v.from.planTrack, trackPlan: v.from.planTrack, sector: v.from.sector, trackTo: v.to.track ?? v.to.planTrack,
     progress: Math.round(v.progress * 1000) / 1000, km: Math.round(v.km), kmDone: Math.round(v.kmDone),
     next: v.next?.name, nextAt: v.next && (v.next.arr?.live ?? v.next.arr?.plan ?? v.next.dep?.live ?? v.next.dep?.plan), nextTrack: v.next?.track ?? v.next?.planTrack,
     live: leg.live, updatedAt: new Date(now).toISOString(),

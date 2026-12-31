@@ -6,8 +6,9 @@ import { transitous } from './motis.ts'
 import { type Enqueue, look, type Lookup, type Post } from './push.ts'
 
 export const TOPIC = 'fahrten'
+// Die Nachricht gehört zur Version, die sie verschickt hat. "follow" ist für dieses Projekt noch nicht freigeschaltet.
 let queue: Queue | undefined
-const line = () => (queue ??= new Queue())
+const line = () => (queue ??= new Queue({ routing: 'pin' }))
 export const lookup: Lookup = async (id, lang) => (await insight(transitous, id, lang)).trip
 export const enqueue: Enqueue = async (m, delay) => {
   if (!process.env.VERCEL) return

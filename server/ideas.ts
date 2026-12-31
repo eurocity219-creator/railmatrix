@@ -142,9 +142,11 @@ export async function ideas(q: Ask, think: Think | undefined = gateway, places: 
   const later = (min: number) => new Date(Date.parse(q.time) + min * 60_000).toISOString()
   const [out, back] = await Promise.all([
     reachBest(q.at, [0, 45, 90].map(later), Math.max(q.minutes, q.to ? 480 : 0)),
-    // Von wo erreicht man das Ziel noch am selben Abend?
-    q.to ? reachBest(q.to.at, [600, 660, 720].map(later), 480, true).catch(() => undefined) : undefined,
+    // Vom Ziel aus gesehen: Züge brauchen in beide Richtungen fast gleich lang, und so genügt eine Abfrage für alle Orte
+    q.to ? reachBest(q.to.at, [0, 60, 120].map(later), 480).catch((e) => { console.warn('[ideen] Rückrichtung', e instanceof Error ? e.message : e); return undefined }) : undefined,
   ])
+  // Ohne die zweite Hälfte wären es keine Zwischenstopps, sondern Umwege
+  if (q.to && !back) throw new UpstreamError('upstream', 'Weg zum Ziel nicht abrufbar')
   const list = candidates(q, out, back, places)
   if (!list.length) throw new UpstreamError('not_found', 'Kein passender Ort')
   const de = q.lang === 'de'

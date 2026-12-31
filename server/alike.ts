@@ -65,6 +65,12 @@ export function portionsOf(r: BoardRow, raw: BoardRow[]): Portion[] | undefined 
   return list
 }
 
+/** Die ÖBB-Daten enden an der Grenze. Hat ein Zugteil seine eigene Nummer, gilt das Ziel, das am Bahnsteig steht. */
+function named(list: Portion[] | undefined, rows: BoardRow[], r: BoardRow): Portion[] | undefined {
+  if (!list || new Set(list.map((p) => p.line)).size < list.length) return list
+  return list.map((p) => { const o = rows.find((x) => x.line.name === p.line && Math.abs(ms(x.at.plan) - ms(r.at.plan)) <= 120_000); return o?.direction ? { ...p, to: o.direction } : p })
+}
+
 /** Fernzüge der nächsten Stunden. Ohne sie fehlt am großen Bahnhof oft der schnellere Zug, weil vierzig S-Bahnen davor stehen. */
 export function farRows(b: Backend, center: string, time: string | undefined, lang: string): Promise<BoardRow[]> {
   const slot = Math.floor((time ? ms(time) : Date.now()) / 120_000)
@@ -77,7 +83,7 @@ export function markBoard(rows: BoardRow[], raw: BoardRow[], far: BoardRow[]) {
   const all = mergeTwins([...raw, ...far])
   for (const r of rows) {
     if (r.cancelled) continue
-    r.portions = portionsOf(r, [...raw, ...far])
+    r.portions = named(portionsOf(r, [...raw, ...far]), all, r)
     r.detour = detourOf(r, all, undefined, FAR.test(r.line.mode) ? 25 : 75)
   }
 }
@@ -94,7 +100,7 @@ export async function alike(b: Backend, q: { center: string; id: string; number?
   if (!me) return out
   const rows = mergeTwins(raw)
   const self = rows.find((r) => r.tripId === me.tripId || (Math.abs(ms(r.at.plan) - ms(me.at.plan)) <= 120_000 && (r.line.number ? r.line.number === me.line.number : r.line.name === me.line.name && r.direction === me.direction))) ?? me
-  out.portions = portionsOf(me, raw)
+  out.portions = named(portionsOf(me, raw), rows, me)
   out.detour = detourOf(me, rows, q.to, 15)
   const mine = reach(me, q.to) ?? reach(self, q.to)
   const track = self.track ?? self.planTrack

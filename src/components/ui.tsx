@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
-import type { BoardRow, Line, Moment } from '../../shared/types.ts'
+import type { Line, Moment } from '../../shared/types.ts'
 import type { Query, RequestError } from '../lib/api.ts'
 import { best, clock, late } from '../lib/format.ts'
 import { type Key, useT } from '../lib/i18n.ts'
@@ -43,7 +43,7 @@ export function Delay({ minutes, cancelled, live = true }: { minutes?: number; c
   return <span className="delay is-good">{t('onTime')}</span>
 }
 
-export function Track({ now, plan }: Pick<BoardRow, 'track'> & { now?: string; plan?: string }) {
+export function Track({ now, plan, sector }: { now?: string; plan?: string; sector?: string }) {
   const t = useT()
   const track = now ?? plan
   if (!track) return <span className="track is-empty" />
@@ -53,6 +53,7 @@ export function Track({ now, plan }: Pick<BoardRow, 'track'> & { now?: string; p
       <span className="visually-hidden">{changed ? t('trackChange', { a: plan!, b: now! }) : t('track')} </span>
       {changed ? <s aria-hidden="true">{plan}</s> : null}
       <b aria-hidden={changed || undefined}>{track}</b>
+      {sector ? <small><span className="visually-hidden">{t('sector')} </span>{sector}</small> : null}
     </span>
   )
 }

@@ -2,7 +2,7 @@
 import type {
   Basis, BoardRow, Call, Journey, Leg, Line, MapTrain, Mode, Moment, Notice, Station, Trip, TripLeg,
 } from '../shared/types.ts'
-import { sameStop } from '../shared/names.ts'
+import { berth, sameStop } from '../shared/names.ts'
 import { countryAt, countryOf } from './country.ts'
 import { lineName } from './lines.ts'
 import { load, query } from './http.ts'
@@ -257,7 +257,7 @@ export function toCall(p: MPlace, rt: boolean): Call {
     country: countryOf(p.stopId, p.lat, p.lon), tz: p.tz,
     arr: moment(p.scheduledArrival, p.arrival, rt, p.arrivalTimestampReason),
     dep: moment(p.scheduledDeparture, p.departure, rt, p.departureTimestampReason),
-    track: cleanTrack(p.track), planTrack: cleanTrack(p.scheduledTrack),
+    ...berth(cleanTrack(p.track)), planTrack: berth(cleanTrack(p.scheduledTrack)).track,
     cancelled: p.cancelled || undefined,
     noBoard: p.pickupType === 'NOT_ALLOWED' || undefined, noAlight: p.dropoffType === 'NOT_ALLOWED' || undefined,
   }
@@ -385,7 +385,7 @@ export function toRow(s: MStopTime, arrivals: boolean): BoardRow | undefined {
     tripId: s.tripId, line: lineName(toLine(s), s.tripFrom ? tidy(s.tripFrom.name) : undefined, s.tripTo ? tidy(s.tripTo.name) : undefined, s.tripId),
     // Die ÖBB teilt Züge an der Grenze. Der Zugzielanzeiger nennt trotzdem das echte Ziel.
     direction: tidy(arrivals ? s.tripFrom?.name ?? '' : (/_at-Railway/.test(s.tripId) && s.headsign) || s.tripTo?.name || s.headsign || ''),
-    origin: s.tripFrom && tidy(s.tripFrom.name), at, tz: c.tz, track: c.track, planTrack: c.planTrack,
+    origin: s.tripFrom && tidy(s.tripFrom.name), at, tz: c.tz, track: c.track, planTrack: c.planTrack, sector: c.sector,
     cancelled: !!(s.cancelled || s.tripCancelled || s.place.cancelled), stopName: c.name, live: rt,
     via: via && highlights(arrivals ? via.slice(1) : via.slice(0, -1)),
     path: arrivals ? undefined : s.nextStops?.flatMap((p) => (p.cancelled || !(p.arrival ?? p.scheduledArrival) ? [] : [{ n: tidy(p.name), t: (p.arrival ?? p.scheduledArrival)! }])),

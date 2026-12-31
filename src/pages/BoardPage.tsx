@@ -185,7 +185,7 @@ function Row({ r, head, active, here, arrivals }: { r: BoardRow; head?: string; 
         {r.line.title ? <span className="board-name">{r.line.title}</span> : null}
         {show ? <span className="board-reason">{en ? reason.textEn ?? reason.text : reason.text}</span> : null}
       </span>
-      {r.cancelled ? <span className="board-gone">{t('cancelled')}</span> : <Track now={r.track} plan={r.planTrack} />}
+      {r.cancelled ? <span className="board-gone">{t('cancelled')}</span> : <Track now={r.track} plan={r.planTrack} sector={r.sector} />}
     </>
   )
   return (
