@@ -2,7 +2,8 @@
  * Was sagen die Bahnen zum Teilen einer Fahrt auf mehrere Tickets?
  * Nur Länder mit nachgelesener Quelle haben eine Aussage. Alle anderen gelten als ungeprüft.
  */
-export type Verdict = 'yes' | 'no' | 'unknown'
+/** maybe: kein Verbot, aber auch kein klares Ja */
+export type Verdict = 'yes' | 'no' | 'maybe' | 'unknown'
 export interface Rule { verdict: Verdict; short: string; text: string; source?: { name: string; url: string }; checked?: string }
 
 export const RULES: Record<string, Rule> = {
@@ -22,9 +23,19 @@ export const RULES: Record<string, Rule> = {
     source: { name: 'ÖBB, Handbuch für Reisen ins Ausland, A.1.4.1.1.9', url: 'https://www.oebb.at/static/tarife/de/handbuch_fuer_reisen_mit_den_oebb_ins_ausland/index.html' }, checked: '31.12.2026',
   },
   DE: {
-    verdict: 'unknown', short: 'Kein Verbot gefunden, getrennte Verträge',
+    verdict: 'maybe', short: 'Kein Verbot gefunden, getrennte Verträge',
     text: 'In den Beförderungsbedingungen der DB steht je Fahrkarte ein eigener Vertrag. Ein Verbot haben wir im gelesenen Teil nicht gefunden. Verpasst du wegen des einen Tickets das andere, hast du keinen Anspruch.',
     source: { name: 'DB, Beförderungsbedingungen, Stand 1. Oktober 2026, 1.3.4', url: 'https://assets.static-bahn.de/dam/jcr:14f7b692-e309-429c-915e-d172cf5ed11a/Bef%C3%B6rderungsbedingungen%20der%20DB%20AG%20-%20Stand%2001.10.2026.e5cf3eddb2d78598b0746754f41a3d03.pdf' }, checked: '31.12.2026',
+  },
+  CZ: {
+    verdict: 'maybe', short: 'Nicht empfohlen, aber möglich',
+    text: 'Die ČD rät davon ab, ein Inlandsticket mit einem internationalen Ticket zu verbinden, und bietet es am Schalter nicht an. Verlangst du es ausdrücklich, stellt sie beide aus. Es sind getrennte Verträge. Das stand so in der Fassung von April 2022, die aktuelle Fassung konnten wir an dieser Stelle nicht lesen.',
+    source: { name: 'ČD, Sonderbestimmungen ZUJ, Punkt 2.3.6, Fassung ab 1. April 2022', url: 'https://md.gov.cz/getattachment/9ff433e2-d73b-4f21-b455-32b12983b603/ZUJ_zmena-c-25.pdf.aspx' }, checked: '31.12.2026',
+  },
+  CH: {
+    verdict: 'yes', short: 'Aneinander anschließende Billette sind vorgesehen',
+    text: 'Der Schweizer Tarif kennt mehrere Billette für eine Fahrt. Endet eines an der Grenze eines Tarifverbunds, gilt es nur bis zum letzten Halt, an dem der Zug dort wirklich stehen bleibt. Erst ab da gilt das nächste.',
+    source: { name: 'Alliance SwissPass, Tarif T601, Ziffern 3.1.5 und 8.3, Ausgabe 13. Dezember 2026', url: 'https://www.allianceswisspass.ch/de/?section=Downloads&download=16350' }, checked: '31.12.2026',
   },
 }
 export const ruleFor = (country?: string): Rule =>
