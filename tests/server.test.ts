@@ -145,7 +145,9 @@ describe('Doppelte Datensätze', () => {
       { ...base, tripId: 'x', line: { name: 'EN 462', category: 'EN', number: '462', mode: 'night' }, at: { plan: '2026-12-30T22:28:00Z', basis: 'plan' }, live: false },
     ])
     expect(r).toMatchObject({ tripId: 'hu', track: '8', live: true, line: { operator: 'ÖBB' } })
-    expect(rest).toHaveLength(1)
+    // EN 462 zur selben Minute ans selbe Ziel ist derselbe Zug
+    expect(r.line.name).toBe('EN 462')
+    expect(rest).toHaveLength(0)
   })
 })
 

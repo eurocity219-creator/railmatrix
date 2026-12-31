@@ -38,7 +38,8 @@ function toReason(s: NoSituation): Reason[] {
   const text = say(s.summary) ?? say(s.description)
   if (!text) return []
   const all = [...(s.summary ?? []), ...(s.description ?? [])].map((m) => m.value).join(' ')
-  return [{ text, textEn: say(s.summary, 'en') ?? say(s.description, 'en'), src: 'no', kind: isCause(all) ? 'delay' : 'info' }]
+  // Norwegisch hilft hier kaum jemandem, Englisch schon
+  return [{ text: say(s.summary, 'en') ?? say(s.description, 'en') ?? text, textEn: say(s.summary, 'en') ?? say(s.description, 'en'), src: 'no', kind: isCause(all) ? 'delay' : 'info' }]
 }
 
 export const norway: Source = {

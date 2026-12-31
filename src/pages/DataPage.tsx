@@ -9,6 +9,17 @@ import { settings } from '../lib/store.ts'
 const GIVES: Record<string, Key> = { routes: 'gRoutes', timetable: 'gTimetable', realtime: 'gRealtime', notices: 'gNotices', reasons: 'gReasons', tracks: 'gTracks', load: 'gLoad', formation: 'gFormation', vehicles: 'gVehicles' }
 const STATIC = import.meta.env.VITE_DEMO_ONLY === '1'
 
+/** Name, Adresse, wofür, Lizenz */
+const MAPS: [string, string, Key, string][] = [
+  ['OpenStreetMap, OpenFreeMap', 'https://openfreemap.org/', 'mapsTiles', 'ODbL'],
+  ['Sentinel-2 cloudless, EOX', 'https://s2maps.eu/', 'mapsSat', 'CC BY-NC-SA 4.0'],
+  ['basemap.at', 'https://basemap.at/', 'mapsAt', 'CC BY 4.0'],
+  ['swisstopo SWISSIMAGE', 'https://www.swisstopo.admin.ch/de/orthobilder-swissimage-10-cm', 'mapsCh', '© swisstopo'],
+  ['Terrain Tiles', 'https://registry.opendata.aws/terrain-tiles/', 'mapsDem', 'Open Data'],
+  ['Wikimedia Commons, Wikipedia', 'https://commons.wikimedia.org/', 'mapsPhoto', 'CC'],
+  ['trainline-eu/stations', 'https://github.com/trainline-eu/stations', 'mapsStations', 'ODbL'],
+]
+
 export function DataPage() {
   const t = useT()
   const s = useSyncExternalStore(settings.subscribe, settings.get)
@@ -43,6 +54,11 @@ export function DataPage() {
         </section>
         <Cover t={t} on={!s.demo} />
         <section className="block"><h2>{t('limits')}</h2><ul className="plain"><li>{t('limit1')}</li><li>{t('limit2')}</li><li>{t('limit3')}</li></ul></section>
+        <section className="block">
+          <h2>{t('mapsTitle')}</h2>
+          <ul className="source-list is-plain">{MAPS.map(([name, url, what, licence]) => <li key={name}><a href={url} target="_blank" rel="noreferrer"><b>{name}</b></a><span className="source-state">{licence}</span><small>{t(what)}</small></li>)}</ul>
+        </section>
+        <section className="block"><h2>{t('privacy')}</h2><ul className="plain"><li>{t('privacy1')}</li><li>{t('privacy2')}</li><li>{t('privacy3')}</li></ul></section>
         <section className="block">
           <h2>{t('about')}</h2>
           <p>{t('aboutText')}</p>

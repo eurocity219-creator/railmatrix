@@ -434,6 +434,7 @@ function better(a: Line, b: Line): Line {
   return good(a) !== good(b) ? (good(a) ? a : b) : a.name.length <= b.name.length ? a : b
 }
 
+const LONG = /^(highspeed|longdistance|night)$/
 /** An diesen Bahnhöfen teilen Datensätze durchgehende Züge */
 export const BORDER = /^(Hegyeshalom|B[řr]eclav|K[úu]ty|Dev[íi]nska Nov[áa] Ves|Marchegg|Tarvisio Boscoverde|Jesenice|Spielfeld-Stra[ßs]|Passau Hbf|Salzburg Hbf|Kufstein|Buchs ?\(?SG\)?|Lindau-Reutin|Brenner\b|Brennero|Chiasso|Domodossola|Basel Bad|Kehl|Aachen Hbf|Emmerich|Bad Bentheim|Frankfurt ?\(Oder\)|G[öo]rlitz|D[ěe][čc][íi]n|Cheb|Schirnding|Padborg|Flensburg|[ŠS]t[úu]rovo|Szob|L[őo]k[öo]sh[áa]za|Curtici|Z[áa]hony|Gy[ée]k[ée]nyes|Rosenbach|Villa Opicina|Ventimiglia|Modane|Irun|Hendaye|Bohum[íi]n|Zebrzydowice|Horn[íi] Dvo[řr]i[šs]t[ěe]|Summerau|Gm[üu]nd)/
 /** Grenzzüge stehen in mehreren Datensätzen. Es zählt der mit Echtzeit, ergänzt um Gleis und Betreiber. */
@@ -447,7 +448,7 @@ export function mergeTwins(rows: BoardRow[]): BoardRow[] {
       // Ein Datensatz nennt den Zug nur "IC", der andere "IC 282": gleiche Minute, gleiches Gleis, gleicher Weg
       if (!o.line.number !== !r.line.number && o.line.category === r.line.category && o.at.plan === r.at.plan && !!o.track && o.track === r.track && isRail(o.line.mode)) return true
       // Kurze Nummern sind oft Liniennummern: Jeder Flytoget heißt "1", egal wohin
-      return o.line.number && r.line.number ? o.line.number === r.line.number && isRail(o.line.mode) === isRail(r.line.mode) && (o.line.number.length > 2 || facing) : o.line.name === r.line.name && o.direction === r.direction && o.track === r.track && o.at.plan === r.at.plan
+      return o.line.number && r.line.number ? o.line.number === r.line.number && isRail(o.line.mode) === isRail(r.line.mode) && (o.line.number.length > 2 || facing || (LONG.test(o.line.mode) && LONG.test(r.line.mode) && /^\p{L}{2,3} \d+$/u.test(o.line.name) && /^\p{L}{2,3} \d+$/u.test(r.line.name) && (!o.track || !r.track || o.track === r.track))) : o.line.name === r.line.name && o.direction === r.direction && o.track === r.track && o.at.plan === r.at.plan
     })
     if (i < 0) {
       out.push(r)
@@ -462,6 +463,15 @@ export function mergeTwins(rows: BoardRow[]): BoardRow[] {
       via: best.via && best.via.length >= (other.via?.length ?? 0) ? best.via : other.via,
       line: { ...better(best.line, other.line), number: best.line.number ?? other.line.number, operator: best.line.operator ?? other.line.operator },
     }
+  }
+  // Kurswagen haben eigene, fünfstellige Nummern, hängen aber am selben Zug. Was sie über die Echtzeit wissen, bleibt.
+  const coach = (r: BoardRow) => LONG.test(r.line.mode) && /^\d{5}$/.test(r.line.number ?? '')
+  const lead = (r: BoardRow) => out.findIndex((o) => !coach(o) && o.at.plan === r.at.plan && o.direction === r.direction && o.line.category === r.line.category)
+  for (const r of out.filter(coach)) {
+    const i = lead(r)
+    if (i < 0) continue
+    if (r.live && !out[i].live) out[i] = { ...r, line: { ...out[i].line, operator: out[i].line.operator ?? r.line.operator }, track: r.track ?? out[i].track }
+    out.splice(out.indexOf(r), 1)
   }
   return out
 }

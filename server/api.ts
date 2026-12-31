@@ -322,6 +322,7 @@ const ABOUT: Record<string, Pick<SourceStatus, 'name' | 'area' | 'gives' | 'keyl
   be: { name: 'iRail', area: 'BE', gives: ['realtime', 'tracks', 'notices', 'vehicles'], keyless: true, url: 'https://docs.irail.be/' },
   fi: { name: 'Digitraffic', area: 'FI', gives: ['realtime', 'reasons', 'tracks', 'vehicles'], keyless: true, url: 'https://www.digitraffic.fi/en/railway-traffic/' },
   ie: { name: 'Irish Rail', area: 'IE', gives: ['realtime'], keyless: true, url: 'https://api.irishrail.ie/realtime/' },
+  gb: { name: 'National Rail Darwin', area: 'GB', gives: ['realtime', 'reasons', 'tracks'], keyless: false, url: 'https://raildata.org.uk/' },
   no: { name: 'Entur', area: 'NO', gives: ['realtime', 'reasons', 'tracks'], keyless: true, url: 'https://developer.entur.org/' },
 }
 async function sources(b: Backend): Promise<SourceStatus[]> {

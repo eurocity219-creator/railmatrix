@@ -18,7 +18,7 @@ import { savedTrains, settings } from '../lib/store.ts'
 import { resultsLink } from './Search.tsx'
 
 export const SOURCE_NAME: Record<SourceId, string> = {
-  transitous: 'Transitous', dbf: 'DBF (DB IRIS)', db: 'Deutsche Bahn', ch: 'opendata.ch', fi: 'Digitraffic', no: 'Entur', be: 'iRail', ie: 'Irish Rail', at: 'Verkehrsauskunft Österreich', own: 'RailMatrix', demo: 'Demo',
+  transitous: 'Transitous', dbf: 'DBF (DB IRIS)', db: 'Deutsche Bahn', ch: 'opendata.ch', fi: 'Digitraffic', no: 'Entur', be: 'iRail', ie: 'Irish Rail', gb: 'National Rail Darwin', at: 'Verkehrsauskunft Österreich', own: 'RailMatrix', demo: 'Demo',
 }
 
 function position(trip: Trip, now: number, t: T): { text: string; next?: string } {

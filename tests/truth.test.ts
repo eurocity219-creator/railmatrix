@@ -15,6 +15,7 @@ const soon = (min: number) => new Date(Math.floor(Date.now() / 60_000) * 60_000 
 const m = (plan: string, late?: number, basis: Moment['basis'] = 'predicted'): Moment => (late === undefined ? { plan, basis: 'plan' } : { plan, live: new Date(Date.parse(plan) + late * 60_000).toISOString(), basis })
 const call = (name: string, arr?: Moment, dep?: Moment, more: Partial<Call> = {}): Call => ({ id: name, name, lat: 50, lon: 9, arr, dep, ...more })
 const trip = (calls: Call[], name = 'ICE 1612', number = '1612'): Trip => ({ type: 'trip', tripId: 't', line: { name, category: name.split(' ')[0], number, mode: 'highspeed' }, calls, live: false, cancelled: false, notices: [], updatedAt: '' })
+const far = (r: BoardRow): BoardRow => ({ ...r, line: { ...r.line, mode: 'longdistance' } })
 const row = (name: string, number: string | undefined, plan: string, direction: string, more: Partial<BoardRow> = {}): BoardRow => ({ tripId: `${name}-${direction}`, line: { name, category: name.replace(/\d.*/, '').trim(), number, mode: 'suburban' }, direction, at: m(plan), cancelled: false, stopName: '', live: false, ...more })
 
 describe('Falsche Auskünfte bleiben behoben', () => {
@@ -79,6 +80,8 @@ describe('Falsche Auskünfte bleiben behoben', () => {
   it('legt nur dieselbe Fahrt zusammen', () => {
     const plan = soon(20)
     expect(mergeTwins([row('FLY1', '1', plan, 'Oslo Lufthavn', { track: '13' }), row('FLY1', '1', plan, 'Drammen', { track: '3' })])).toHaveLength(2)
+    expect(mergeTwins([row('D 40749', '40749', plan, 'Wien Westbahnhof'), row('D 346', '346', plan, 'Wien Westbahnhof'), row('D 40007', '40007', plan, 'Wien Westbahnhof')].map(far)).map((r) => r.line.name)).toEqual(['D 346'])
+    expect(mergeTwins([row('RJX 63', '63', plan, 'Salzburg Hbf'), row('IC 63', '63', plan, 'München Hbf')].map(far))).toHaveLength(1)
     expect(mergeTwins([row('EC 163', '163', plan, 'Graz Hbf'), row('EC 163', '163', plan, 'Buchs SG')])).toHaveLength(1)
   })
   it('behält den Betriebstag nach Mitternacht', () => {

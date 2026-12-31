@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { account, memoryVault, vaultCheck } from '../server/account.ts'
 import { beFormation } from '../server/enrich/be.ts'
 import { crossCheck } from '../server/enrich/merge.ts'
+import { crsFor, gbReason, gbStops, gbUpdates } from '../server/enrich/gb.ts'
 import { fiFormation } from '../server/enrich/fi.ts'
 import { lineName } from '../server/lines.ts'
 import { decodePolyline, encodePolyline } from '../server/polyline.ts'
@@ -126,6 +127,29 @@ it('prüft den Speicher, ohne etwas zu hinterlassen', async () => {
   const kept: string[] = []
   expect(await vaultCheck({ ...v, write: async (id, d) => { kept.push(id); await v.write(id, d) } })).toMatchObject({ ok: true })
   expect(await v.read(kept[0])).toBeUndefined()
+})
+
+describe('Großbritannien', () => {
+  const near = Date.parse('2026-12-31T10:00:00Z')
+  const board = { trainServices: [
+    { std: '10:00', etd: '10:07', platform: '4', operator: 'LNER', destination: [{ locationName: 'Edinburgh Waverley' }], delayReason: 'This service has been delayed by a points failure', subsequentCallingPoints: [{ callingPoint: [{ locationName: 'York', crs: 'YRK', st: '11:52', et: '11:58' }, { locationName: 'Edinburgh Waverley', st: '14:20', et: 'On time' }] }] },
+    { std: '10:03', etd: 'On time', destination: [{ locationName: 'Leeds' }] },
+    { std: '10:06', etd: 'Cancelled', isCancelled: true, destination: [{ locationName: 'Cambridge' }], cancelReason: 'This train has been cancelled because of a shortage of train crew' },
+    { std: '10:12', etd: 'Delayed', destination: [{ locationName: 'Hull' }] },
+  ] }
+  it('liest Prognose, Gleis und Grund', () => {
+    const [a, b, c, d] = gbUpdates(board, false, near)
+    expect(a).toMatchObject({ plan: '2026-12-31T10:00:00.000Z', live: '2026-12-31T10:07:00.000Z', track: '4', reasons: [{ text: 'Weichenstörung', textEn: 'A points failure' }] })
+    expect(b.live).toBe(b.plan)
+    expect(c).toMatchObject({ cancelled: true, live: undefined, reasons: [{ text: 'Fehlendes Personal' }] })
+    expect(d.live).toBeUndefined()
+    expect(gbStops(a.service, near)[0]).toMatchObject({ name: 'York', planDep: '2026-12-31T11:52:00.000Z', dep: { at: '2026-12-31T11:58:00.000Z', seen: false } })
+  })
+  it('lässt unbekannte Gründe stehen und findet das Bahnhofskürzel', () => {
+    expect(gbReason('This train has been delayed by a swan on the line')[0].text).toBe('A swan on the line')
+    expect(crsFor(51.5308, -0.1238)).toBe('KGX')
+    expect(crsFor(48.18, 16.37)).toBeUndefined()
+  })
 })
 
 describe('Kurztext', () => {
