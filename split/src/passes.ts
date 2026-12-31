@@ -11,8 +11,8 @@ export interface Pass {
   id: PassId; name: string; country: string; text: string; source: Source
   /** Gilt nur in Nahverkehrszügen */
   regional?: boolean
-  /** Bahnhöfe im Ausland, bis zu denen die Karte noch gilt */
-  gates: RegExp
+  /** Lage der Bahnhöfe im Ausland, bis zu denen die Karte noch gilt. Namen taugen nicht: Buchs SG heißt in manchen Daten nur Buchs. */
+  gates: [number, number][]
   /** Was zum Weiterfahren ins jeweilige Land passt */
   tips: Record<string, Tip>
 }
@@ -25,7 +25,7 @@ export const PASSES: Pass[] = [
   {
     id: 'klima', name: 'KlimaTicket Ö', country: 'AT',
     text: 'Gilt in ganz Österreich, dazu bis Buchs SG, St. Margrethen, Lindau-Reutin, Passau, Simbach, Tarvisio Boscoverde, San Candido, Brenner und Sopron.',
-    gates: /^(buchs sg|st\.? ?margrethen|lindau.*reutin|passau (hbf|hauptbahnhof)|simbach|tarvisio|san candido|innichen|brenner|sopron$)/i,
+    gates: [[47.169, 9.4785], [47.4532, 9.6383], [47.5525, 9.7029], [48.5738, 13.4491], [48.263, 13.0231], [46.5065, 13.6074], [46.7345, 12.2788], [47.0023, 11.5054], [47.6783, 16.5869]],
     source: { name: 'KlimaTicket Ö, AGB ab 1. Jänner 2026, Punkt 4.3 und Anhang 1', url: 'https://www.klimaticket.at/agb/klimaticket-oe/' },
     tips: {
       CZ: { text: 'Die ČD beschreibt das selbst: Das KlimaTicket gilt bis zur Staatsgrenze und lässt sich dort mit einem ČD-Ticket verbinden. Kauf es ab dem Grenzpunkt, nicht erst ab dem ersten tschechischen Bahnhof.', source: { name: 'ČD, Tarif TPPM, Punkt 139, Fassung ab 14. Dezember 2025', url: 'https://www.cd.cz/assets/info/cim-se-ridime/tppm_zmena4_final.pdf' } },
@@ -38,7 +38,7 @@ export const PASSES: Pass[] = [
   {
     id: 'dticket', name: 'Deutschland-Ticket', country: 'DE', regional: true,
     text: 'Gilt in ganz Deutschland im Nahverkehr, dazu bis Salzburg, Kufstein und Schaffhausen. Nicht in ICE, IC, EC und RJ, von wenigen freigegebenen Abschnitten abgesehen.',
-    gates: /^(salzburg (hbf|hauptbahnhof)|kufstein|schaffhausen)/i,
+    gates: [[47.813, 13.0457], [47.5838, 12.166], [47.6983, 8.6328]],
     source: { name: 'bahn.de, Nutzung des Deutschland-Tickets', url: 'https://www.bahn.de/bahnbusiness/faq/gk/angebot/zeitkarten/deutschland-ticket/nutzung' },
     tips: {
       DE: { text: 'In diesem Zug gilt das Deutschland-Ticket nicht, im Nahverkehr schon. Mischst du beides, schalte auf bahn.de „Alle Reisenden besitzen ein Deutschland-Ticket“ ein, dann kaufst du nur den Teil im Fernverkehr.', source: { name: 'bahn.de, Fragen zum Deutschland-Ticket', url: 'https://www.bahn.de/bahnbusiness/faq/gk/angebot/zeitkarten/deutschland-ticket' } },
@@ -47,7 +47,7 @@ export const PASSES: Pass[] = [
   {
     id: 'ga', name: 'GA', country: 'CH',
     text: 'Gilt in den Zügen der SBB und der meisten anderen Bahnen in der Schweiz, dazu durch den Simplon bis Domodossola.',
-    gates: /^domodossola/i,
+    gates: [[46.1154, 8.2965]],
     source: { name: 'SBB, Fragen und Antworten zum GA', url: 'https://www.sbb.ch/de/abos-billette/abonnemente/ga/ga-im-ueberblick/fragen-antworten-ga.html' },
     tips: {
       '*': { text: 'Gib beim Kauf dein GA an. Bei Fahrten ins Ausland senkt es in der Regel den Preis für den Schweizer Teil.', source: { name: 'SBB, GA-Vorteile', url: 'https://www.sbb.ch/de/billette-angebote/abos/ga/ga-preise/ga-vorteile.html' } },
@@ -69,6 +69,7 @@ export const OFFERS: Offer[] = [
 ]
 
 const rides = (j: Journey) => j.legs.filter((l): l is TripLeg => l.type === 'trip')
+const near = (c: Call, list: [number, number][]) => list.some(([a, b]) => Math.hypot((c.lat - a) * 111.3, (c.lon - b) * 111.3 * Math.cos((a * Math.PI) / 180)) < 0.9)
 const LOCAL = new Set(['regional', 'regionalfast', 'suburban', 'subway', 'tram', 'bus', 'ferry'])
 /** Name des ersten Halts hinter der Grenze zwischen zwei Ländern, egal in welche Richtung */
 function borderStop(j: Journey, home: string, abroad: string): string | undefined {
@@ -88,7 +89,7 @@ export function hop(a: Call, b: Call, line: Pick<TripLeg['line'], 'mode'>, ids: 
   for (const id of ids) {
     const p = passOf(id)
     const inside = (c: Call) => c.country === p.country
-    const at = (c: Call) => inside(c) || p.gates.test(c.name)
+    const at = (c: Call) => inside(c) || near(c, p.gates)
     const both = at(a) && at(b) && (inside(a) || inside(b))
     const one = inside(a) || inside(b)
     if (!both && !one) continue

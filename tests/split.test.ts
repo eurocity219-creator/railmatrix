@@ -69,19 +69,25 @@ describe('Karten, die man schon hat', () => {
     expect(offerFor(b.gaps[0], back, ['klima'])).toBeDefined()
   })
   it('kennt Sopron als Ende des österreichischen Tarifs und bietet dort den Fixpreis nicht an', () => {
-    const j = trip(ride('REX', call('Wien Meidling', 'AT', 0), call('Sopron', 'HU', 70)), ride('IC 937', call('Sopron', 'HU', 80), call('Győr', 'HU', 130), call('Budapest-Keleti', 'HU', 220)))
+    const sopron = (min: number) => ({ ...call('Sopron', 'HU', min), lat: 47.6783, lon: 16.587 })
+    const j = trip(ride('REX', call('Wien Meidling', 'AT', 0), sopron(70)), ride('IC 937', sopron(80), call('Győr', 'HU', 130), call('Budapest-Keleti', 'HU', 220)))
     const r = gaps(j, ['klima'])
     expect(r.parts.map((p) => p.cover)).toEqual(['free', 'pay', 'pay'])
     expect(r.gaps[0]).toMatchObject({ from: { name: 'Sopron' }, fromBorder: false })
     expect(offerFor(r.gaps[0], j, ['klima'])).toBeUndefined()
   })
   it('verbindet KlimaTicket und Deutschland-Ticket, aber nur im Nahverkehr', () => {
-    const slow = trip(ride('RJ', call('Wien Hbf', 'AT', 0), call('Salzburg Hbf', 'AT', 150)), { ...ride('BRB RE5', call('Salzburg Hbf', 'AT', 160), call('Freilassing', 'DE', 168), call('München Hbf', 'DE', 270)), line: { name: 'BRB RE5', category: 'RE', mode: 'regional' } })
+    const slow = trip(ride('RJ', call('Wien Hbf', 'AT', 0), call('Salzburg Hbf', 'AT', 150)), { ...ride('BRB RE5', { ...call('Salzburg Hbf', 'AT', 160), lat: 47.813, lon: 13.0457 }, call('Freilassing', 'DE', 168), call('München Hbf', 'DE', 270)), line: { name: 'BRB RE5', category: 'RE', mode: 'regional' } })
     expect(gaps(slow, ['klima', 'dticket'])).toMatchObject({ free: true, used: ['klima', 'dticket'] })
     const fast = trip(ride('RJ 60', call('Wien Hbf', 'AT', 0), call('Salzburg Hbf', 'AT', 150), call('München Hbf', 'DE', 250)))
     const r = gaps(fast, ['klima', 'dticket'])
     expect(r.gaps[0]).toMatchObject({ fromBorder: true, train: 'dticket' })
     expect(tipFor(r.gaps[0], r.used)?.source.url).toContain('bahn.de')
+  })
+  it('erkennt Buchs SG an der Lage, auch wenn nur Buchs dasteht', () => {
+    const j = trip(ride('RJX 165', call('Zürich HB', 'CH', 0), { ...call('Buchs', 'CH', 70), lat: 47.169, lon: 9.4785 }, call('Feldkirch', 'AT', 90), call('Wien Hbf', 'AT', 480)))
+    expect(gaps(j, ['klima', 'ga'])).toMatchObject({ free: true })
+    expect(gaps(j, ['klima']).gaps).toMatchObject([{ from: { name: 'Zürich HB' }, to: { name: 'Buchs' } }])
   })
   it('verlangt für ein ganz abgedecktes Stück kein Ticket', () => {
     const j = trip(ride('RJ 372', call('Graz Hbf', 'AT', 0), call('Wien Hbf', 'AT', 155), call('Břeclav', 'CZ', 215), call('Brno hl.n.', 'CZ', 245)))

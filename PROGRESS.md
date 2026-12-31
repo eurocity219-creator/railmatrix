@@ -38,3 +38,5 @@
 - Wien–München mit beiden Karten: RJX bis Salzburg, dann RE 5, ganz ohne weiteres Ticket.
 - „Ab 08:00“ meinte die Zeit am Gerät, jetzt die am Startbahnhof.
 - Tickets über mehrere Länder wurden auch dann als ungeprüft markiert, wenn gar nicht in diesem Land geteilt wurde.
+- Zürich–Wien mit GA und KlimaTicket zeigte eine Lücke bei Buchs, weil der Bahnhof dort nur „Buchs“ heißt. Grenzbahnhöfe werden jetzt an der Lage erkannt.
+- Dabei 100 Grenzbahnhöfe durchgeprüft: Elf lagen auf der vereinfachten Karte im falschen Land, etwa Brennero und St. Margrethen. Behoben, wirkt auch in RailMatrix.

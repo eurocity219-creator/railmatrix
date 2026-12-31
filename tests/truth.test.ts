@@ -101,7 +101,8 @@ describe('Falsche Auskünfte bleiben behoben', () => {
     const places: [string, string | undefined, number, number, string | undefined][] = [
       ['Konstanz', 'de-DELFI_de:08335:6480', 47.6588, 9.1773, 'DE'], ['Jestetten', 'de-DELFI_de:08337:1', 47.652, 8.571, 'DE'], ['Westerland', 'de-DELFI_de:01054:1', 54.907, 8.3105, 'DE'],
       ['Puttgarden', 'x', 54.501, 11.226, 'DE'], ['Bodø', 'NSR:StopPlace:1', 67.2886, 14.3933, 'NO'], ['Hanko', 'x', 59.8226, 22.9702, 'FI'], ['Chiasso', 'ch_8505307', 45.8324, 9.0317, 'CH'],
-      ['St. Margrethen', '8506311:0:1', 47.4531, 9.6382, 'CH'], ['Bregenz', 'at_at:48:1', 47.503, 9.7407, 'AT'], ['Nordsee', undefined, 56, 3, undefined], ['Bern', '8507000', 46.9489, 7.4391, 'CH'], ['Roma', 'it_830008409', 41.9, 12.5, 'IT'],
+      ['St. Margrethen', '8506311:0:1', 47.4531, 9.6382, 'CH'], ['Bregenz', 'at_at:48:1', 47.503, 9.7407, 'AT'], ['St. Margrethen ch', 'ch-opentransportdataswiss27_Parentch:1:sloid:6314', 47.4532, 9.6383, 'CH'], ['Brennero', 'it-trenitalia_02001', 47.0022, 11.5053, 'IT'], ['Buchs', 'x_Pch:1:sloid:9404', 47.169, 9.4785, 'CH'], ['Hegyeshalom', 'at-Railway-Current-Reference-Data-2026_hu:28007:51761:0', 47.9131, 17.1467, 'HU'], ['Hendaye', undefined, 43.3533, -1.7818, 'FR'],
+      ['Nordsee', undefined, 56, 3, undefined], ['Bern', '8507000', 46.9489, 7.4391, 'CH'], ['Roma', 'it_830008409', 41.9, 12.5, 'IT'],
     ]
     expect(places.map(([n, id, la, lo]) => [n, countryOf(id, la, lo)])).toEqual(places.map(([n, , , , c]) => [n, c]))
   })

@@ -81,6 +81,12 @@ const UIC: Record<string, string> = {
   10: 'FI', 51: 'PL', 52: 'BG', 53: 'RO', 54: 'CZ', 55: 'HU', 56: 'SK', 70: 'GB', 71: 'ES', 73: 'GR', 74: 'SE', 76: 'NO', 78: 'HR', 79: 'SI',
   80: 'DE', 81: 'AT', 82: 'LU', 83: 'IT', 84: 'NL', 85: 'CH', 86: 'DK', 87: 'FR', 88: 'BE', 94: 'PT',
 }
+/** Bahnhöfe so nah an der Grenze, dass die vereinfachte Karte sie ins Nachbarland legt */
+const EXACT: [number, number, string][] = [
+  [47.0022, 11.5053, 'IT'], [47.4532, 9.6383, 'CH'], [47.6587, 9.1772, 'DE'], [45.8322, 9.0318, 'CH'], [43.3533, -1.7818, 'FR'], [47.613, 12.189, 'DE'],
+  [48.769, 14.961, 'CZ'], [48.604, 14.435, 'CZ'], [45.928, 13.61, 'IT'], [49.713, 6.503, 'LU'], [51.463, 4.451, 'BE'],
+]
+const exact = (lat: number, lon: number) => EXACT.find(([a, b]) => Math.hypot((lat - a) * 111.3, (lon - b) * 111.3 * Math.cos((lat * Math.PI) / 180)) < 0.8)?.[2]
 const owners = new Map<string, string | undefined>()
 /**
  * Land eines Bahnhofs. An Grenzen zählt die Kennung: Konstanz ist deutsch, liegt auf vereinfachten Karten aber in der Schweiz.
@@ -90,8 +96,8 @@ export function countryOf(id: string | undefined, lat: number, lon: number): str
   const key = `${id ?? ''}|${lat.toFixed(3)},${lon.toFixed(3)}`
   if (owners.has(key)) return owners.get(key)
   const inside = countryAt(lat, lon)
-  const dhid = id?.match(/(?:^|[_-])(de|at|ch|it|fr|li):\d/i)?.[1]?.toUpperCase()
-  const code = dhid ?? UIC[id?.match(/(?<!\d)(\d\d)\d{5}(?!\d)/)?.[1] ?? '']
+  const dhid = id?.match(/(?:^|[_-])(?:Parent|P)?(de|at|ch|it|fr|li|hu|cz|sk|si):\d/i)?.[1]?.toUpperCase()
+  const code = dhid ?? exact(lat, lon) ?? UIC[id?.match(/(?<!\d)(\d\d)\d{5}(?!\d)/)?.[1] ?? '']
   let out = inside
   if (code && code !== inside) {
     const s = load().find((x) => x.c === code)

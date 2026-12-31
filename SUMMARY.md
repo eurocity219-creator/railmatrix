@@ -10,10 +10,11 @@
 - Karte im Vollbild mit Gleisen, Zügen, Satellit und 3D. Dazu „Wie weit komme ich?“ für 1 bis 8 Stunden.
 - Reisetagebuch mit Kilometern, Fahrzeit und Ländern. Auf Wunsch mit verschlüsseltem Konto.
 - Linien statt Zugnummern. Ab einer Minute zu spät ist die Zeit rot.
+- Teilstrecke kennt KlimaTicket Ö, Deutschland-Ticket und GA und zeigt, was noch fehlt. Wien–Budapest: 20 € ab der Grenze.
 
 ## Geprüft
 
-- Neun Prüf- und Verbesserungsrunden (`PROGRESS.md`), 70 Tests, Build und Typprüfung ohne Fehler.
+- Zehn Prüf- und Verbesserungsrunden (`PROGRESS.md`), 77 Tests, Build und Typprüfung ohne Fehler.
 - Handy und Desktop, hell und dunkel, mit echten Zügen aus Österreich, Deutschland, der Schweiz, Belgien und Finnland.
 - Nicht geprüft: ein echtes iPhone, und das Satellitenbild innerhalb der App.
 
