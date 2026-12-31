@@ -208,7 +208,9 @@ export interface Turnaround {
 
 export interface ReachSpot { name: string; lat: number; lon: number; minutes: number; /** Zahl der Züge, 1 heißt direkt */ trains: number }
 export interface Reach { spots: ReachSpot[]; limit: number; /** Obergrenze der Quelle in Minuten */ max: number; time: string }
-export interface Photo { title: string; page?: string; text?: string; image?: string; width?: number; height?: number; author?: string; license?: string; licenseUrl?: string; file?: string }
+/** Ein Bild aus Wikimedia Commons, nie ohne Lizenz */
+export interface Shot { image: string; width?: number; height?: number; author?: string; license: string; licenseUrl?: string; file?: string }
+export interface Photo { title: string; page?: string; text?: string; /** Zu jeder angefragten Datei ein Bild oder null, sonst das Titelbild des Artikels */ shots: (Shot | null)[] }
 
 export interface Coach {
   number?: string

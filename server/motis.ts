@@ -288,7 +288,7 @@ export function toLeg(l: MLeg): Leg {
   const to = toCall(l.to, rt)
   const calls = [from, ...(l.intermediateStops ?? []).map((p) => toCall(p, rt)), to]
   return {
-    type: 'trip', tripId: l.tripId, line: lineName(toLine(l), l.tripFrom ? tidy(l.tripFrom.name) : from.name, l.tripTo ? tidy(l.tripTo.name) : to.name), headsign: l.headsign ? tidy(l.headsign) : undefined,
+    type: 'trip', tripId: l.tripId, line: lineName(toLine(l), l.tripFrom ? tidy(l.tripFrom.name) : from.name, l.tripTo ? tidy(l.tripTo.name) : to.name, l.tripId), headsign: l.headsign ? tidy(l.headsign) : undefined,
     origin: l.tripFrom && { id: l.tripFrom.stopId ?? '', name: tidy(l.tripFrom.name) },
     destination: l.tripTo && { id: l.tripTo.stopId ?? '', name: tidy(l.tripTo.name) },
     calls, live: rt, cancelled: !!l.cancelled, stay: l.interlineWithPreviousLeg || undefined,
@@ -375,7 +375,7 @@ export function toRow(s: MStopTime, arrivals: boolean): BoardRow | undefined {
   if (!at) return undefined
   const via = (arrivals ? s.previousStops : s.nextStops)?.map((p) => tidy(p.name))
   return {
-    tripId: s.tripId, line: lineName(toLine(s), s.tripFrom ? tidy(s.tripFrom.name) : undefined, s.tripTo ? tidy(s.tripTo.name) : undefined),
+    tripId: s.tripId, line: lineName(toLine(s), s.tripFrom ? tidy(s.tripFrom.name) : undefined, s.tripTo ? tidy(s.tripTo.name) : undefined, s.tripId),
     direction: tidy(arrivals ? s.tripFrom?.name ?? '' : s.tripTo?.name || s.headsign || ''),
     origin: s.tripFrom && tidy(s.tripFrom.name), at, tz: c.tz, track: c.track, planTrack: c.planTrack,
     cancelled: !!(s.cancelled || s.tripCancelled || s.place.cancelled), stopName: c.name, live: rt,
@@ -407,7 +407,7 @@ export function toStation(m: MMatch): Station {
 export function toMapTrain(s: MSegment, precision: number, zoom: number): MapTrain | undefined {
   const t = s.trips[0]
   if (!t) return undefined
-  const line = lineName(toLine({ mode: s.mode, displayName: t.displayName, routeShortName: t.routeShortName, tripId: t.tripId }))
+  const line = lineName(toLine({ mode: s.mode, displayName: t.displayName, routeShortName: t.routeShortName, tripId: t.tripId }), undefined, undefined, t.tripId)
   if (!isRail(line.mode)) return undefined
   const digits = zoom <= 7 ? 100 : 1000
   return {

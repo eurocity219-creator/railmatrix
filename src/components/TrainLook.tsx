@@ -1,20 +1,49 @@
-import { useState } from 'react'
-import type { Coach, Formation, Photo, Trip } from '../../shared/types.ts'
-import { rolling, vagonweb } from '../../shared/rolling.ts'
+import { useRef, useState } from 'react'
+import type { Coach, Formation, Photo, Shot, Trip } from '../../shared/types.ts'
+import { rolling, vagonweb, type View, viewOf } from '../../shared/rolling.ts'
 import { useApi } from '../lib/api.ts'
 import { type Key, type T, useT } from '../lib/i18n.ts'
+import { tap } from '../lib/touch.ts'
 import { Icon } from './icons.tsx'
 import { Sheet } from './ui.tsx'
 
-export function Picture({ photo, alt }: { photo?: Photo; alt: string }) {
+const VIEW: Record<View, Key> = { out: 'vOut', second: 'class2', first: 'class1', business: 'oBusiness', bistro: 'oRestaurant', bike: 'oBike', family: 'oFamily', couchette: 'vCouchette', cabin: 'vCabin' }
+
+function Credit({ shot }: { shot: Shot }) {
   const t = useT()
+  return <><a href={shot.file ?? 'https://commons.wikimedia.org'} target="_blank" rel="noreferrer">{t('photoBy', { s: shot.author ?? 'Wikimedia Commons' })}</a>, {shot.licenseUrl ? <a href={shot.licenseUrl} target="_blank" rel="noreferrer">{shot.license}</a> : shot.license}</>
+}
+export function Picture({ shot, alt }: { shot?: Shot | null; alt: string }) {
   const [bad, setBad] = useState(false)
-  if (!photo?.image || bad) return null
+  if (!shot || bad) return null
   return (
     <figure className="picture">
-      <img src={photo.image} alt={alt} width={photo.width} height={photo.height} loading="lazy" decoding="async" onError={() => setBad(true)} />
-      <figcaption><a href={photo.file ?? 'https://commons.wikimedia.org'} target="_blank" rel="noreferrer">{t('photoBy', { s: photo.author ?? 'Wikimedia Commons' })}</a>{photo.license ? <>, {photo.licenseUrl ? <a href={photo.licenseUrl} target="_blank" rel="noreferrer">{photo.license}</a> : photo.license}</> : null}</figcaption>
+      <img src={shot.image} alt={alt} width={shot.width} height={shot.height} loading="lazy" decoding="async" onError={() => setBad(true)} />
+      <figcaption><Credit shot={shot} /></figcaption>
     </figure>
+  )
+}
+/** Fotos zum Durchwischen: außen, dann die Klassen und der Speisewagen */
+function Gallery({ list, name }: { list: { view: View; shot: Shot }[]; name: string }) {
+  const t = useT()
+  const [at, setAt] = useState(0)
+  const [bad, setBad] = useState<string[]>([])
+  const box = useRef<HTMLUListElement>(null)
+  const shown = list.filter((x) => !bad.includes(x.shot.image))
+  if (!shown.length) return null
+  const now = shown[Math.min(at, shown.length - 1)]
+  const move = (i: number) => box.current?.scrollTo({ left: i * box.current.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  return (
+    <div className="gallery">
+      <ul ref={box} tabIndex={0} aria-label={t('photos', { s: name })} onScroll={(e) => {
+        const i = Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth))
+        if (i !== at) { setAt(i); tap() }
+      }}>
+        {shown.map((x) => <li key={x.shot.image}><img src={x.shot.image} alt={`${name}, ${t(VIEW[x.view])}`} loading="lazy" decoding="async" onError={() => setBad((b) => [...b, x.shot.image])} /></li>)}
+      </ul>
+      {shown.length > 1 ? <div className="gallery-tabs" role="group" aria-label={t('photos', { s: name })}>{shown.map((x, i) => <button key={x.view} type="button" aria-pressed={x === now} onClick={() => move(i)}>{t(VIEW[x.view])}</button>)}</div> : null}
+      <p className="gallery-credit"><Credit shot={now.shot} /></p>
+    </div>
   )
 }
 
@@ -28,7 +57,9 @@ export function TrainLook({ trip, formation }: { trip: Trip; formation?: Formati
   const [open, setOpen] = useState<number>()
   const land = trip.calls[0]?.country
   const r = rolling(trip.line, land)
-  const q = useApi<Photo>(r && !trip.demo ? 'photo' : null, { title: r?.wiki, pic: r?.pic })
+  const q = useApi<Photo>(r && !trip.demo ? 'photo' : null, { title: r?.wiki, files: r?.pics && Object.values(r.pics).join('|') })
+  const views = Object.keys(r?.pics ?? {}) as View[]
+  const shots = (q.data?.shots ?? []).flatMap((shot, i) => (shot ? [{ view: views[i] ?? 'out', shot }] : []))
   const day = (trip.calls[0]?.dep ?? trip.calls[0]?.arr)?.plan.slice(0, 10)
   const link = trip.demo || !day ? undefined : vagonweb(trip.line, day, land)
   const coaches = formation?.coaches ?? r?.coaches
@@ -39,7 +70,7 @@ export function TrainLook({ trip, formation }: { trip: Trip; formation?: Formati
     <section className="block is-look">
       <h2>{t('look')}</h2>
       {r ? <>
-        <Picture photo={q.data} alt={r.name} />
+        <Gallery list={shots} name={r.name} />
         <p className="look-name"><b>{r.name}</b><span>{[r.maker, r.since && t('lookSince', { n: r.since }), r.cars && typical && t('lookCars', { n: r.cars }), r.kmh && t('lookKmh', { n: r.kmh })].filter(Boolean).join(', ')}</span></p>
         <p className="block-sub">{t('lookTypical')}</p>
       </> : null}
@@ -59,16 +90,17 @@ export function TrainLook({ trip, formation }: { trip: Trip; formation?: Formati
         </ol>
       </> : null}
       {link ? <a className="ext-link" href={link} target="_blank" rel="noreferrer"><span><b>{t('vagonweb')}</b><small>{t('vagonwebHint')}</small></span><Icon name="out" size={20} /></a> : null}
-      {open !== undefined && coaches?.[open] ? <CoachSheet c={coaches[open]} n={open + 1} typical={typical} onClose={() => setOpen(undefined)} t={t} /> : null}
+      {open !== undefined && coaches?.[open] ? <CoachSheet c={coaches[open]} n={open + 1} typical={typical} shot={shots.find((x) => x.view === viewOf(coaches[open], r?.pics))?.shot} name={r?.name ?? trip.line.name} onClose={() => setOpen(undefined)} t={t} /> : null}
     </section>
   )
 }
 
-function CoachSheet({ c, n, typical, onClose, t }: { c: Coach; n: number; typical: boolean; onClose(): void; t: T }) {
+function CoachSheet({ c, n, typical, shot, name, onClose, t }: { c: Coach; n: number; typical: boolean; shot?: Shot; name: string; onClose(): void; t: T }) {
   const list = offers(c, t)
   const facts = [c.classes.map((k) => t(k === 1 ? 'class1' : 'class2')).join(', '), c.sector && `${t('sector')} ${c.sector}`, c.model, c.length && t('meter', { n: c.length }), c.id && t('vehicleId', { s: c.id })].filter(Boolean)
   return (
     <Sheet title={isLoco(c) ? t('wagonLoco') : t('wagon', { n: c.number ?? n })} onClose={onClose}>
+      {shot ? <Picture shot={shot} alt={name} /> : null}
       <p className="coach-facts">{facts.join(', ')}{c.closed ? <b className="is-bad"> {t('closed')}</b> : null}</p>
       {typical ? <p className="block-sub">{t('wagonTypical')}</p> : null}
       {list.length ? <ul className="offer-chips">{list.map((o) => <li key={o}>{o}</li>)}</ul> : null}

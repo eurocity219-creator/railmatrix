@@ -54,7 +54,7 @@ export function pickTurnaround(trip: Trip, entries: MStopTime[], side: 'before' 
     if (first.live && second.live && second.basis === 'observed' && Date.parse(first.live) > Date.parse(second.live)) continue
     const edge = before ? e.tripTo : e.tripFrom
     const end = !!edge && (edge.stopId === e.place.stopId || plain(edge.name) === here)
-    const line = lineName(toLine(e), e.tripFrom && tidy(e.tripFrom.name), e.tripTo && tidy(e.tripTo.name))
+    const line = lineName(toLine(e), e.tripFrom && tidy(e.tripFrom.name), e.tripTo && tidy(e.tripTo.name), e.tripId)
     const t = track(c.track ?? c.planTrack)
     const evidence: Turnaround['evidence'] = []
     let score = 0

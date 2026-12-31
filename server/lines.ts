@@ -1,6 +1,7 @@
 /**
- * Linien statt Zugnummern. Die ÖBB liefert bei vielen Regionalzügen nur die Zugnummer ("R 1504").
- * Am Bahnsteig steht aber die Linie ("R 3"). Wir ordnen sie nach Start, Ziel und Nummernkreis zu.
+ * Linien statt Zugnummern. Die ÖBB liefert bei vielen Regionalzügen als Namen nur die Zugnummer ("R 1504").
+ * Am Bahnsteig steht aber die Linie ("R 3"). Sie steckt in der Fahrtkennung der ÖBB-Fahrplandaten
+ * ("….7.TA.2-RX3-T-j27-1.5.R" ist REX 3). Fehlt die Kennung, ordnen wir nach Start, Ziel und Nummernkreis zu.
  * Belege: ÖBB-Fahrplanbilder 100, 111, 190, 201, 300, 511, 700, 901 (dort steht über jeder Zugnummer die Linie),
  * ÖBB "Fahrplan 2026/2027" für Salzburg, Tirol, Vorarlberg, Oberösterreich und Ostregion. Gelesen am 31.12.2026.
  */
@@ -47,8 +48,11 @@ const plain = (s: string) => s.toLowerCase().replace(/hauptbahnhof/g, 'hbf').rep
 /** Diese IR-Linien gibt es nur als IR, in deutschen Daten fehlt dort die Gattung */
 const SWISS_IR = new Set(['13', '15', '16', '17', '26', '27', '35', '36', '46', '57', '65', '66', '70', '75', '90'])
 
+/** Linie aus der Fahrtkennung der ÖBB: R3, RX3 (REX 3), CX9 und CJ5 (CJX), ST3 (S3 in Tirol) */
+export const lineCode = (trip?: string) => trip?.match(/\.(?:TA|T\d)\.\d+-(?:R|RX|RE|CX|CJ|S[A-Z]?)(\d{1,3})-(?:[A-Z]-)?j\d+/)?.[1]
+
 /** "R 1504" von Salzburg nach Saalfelden wird "R 3". Unbekanntes wird "REX" ohne Nummer, denn eine Zugnummer ist keine Linie. */
-export function lineName(line: Line, from?: string, to?: string): Line {
+export function lineName(line: Line, from?: string, to?: string, trip?: string): Line {
   if (/SBB|BLS|Thurbo|Südostbahn/i.test(line.operator ?? '') && /^\d{1,2}$/.test(line.name)) {
     if (line.mode === 'suburban') return { ...line, name: `S${line.name}`, category: 'S' }
     if (SWISS_IR.has(line.name)) return { ...line, name: `IR ${line.name}`, category: 'IR' }
@@ -59,6 +63,8 @@ export function lineName(line: Line, from?: string, to?: string): Line {
   // Dreistellig gibt es echte Linien in Deutschland (RB 100), vierstellig nicht mehr
   if (digits.length < 4 && !/ÖBB/.test(line.operator ?? '')) return line
   const number = line.number ?? digits
+  const code = lineCode(trip)
+  if (code) return { ...line, name: cat === 'S' ? `S${code}` : `${cat} ${code}`, number }
   if (from && to) {
     const [a, z] = [plain(from), plain(to)]
     const hit = RULES.find((r) => {

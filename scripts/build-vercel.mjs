@@ -23,7 +23,7 @@ const TILES = 'https://tiles.openfreemap.org https://s3.amazonaws.com https://ti
 const secure = {
   'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'DENY',
   'Permissions-Policy': 'geolocation=(self), camera=(), microphone=()',
-  'Content-Security-Policy': `default-src 'self'; script-src 'self' ${inline}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://upload.wikimedia.org ${TILES}; font-src 'self'; worker-src 'self' blob:; connect-src 'self' ${TILES}; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`,
+  'Content-Security-Policy': `default-src 'self'; script-src 'self' ${inline}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://upload.wikimedia.org https://thumb.wikimedia.org ${TILES}; font-src 'self'; worker-src 'self' blob:; connect-src 'self' ${TILES}; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`,
 }
 json(join(out, 'config.json'), {
   version: 3,

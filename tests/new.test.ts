@@ -4,6 +4,7 @@ import { beFormation } from '../server/enrich/be.ts'
 import { fiFormation } from '../server/enrich/fi.ts'
 import { lineName } from '../server/lines.ts'
 import { decodePolyline, encodePolyline } from '../server/polyline.ts'
+import { brief } from '../server/photo.ts'
 import { thin } from '../server/reach.ts'
 import { LANDMARKS, passing } from '../shared/landmarks.ts'
 import { vagonweb } from '../shared/rolling.ts'
@@ -17,6 +18,9 @@ describe('Liniennamen', () => {
   it('nennt die Linie statt der Zugnummer', () => {
     expect(lineName(line('R 1504'), 'Salzburg Hbf', 'Saalfelden')).toMatchObject({ name: 'R 3', number: '1504' })
     expect(lineName(line('REX 5303'), 'Innsbruck Hbf', 'Kufstein').name).toBe('REX 2')
+    expect(lineName(line('REX 1561'), 'Schwarzach-St.Veit', 'Salzburg Hbf', '20261231_08:49_at-Railway-Current-Reference-Data-2027_7.TA.2-RX3-T-j27-1.5.R')).toMatchObject({ name: 'REX 3', number: '1561' })
+    expect(lineName(line('CJX 22919'), undefined, undefined, '20261231_07:49_at-Railway-Current-Reference-Data-2027_1.TA.2-CX9-T-j27-1.1.H').name).toBe('CJX 9')
+    expect(lineName(line('S 17373'), undefined, undefined, '20261231_07:49_at-Railway-Current-Reference-Data-2027_1.TA.1-ST3-j27-1.1.H').name).toBe('S3')
     expect(lineName(line('CJX 22912'), 'Payerbach-Reichenau', 'Wien Hbf').name).toBe('CJX 9')
     expect(lineName(line('REX 2623'), 'Wien Hbf', 'Eisenstadt').name).toBe('REX 64')
     expect(lineName(line('REX 7810'), 'Wien Hbf', 'Eisenstadt').name).toBe('REX 65')
@@ -101,6 +105,12 @@ describe('Kilometer und Strecken', () => {
     for (const m of LANDMARKS) expect([m.note, m.noteEn, m.wiki].every((x) => x.length > 3)).toBe(true)
   })
   it('behält je Ort den schnellsten Eintrag', () => expect(thin([{ name: 'A', lat: 48, lon: 16, minutes: 50, trains: 2 }, { name: 'A Gleis 2', lat: 48.0001, lon: 16.0001, minutes: 40, trains: 1 }])).toHaveLength(1))
+})
+
+describe('Kurztext', () => {
+  it('endet an einem Satz und nicht an einer Abkürzung', () => {
+    expect(brief('Die Gebirgsbahn verbindet den Kurort St. Moritz mit Tirano. Sie ist sehr schön. Und mehr.', 60)).toBe('Die Gebirgsbahn verbindet den Kurort St. Moritz mit Tirano.')
+  })
 })
 
 describe('Wagen', () => {
