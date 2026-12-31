@@ -15,7 +15,13 @@
 | Bahnhofskennungen | Name und Lage gelten, Kennungen werden nachgeschlagen | Kennungen wechseln mit dem Fahrplanjahr |
 | Fernbusse | Standardmäßig aus, einschaltbar | Es ist eine Bahn-App |
 | Konto | Schlüssel statt E-Mail und Passwort, Ende-zu-Ende-verschlüsselt | Keine Personendaten auf dem Server, nichts zu stehlen |
-| Ticketkauf, Push | Nicht enthalten | Keine offene Schnittstelle bzw. bräuchte einen dauernd laufenden Dienst |
+| Ticketkauf | Nicht enthalten | Keine offene Schnittstelle |
+| Benachrichtigungen | Web Push, geweckt über eine Warteschlange | Der Gratistarif erlaubt keinen Zeitplan im Minutentakt. Ein Zettel je Fahrt, gelöscht nach der Ankunft |
+| Umweg-Warnung | Vergleich der Ankunft am selben Ziel, ab 25 Minuten | Gilt überall in Europa, nicht nur für bekannte Fälle |
+| Zugteile | Gleiche Nummer oder gleiches Gleis in derselben Minute, danach getrennte Wege | Die Reihenfolge im Zug kennt nur die Bahn, deshalb der Hinweis auf Tür und Anzeige |
+| Ideen | Eigene Ortsliste, Fahrzeit aus dem Fahrplan, KI nur zum Auswählen | So kann die KI keine Orte oder Zeiten erfinden |
+| Auslastung | Zahlen der Bahn, sonst Meldungen von Reisenden ohne Namen | In Österreich gibt es keine offene Quelle |
+| Sprachen | Deutsch und Englisch von Hand, 24 weitere maschinell | Steht so in den Einstellungen |
 | Linien in Österreich | Aus der Fahrtkennung der ÖBB-Daten, ersatzweise nach Start und Ziel | Die ÖBB liefert als Namen nur die Zugnummer |
 | vagonWEB | Nur verlinkt | Die Seite behält sich das automatische Auslesen vor |
 | Fotos | Fest ausgewählte Dateien von Wikimedia Commons | Geprüfte Lizenz und passendes Motiv, die Suche dort ist unzuverlässig |

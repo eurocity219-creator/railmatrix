@@ -6,6 +6,12 @@ Zugauskunft für ganz Europa: Verbindungen auf einer gemeinsamen Zeitachse, Echt
 
 ## Was die App kann
 
+- **Live-Ansicht** wie eine Bordkarte: Planzeit und echte Zeit, Gleis und Sektor, Fortschritt, Kilometer, Restzeit und ein Satz, was jetzt zu tun ist
+- **Falscher Zug?** Warnung bei Umwegen (Wien–Salzburg über Graz und Villach), geteilten Zügen und Zügen, die man leicht verwechselt
+- **Benachrichtigungen** bei neuem Gleis, neuer Abfahrt, Ausfall, zum Einsteigen und Aussteigen
+- **Wohin willst du heute?** Tagesausflüge, Reisen über Nacht und Zwischenstopps, die der Fahrplan wirklich hergibt
+- Reservierung, Gepäck, Interrail und Betreiber je Zug, dazu Zugname und Höhepunkte der Strecke mit Foto
+- Auslastung laut Bahn, wo es sie gibt, und Meldungen von Reisenden je Wagen
 - Verbindungen suchen, auch mit Zwischenhalt, Rollstuhl, Fahrrad oder ohne Reservierungspflicht
 - Matrix-Ansicht: alle Verbindungen auf derselben Zeitachse
 - Anschlussprüfung mit Ersatzsuche
@@ -23,7 +29,7 @@ Zugauskunft für ganz Europa: Verbindungen auf einer gemeinsamen Zeitachse, Echt
 - Hinweise für Interrail und Eurail: Reservierungspflicht, nicht enthaltene Bahnen
 - Gemessene Echtzeit-Abdeckung für 30 Länder
 - Merken von Reisen, Zügen und Bahnhöfen, auch offline lesbar
-- Deutsch und Englisch, helles und dunkles Aussehen, auf dem iPhone installierbar, kurzes Tippgefühl bei Tasten und Reglern
+- 26 Sprachen (24 maschinell übersetzt), helles und dunkles Aussehen, auf dem iPhone installierbar, kurzes Tippgefühl bei Tasten und Reglern
 
 ## Datenquellen
 
@@ -62,6 +68,13 @@ vagonWEB behält sich das automatische Auslesen vor. RailMatrix verlinkt deshalb
 ### Konto
 
 Der Schlüssel entsteht auf dem Gerät und verlässt es nie. Aus ihm werden eine Kennung, ein Zugangsnachweis und der Schlüssel für AES-GCM abgeleitet. Auf dem Server (Vercel Blob, Frankfurt, nicht öffentlich) liegt nur der Geheimtext. Dafür braucht das Projekt die Variable `BLOB_READ_WRITE_TOKEN`, die Vercel beim Verbinden des Speichers selbst setzt. Lokal genügt der Arbeitsspeicher. `/api/health` prüft den Speicher.
+
+## Benachrichtigungen, KI, echte App
+
+- **Benachrichtigungen:** Web Push. Das Schlüsselpaar entsteht beim ersten Mal auf dem Server und liegt im privaten Speicher. Eine Warteschlange weckt `server/watch.ts`, je näher die Abfahrt, desto öfter.
+- **KI:** optional über das Vercel AI Gateway (`AI_MODEL`, Standard `mistral/mistral-5-flash`, Rechenzentrum in der EU). Ohne Freischaltung wählt eine Punktezahl.
+- **Echte App:** Quelltext für iPhone und Android in `native/`, noch nicht übersetzt. Siehe `native/README.md`.
+- **Rauchtest:** `node scripts/smoke.mjs` prüft die laufende App.
 
 ## Entwickeln
 

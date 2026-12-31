@@ -58,7 +58,7 @@ export function AlikeNote({ leg, ab, an, quiet }: { leg: TripLeg; ab?: string; a
   const z = leg.calls.findLast((c) => c.name === an) ?? leg.calls.at(-1)!
   const dep = a?.dep?.plan
   const rail = !/^(bus|coach|tram|subway|ferry|suburban|cable|walk)$/.test(leg.line.mode)
-  const open = rail && dep && a !== z && Date.parse(dep) > Date.now() - 60 * 60_000 && Date.parse(dep) < Date.now() + 40 * 3600_000 && !leg.cancelled
+  const open = rail && dep && a !== z && Date.parse(dep) > Date.now() - 60 * 60_000 && Date.parse(dep) < Date.now() + 60 * 86_400_000 && !leg.cancelled
   const q = useApi<Alike>(open ? 'alike' : null, open ? { id: leg.tripId, at: `${a.lat.toFixed(5)},${a.lon.toFixed(5)}`, dep, to: z.name, number: leg.line.number, name: leg.line.name } : {}, 120_000)
   const x = q.data
   if (!x) return null

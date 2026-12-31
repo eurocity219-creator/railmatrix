@@ -40,3 +40,10 @@
 - Tickets über mehrere Länder wurden auch dann als ungeprüft markiert, wenn gar nicht in diesem Land geteilt wurde.
 - Zürich–Wien mit GA und KlimaTicket zeigte eine Lücke bei Buchs, weil der Bahnhof dort nur „Buchs“ heißt. Grenzbahnhöfe werden jetzt an der Lage erkannt.
 - Dabei 126 Bahnhöfe an Grenzen durchgeprüft: Elf lagen auf der vereinfachten Karte im falschen Land, etwa Brennero und St. Margrethen. Behoben, wirkt auch in RailMatrix.
+
+**Runde 11, Reisebegleiter.** Live-Ansicht im Stil einer Bordkarte, Benachrichtigungen, Warnung vor dem falschen Zug, Ideen, Fakten je Zug, 26 Sprachen, Quelltext für iPhone und Android. Mit echten Daten geprüft und dabei behoben:
+- Wien Meidling, 4. Jänner 2027: RJ 112 über Graz und Villach wird als Umweg erkannt, 189 Minuten länger als der RJX 62. RJX 862/62 und RJX 861/61 stehen als geteilte Züge auf der Tafel.
+- Gekuppelte Züge mit zwei Nummern fehlten, wenn einer schon am gemeinsamen Halt endet (RJX 562 bis Innsbruck, RJX 162 bis Zürich).
+- Manche Quellen schreiben den Sektor ans Gleis („8A-B“). Das galt vorher als Gleiswechsel, jetzt steht der Sektor eigens da.
+- Die Fahrzeiten der Ideen enthielten das Warten auf den ersten Zug. Jetzt zählt die reine Fahrzeit, und Lille steht zwischen Brüssel und Paris an erster Stelle.
+- Alle 26 Sprachen auf sechs Seiten und zwei Handybreiten auf Überlauf geprüft.

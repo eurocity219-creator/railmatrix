@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react'
 import { liveView, type LiveView } from '../../shared/live.ts'
 import type { Call, Moment, TripLeg } from '../../shared/types.ts'
-import { best, clock, shortName, span } from '../lib/format.ts'
+import { best, clock, day, shortName, span } from '../lib/format.ts'
 import { type T, useT } from '../lib/i18n.ts'
 import { Icon } from './icons.tsx'
 import { TrainName, useNow } from './ui.tsx'
@@ -17,7 +17,7 @@ export function doNow(v: LiveView, t: T): { head: string; text?: string } {
   const when = (c?: Call) => { const m = c?.arr ?? c?.dep; return m ? clock(best(m), c!.tz) : '' }
   switch (v.phase) {
     case 'cancelled': return { head: t('lvCancelled'), text: t('lvCancelledSub') }
-    case 'later': return { head: t('lvBe', { t: clock(Date.parse(best(v.from.dep!)) - 15 * 60_000, v.from.tz) }), text: t('lvBeSub', { s, n }) }
+    case 'later': return { head: t('lvBe', { t: clock(Date.parse(best(v.from.dep!)) - 15 * 60_000, v.from.tz) }), text: v.toDep > 1440 ? `${s}, ${day(best(v.from.dep!), t, true, v.from.tz)}` : t('lvBeSub', { s, n }) }
     case 'soon': return g ? { head: t('lvGo', { g }), text: t('lvGoSub', { n }) } : { head: t('lvGoNone'), text: t('lvGoSub', { n }) }
     case 'board': return { head: t(v.toDep > 7 ? (g ? 'lvGo' : 'lvGoNone') : 'lvBoard', { g: g ?? '' }), text: v.toDep > 7 ? t('lvGoSub', { n }) : t(g ? 'lvBoardSub' : 'lvBoardSubNone', { g: g ?? '', n }) }
     case 'done': return { head: t('lvDone'), text: t('lvDoneSub', { k: km(v.km), t: span(Math.round((Date.parse(best((v.to.arr ?? v.to.dep)!)) - Date.parse(best((v.from.dep ?? v.from.arr)!))) / 60_000), t) }) }
@@ -81,7 +81,7 @@ export function LivePanel({ leg, ab, an, compact, tools, sector, name }: { leg: 
       <p className="live-way">
         {v.phase === 'cancelled' ? null : riding
           ? <><span><b>{t('lvKmDone', { n: km(v.kmDone) })}</b>{t('lvGone', { t: span(v.phase === 'done' ? Math.max(0, v.gone) : v.gone, t) })}</span>{v.phase === 'done' ? null : <span><b>{t('lvKmLeft', { n: km(v.km - v.kmDone) })}</b>{t('lvLeft', { t: span(v.toArr, t) })}</span>}</>
-          : <><span><b>{km(v.km)} km</b>{span(Math.max(0, v.toArr - v.toDep), t)}</span><span><b>{t('lvIn', { t: span(v.toDep, t) })}</b>{v.stops.length > 1 ? t('stopsN', { n: v.stops.length }) : v.stops.length ? t('stops1') : t('nonstop')}</span></>}
+          : <><span><b>{km(v.km)} km</b>{span(Math.max(0, v.toArr - v.toDep), t)}</span><span><b>{v.toDep > 1440 ? day(best((v.from.dep ?? v.from.arr)!), t, false, v.from.tz) : t('lvIn', { t: span(v.toDep, t) })}</b>{v.stops.length > 1 ? t('stopsN', { n: v.stops.length }) : v.stops.length ? t('stops1') : t('nonstop')}</span></>}
       </p>
       <div className="live-now" aria-live="polite">
         {v.phase === 'cancelled' || v.phase === 'done' ? <span className="sign is-mark"><Icon name={v.phase === 'done' ? 'check' : 'warn'} size={compact ? 26 : 34} /></span> : <Sign now={side.track} plan={side.planTrack} sector={riding ? v.to.sector : sector ?? v.from.sector} place={riding ? shortName(v.to.name).split(/[\s-]/)[0] : undefined} />}
