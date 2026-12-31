@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import type { Coach, Formation, Photo, Shot, Trip } from '../../shared/types.ts'
 import { type Rolling, rolling, vagonweb, type View, viewOf } from '../../shared/rolling.ts'
-import { newRailjet } from '../../shared/zones.ts'
+import { hasZone, newRailjet } from '../../shared/zones.ts'
 import { useApi } from '../lib/api.ts'
 import { type Key, type T, useT } from '../lib/i18n.ts'
 import { tap } from '../lib/touch.ts'
@@ -49,9 +49,9 @@ function Gallery({ list, name }: { list: { view: View; shot: Shot }[]; name: str
 }
 
 const OFFER: Record<string, Key> = { restaurant: 'oRestaurant', bistro: 'oRestaurant', family: 'oFamily', wheelchair: 'oWheelchair', bike: 'oBike', bicycle: 'oBike', quiet: 'oQuiet', toilet: 'oToilet', air: 'oAir', power: 'oPower', luggage: 'oLuggage', priority: 'oPriority', pet: 'oPet', business: 'oBusiness' }
-const offers = (c: Coach, t: T) => [...new Set([...(c.type === 'restaurant' ? ['restaurant'] : []), ...c.offers].map((o) => OFFER[o.toLowerCase()]).filter(Boolean))].map((k) => t(k))
+const offers = (c: Coach, t: T) => [...new Set([...(/^(restaurant|family|quiet)$/.test(c.type) ? [c.type] : []), ...c.offers].map((o) => OFFER[o.toLowerCase()]).filter(Boolean))].map((k) => t(k))
 /** Ruhe und Familie sollen schon in der Reihe auffallen */
-const marks = (c: Coach) => (['quiet', 'family'] as const).filter((m) => c.offers.some((o) => o.toLowerCase() === m))
+const marks = (c: Coach) => (['quiet', 'family'] as const).filter((m) => hasZone(c, m))
 const isLoco = (c: Coach) => c.type === 'locomotive'
 
 /** Foto, Eckdaten und Wagen. Sagt immer dazu, ob es der heutige Zug ist oder nur der übliche. */

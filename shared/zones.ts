@@ -35,7 +35,9 @@ const ICE: Zones = {
 function rules(leg: Leg): Zones | undefined {
   const cat = leg.line.category.toUpperCase()
   if (cat === 'ICE') return ICE
-  const id = operatorInfo(leg.line)?.id
+  const known = operatorInfo(leg.line)?.id
+  // Railjets stehen in der Schweiz, in Deutschland und in Ungarn unter der dortigen Bahn, sind aber Züge der ÖBB
+  const id = /^RJX?$/.test(cat) && known !== 'cd' && known !== 'regiojet' ? 'oebb' : known
   const inCz = leg.calls.some((c) => c.country === 'CZ')
   if (id === 'oebb') {
     const loud = { de: 'Öffne im Zug-WLAN railnet.oebb.at und melde dort „Störung Ruhezone“. Das geht direkt ans Zugteam. Den Knopf gibt es nicht in jedem Zug, sonst frag das Personal.', en: 'On the train’s Wi-Fi, open railnet.oebb.at and report “Störung Ruhezone”. It goes straight to the crew. Not every train has this button. If yours doesn’t, ask the staff.', link: 'https://railnet.oebb.at' }
@@ -44,7 +46,7 @@ function rules(leg: Leg): Zones | undefined {
       const other = newRailjet(leg) || inCz
       return {
         quiet: other ? z(['Eigener Bereich, am Wagen angeschrieben', 'Separate area, marked on the car'], OEBB_RULE, ...OEBB)
-          : z(['2. Klasse: Wagen 23 oder 33\n1. Klasse: Wagen 27 oder 37', '2nd class: car 23 or 33\n1st class: car 27 or 37'], [`${OEBB_RULE[0]} In der 1. Klasse hat sie nicht jeder Railjet.`, `${OEBB_RULE[1]} In 1st class, not every Railjet has one.`], ...OEBB),
+          : z(['2. Klasse: Wagen 23 oder 33\n1. Klasse: Wagen 27 oder 37', '2nd class: car 23 or 33\n1st class: car 27 or 37'], [`${OEBB_RULE[0]} In der 1. Klasse hat sie nicht jeder Railjet, und im neuen Railjet sind es andere Wagen.`, `${OEBB_RULE[1]} In 1st class not every Railjet has one, and the new Railjet numbers its cars differently.`], ...OEBB),
         family: other ? z(['2. Klasse, am Wagen angeschrieben', '2nd class, marked on the car'], ['Hier darf es lauter sein.', 'It can get louder here.'], ...OEBB)
           : z(['2. Klasse: Wagen 21 oder 31', '2nd class: car 21 or 31'], PLAY, ...OEBB),
         loud,
@@ -62,8 +64,9 @@ function rules(leg: Leg): Zones | undefined {
     return undefined
   }
   if (id === 'sbb' && cat === 'IC') return {
-    quiet: z(['Nur in der 1. Klasse', 'Only in 1st class'], ['Hier wird auch nicht geredet. In der 2. Klasse gibt es bei der SBB keine Ruhezone.', 'No talking here either. SBB has no quiet zone in 2nd class.'], 'Beobachter: Ruheabteile der SBB', 'https://www.beobachter.ch/gesellschaft/bielerin-fordert-ruheabteile-in-der-2-klasse-915026'),
-    family: z(['Oberdeck im Steuerwagen, 2. Klasse', 'Upper deck of the end car, 2nd class'], ['In allen Doppelstock-InterCitys, mit Spielplatz. Kinderwagen stehen unten. Reservieren kostet 5 Franken.', 'On all double-deck InterCity trains, with a playground. Prams go downstairs. A reservation costs 5 francs.'], 'SBB: Mit Kindern im Zug', 'https://www.sbb.ch/de/reiseinformationen/individuelle-beduerfnisse/reisen-mit-kindern/zug-kinder.html'),
+    quiet: z(['Nur in der 1. Klasse', 'Only in 1st class'], ['Nicht jeder InterCity hat sie. Hier wird auch nicht geredet. In der 2. Klasse gibt es bei der SBB keine Ruhezone.', 'Not every InterCity has one. No talking here either. SBB has no quiet zone in 2nd class.'], 'Beobachter: Ruheabteile der SBB', 'https://www.beobachter.ch/gesellschaft/bielerin-fordert-ruheabteile-in-der-2-klasse-915026'),
+    // IC 2, 5, 21 und 51 fahren ohne Oberdeck
+    family: /^IC ?(2|5|21|51)$/.test(leg.line.name) ? undefined : z(['Doppelstockzug: Oberdeck im Steuerwagen', 'Double-deck train: upper deck of the end car'], ['In allen Doppelstock-InterCitys, mit Spielplatz. Kinderwagen stehen unten. Reservieren kostet 5 Franken.', 'On all double-deck InterCity trains, with a playground. Prams go downstairs. A reservation costs 5 francs.'], 'SBB: Mit Kindern im Zug', 'https://www.sbb.ch/de/reiseinformationen/individuelle-beduerfnisse/reisen-mit-kindern/zug-kinder.html'),
   }
   if (id === 'tgv') return {
     quiet: z(['1. Klasse, nur in manchen Zügen', '1st class, only on some trains'], ['Der Espace Calme kostet nichts extra. Wähle ihn beim Buchen.', 'The Espace Calme costs nothing extra. Choose it when you book.'], 'SNCF Connect: TGV INOUI', 'https://www.sncf-connect.com/fr-be/article/prenez-le-train-avec-tgv-inoui'),
@@ -85,8 +88,10 @@ function rules(leg: Leg): Zones | undefined {
   return undefined
 }
 
+/** Finnland nennt den Bereich beim Angebot, die Schweiz als Art des Wagens */
+export const hasZone = (c: Coach, what: 'quiet' | 'family') => c.type.toLowerCase() === what || c.offers.some((o) => o.toLowerCase() === what)
 /** Wagen, die heute laut Bahn einen Bereich haben */
-const today = (f: Formation | undefined, what: 'quiet' | 'family') => (!f || f.planned ? [] : [...new Set(f.coaches.filter((c: Coach) => !c.closed && c.number && c.offers.some((o) => o.toLowerCase() === what)).map((c) => c.number!))])
+const today = (f: Formation | undefined, what: 'quiet' | 'family') => (!f || f.planned ? [] : [...new Set(f.coaches.filter((c) => !c.closed && c.number && hasZone(c, what)).map((c) => c.number!))].sort((a, b) => Number(a) - Number(b)))
 
 export function zonesOf(leg: Leg, f?: Formation): Zones & { today: { quiet: string[]; family: string[] } } {
   return { ...rules(leg), today: { quiet: today(f, 'quiet'), family: today(f, 'family') } }

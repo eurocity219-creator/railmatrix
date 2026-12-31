@@ -237,10 +237,19 @@ describe('Ruhezone und Familienbereich', () => {
       expect([r.quiet, r.family], n).toEqual([undefined, undefined])
     }
   })
+  it('erkennt den Railjet auch unter fremder Bahn und das fehlende Oberdeck', () => {
+    expect(zonesOf(leg('RJX 367', 'SBB', [['Zürich HB', 'CH'], ['Feldkirch', 'AT']])).quiet!.where.de).toMatch(/23 oder 33/)
+    expect(zonesOf(leg('IC 5', 'SBB', [['Zürich HB', 'CH']])).family).toBeUndefined()
+    expect(zonesOf(leg('IC 1', 'SBB', [['Zürich HB', 'CH']])).family).toBeDefined()
+  })
   it('stellt die Wagen von heute voran, aber nie einen Plan', () => {
     const f = { station: 'Bern', src: 'ch' as const, coaches: [{ number: '3', type: 'standard', classes: [2], offers: ['family'] }, { number: '9', type: 'standard', classes: [1], offers: ['quiet'], closed: true }] }
     expect(zonesOf(leg('IC 8', 'SBB', [['Bern', 'CH']]), f).today).toEqual({ quiet: [], family: ['3'] })
     expect(zonesOf(leg('IC 8', 'SBB', [['Bern', 'CH']]), { ...f, planned: true }).today.family).toEqual([])
+  })
+  it('liest den Familienwagen der SBB aus der Art des Wagens', () => {
+    const f = { station: 'St. Gallen', src: 'ch' as const, coaches: [{ number: '18', type: 'family', classes: [2], offers: ['stroller'] }, { number: '8', type: 'family', classes: [2], offers: [] }, { number: '7', type: 'coach', classes: [2], offers: ['bicycle'] }] }
+    expect(zonesOf(leg('IC 1', 'SBB', [['St. Gallen', 'CH']]), f).today.family).toEqual(['8', '18'])
   })
   it('zeigt in der üblichen Reihung dieselben Wagen', () => {
     const r = rolling(line('RJX 162', { operator: 'ÖBB' }), 'AT')!.coaches!.filter((c) => c.type !== 'locomotive')
