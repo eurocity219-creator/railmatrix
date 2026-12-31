@@ -236,7 +236,7 @@ const names = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} und
 /** Was deckt die eigene Karte ab, und was kostet der Rest? */
 function Card({ j, origin, dest, passes, left }: { j: Journey; origin: Station; dest: Station; passes: PassId[]; left: ReturnType<typeof gaps> }) {
   const mine = names(left.used.map((id) => passOf(id).name))
-  const idle = passes.filter((id) => !left.used.includes(id))
+  const idle = passes.filter((id) => !left.used.includes(id) && !left.gaps.some((g) => g.train === id))
   const LABEL: Record<Cover, string> = { free: 'abgedeckt', border: 'bis zur Grenze abgedeckt', pay: 'nicht abgedeckt' }
   const land = (c?: string) => (c ? new Intl.DisplayNames('de', { type: 'region' }).of(c) ?? c : '')
   const end = (g: Gap, c: Call, border: boolean, start: boolean) => (border ? `Grenze ${start ? `${land(c.country)}/${land(g.lands[0])}` : `${land(g.lands.at(-1))}/${land(c.country)}`}` : c.name)
@@ -267,7 +267,7 @@ function Card({ j, origin, dest, passes, left }: { j: Journey; origin: Station; 
       })}
       {abroad && passes.includes('klima') && [origin.country, dest.country].includes('AT') ? <div className="gap"><p><b>Oder über Sopron.</b> Bis dorthin gilt dein KlimaTicket. Für den Rest reicht im Inlandszug ein ungarisches Inlandsticket.</p><ViaSopron j={j} origin={origin} dest={dest} /></div> : null}
       {left.used.map((id) => <p className="small" key={id}>{passOf(id).name}: {passOf(id).text} <a href={passOf(id).source.url} target="_blank" rel="noreferrer">Quelle</a>, gelesen am {CHECKED}</p>)}
-      {idle.length ? <p className="small">{names(idle.map((id) => passOf(id).name))} {idle.length > 1 ? 'gelten' : 'gilt'} auf dieser Fahrt nicht{idle.some((id) => passOf(id).regional) ? ' oder nur in Nahverkehrszügen' : ''}.</p> : null}
+      {idle.length ? <p className="small">{names(idle.map((id) => passOf(id).name))} {idle.length > 1 ? 'gelten' : 'gilt'} auf dieser Fahrt nicht.</p> : null}
     </div>
   )
 }

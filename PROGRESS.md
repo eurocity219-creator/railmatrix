@@ -32,3 +32,9 @@
 - Fotos kamen von einem zweiten Wikimedia-Server, den die Sicherheitsregel sperrte. Alle 62 Dateien und Lizenzen einzeln geprüft.
 - Konto lokal mit zwei Geräten durchgespielt, der Speicher auf Vercel über `/api/health`.
 - Die große Karte mit echten Kacheln von Zürich gerendert, weil der Testbrowser kein WebGL2 hat.
+
+**Runde 10, Teilstrecke mit Karten.** KlimaTicket Ö, Deutschland-Ticket und GA werden erkannt, dazu der Fixpreis START KlimaTicket Mix der MÁV. Live geprüft und dabei behoben:
+- Über Sopron kam zuerst nichts. Der ungarische Intercity endet in Budapest-Kelenföld, nach Keleti gefragt schickte die Auskunft über internationale Züge. Jetzt gefunden: Wien 10:23, IC 995, Kelenföld 14:32.
+- Wien–München mit beiden Karten: RJX bis Salzburg, dann RE 5, ganz ohne weiteres Ticket.
+- „Ab 08:00“ meinte die Zeit am Gerät, jetzt die am Startbahnhof.
+- Tickets über mehrere Länder wurden auch dann als ungeprüft markiert, wenn gar nicht in diesem Land geteilt wurde.

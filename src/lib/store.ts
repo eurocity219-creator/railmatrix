@@ -26,7 +26,7 @@ export function store<V>(key: string, initial: V): Store<V> {
   }
 }
 
-export interface Settings { lang: 'de' | 'en'; theme: 'auto' | 'light' | 'dark'; demo: boolean; pass?: boolean }
+export interface Settings { lang: 'de' | 'en'; theme: 'auto' | 'light' | 'dark'; demo: boolean; pass?: boolean; /** Tippgefühl abgeschaltet */ still?: boolean }
 const wantsEnglish = typeof navigator !== 'undefined' && !/^de/i.test(navigator.language ?? 'de')
 export const settings = store<Settings>('rm.settings', { lang: wantsEnglish ? 'en' : 'de', theme: 'auto', demo: import.meta.env.VITE_DEMO_ONLY === '1' })
 

@@ -41,7 +41,7 @@ export const PASSES: Pass[] = [
     gates: /^(salzburg (hbf|hauptbahnhof)|kufstein|schaffhausen)/i,
     source: { name: 'bahn.de, Nutzung des Deutschland-Tickets', url: 'https://www.bahn.de/bahnbusiness/faq/gk/angebot/zeitkarten/deutschland-ticket/nutzung' },
     tips: {
-      DE: { text: 'Schalte auf bahn.de „Alle Reisenden besitzen ein Deutschland-Ticket“ ein. Dann kaufst du nur den Teil im Fernverkehr. Kommt dein Regionalzug zu spät, gilt das Sparticket trotzdem nur im gebuchten Zug.', source: { name: 'bahn.de, Fragen zum Deutschland-Ticket', url: 'https://www.bahn.de/bahnbusiness/faq/gk/angebot/zeitkarten/deutschland-ticket' } },
+      DE: { text: 'In diesem Zug gilt das Deutschland-Ticket nicht, im Nahverkehr schon. Mischst du beides, schalte auf bahn.de „Alle Reisenden besitzen ein Deutschland-Ticket“ ein, dann kaufst du nur den Teil im Fernverkehr.', source: { name: 'bahn.de, Fragen zum Deutschland-Ticket', url: 'https://www.bahn.de/bahnbusiness/faq/gk/angebot/zeitkarten/deutschland-ticket' } },
     },
   },
   {

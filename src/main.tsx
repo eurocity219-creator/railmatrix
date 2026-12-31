@@ -5,10 +5,12 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './app.tsx'
 import { keepSynced } from './lib/account.ts'
-import { feel } from './lib/touch.ts'
+import { settings } from './lib/store.ts'
+import { feel, hush } from './lib/touch.ts'
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
 
+hush(!!settings.get().still)
 feel()
 if (import.meta.env.VITE_DEMO_ONLY !== '1') keepSynced()
 

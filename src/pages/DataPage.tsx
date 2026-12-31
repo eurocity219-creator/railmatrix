@@ -5,6 +5,7 @@ import { BackButton, Problem, Segmented } from '../components/ui.tsx'
 import { useApi } from '../lib/api.ts'
 import { type Key, type T, useT } from '../lib/i18n.ts'
 import { settings } from '../lib/store.ts'
+import { hush } from '../lib/touch.ts'
 
 const GIVES: Record<string, Key> = { routes: 'gRoutes', timetable: 'gTimetable', realtime: 'gRealtime', notices: 'gNotices', reasons: 'gReasons', tracks: 'gTracks', load: 'gLoad', formation: 'gFormation', vehicles: 'gVehicles' }
 const STATIC = import.meta.env.VITE_DEMO_ONLY === '1'
@@ -33,6 +34,7 @@ export function DataPage() {
           <div className="option"><h2>{t('theme')}</h2><Segmented label={t('theme')} value={s.theme} options={[['auto', t('themeAuto')], ['light', t('themeLight')], ['dark', t('themeDark')]]} onChange={(theme) => settings.set((o) => ({ ...o, theme }))} /></div>
           <div className="option"><h2>{t('language')}</h2><Segmented label={t('language')} value={s.lang} options={[['de', 'Deutsch'], ['en', 'English']]} onChange={(lang) => settings.set((o) => ({ ...o, lang }))} /></div>
           <label className="toggle"><span>{t('passOn')}<small>{t('passText')} <a href="https://www.interrail.com/en-int/plan-your-trip/tips-and-tricks/trains-europe/railway-companies" target="_blank" rel="noreferrer">{t('passList')}</a></small></span><input type="checkbox" role="switch" checked={!!s.pass} onChange={(e) => settings.set((o) => ({ ...o, pass: e.target.checked }))} /></label>
+          <label className="toggle"><span>{t('buzzOn')}<small>{t('buzzText')}</small></span><input type="checkbox" role="switch" checked={!s.still} onChange={(e) => { hush(!e.target.checked); settings.set((o) => ({ ...o, still: !e.target.checked || undefined })) }} /></label>
           {STATIC ? null : <label className="toggle"><span>{t('demoOn')}<small>{t('demoText')}</small></span><input type="checkbox" role="switch" checked={s.demo} onChange={(e) => settings.set((o) => ({ ...o, demo: e.target.checked }))} /></label>}
         </section>
         {standalone ? null : <section className="block"><h2>{t('install')}</h2><p>{t('installText')}</p></section>}

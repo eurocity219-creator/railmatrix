@@ -1,9 +1,12 @@
 /** Kurzes Tippgefühl. Android kann vibrieren, das iPhone gibt beim Umlegen eines Schalters einen kleinen Impuls. */
 let knob: HTMLLabelElement | undefined
 let last = 0
+let still = false
+/** In den Einstellungen abschaltbar */
+export const hush = (v: boolean) => { still = v }
 export function tap(strong = false) {
   const now = Date.now()
-  if (now - last < 40) return
+  if (still || now - last < 40) return
   last = now
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
   if (typeof navigator.vibrate === 'function') {
