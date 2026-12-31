@@ -94,5 +94,6 @@ const sl: Record<Key, string> = {
   hp8t: 'Deset minut je običajno dovolj. Aplikacija ti pove naslednji tir. Če je na tesno, vprašaj osebje vlaka.', hp9: 'Zamuda?', hp9t: 'Če prispeš z vsaj 60 minutami zamude, v EU običajno dobiš denar nazaj. Shrani vozovnico.', mkAll: 'Zanimivosti ob poti',
   mkHint: 'Tapni i za fotografije in zgodbe.', mkAhead: 'čez {n} km', mkPassed: 'mimo',
   privacy4: "Pri vklopljenih obvestilih naš strežnik hrani vožnjo in dostavni naslov tvoje naprave ter oboje po prihodu izbriše. Prijave z vlaka shranimo brez imena. Kar napišeš pri idejah, lahko bere UI v EU.",
+  znLoud: "Če je hrupno",
 }
 export default sl

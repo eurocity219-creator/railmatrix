@@ -8,7 +8,8 @@ export type View = 'out' | 'second' | 'first' | 'business' | 'bistro' | 'bike' |
 export type Pics = Partial<Record<View, string>>
 export interface Rolling { /** Artikel in der deutschen Wikipedia */ wiki: string; /** Fotos auf Wikimedia Commons: außen und innen */ pics?: Pics; name: string; cars?: number; kmh?: number; maker?: string; since?: number; /** Übliche Reihung, wo sie fest ist */ coaches?: Coach[] }
 const c = (type: string, classes: number[], offers: string[] = []): Coach => ({ type, classes, offers })
-const RAILJET: Coach[] = [c('locomotive', []), c('standard', [2], ['family']), c('standard', [2], ['wheelchair']), c('standard', [2]), c('standard', [2]), c('restaurant', [1]), c('standard', [1]), c('standard', [1], ['quiet'])]
+/** Wagen 21 bis 27, Bereiche laut oebb.at: Familie 21, Ruhe 23 und 27 */
+const RAILJET: Coach[] = [c('locomotive', []), c('standard', [2], ['family']), c('standard', [2]), c('standard', [2], ['quiet']), c('standard', [2]), c('restaurant', [1]), c('standard', [1]), c('standard', [1], ['quiet'])]
 
 interface Rule { op?: RegExp; cat?: RegExp; mode?: RegExp; land?: string[]; r: Rolling }
 const RULES: Rule[] = [

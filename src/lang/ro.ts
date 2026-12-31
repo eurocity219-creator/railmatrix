@@ -94,5 +94,6 @@ const ro: Record<Key, string> = {
   hp8t: 'De obicei ajung zece minute. Aplicația îți spune linia următoare. Dacă timpul e scurt, întreabă personalul din tren.', hp9: 'Întârziere?', hp9t: 'Dacă ajungi cu cel puțin 60 de minute întârziere, în UE primești de obicei bani înapoi. Păstrează biletul.', mkAll: 'Puncte de interes pe drum',
   mkHint: 'Atinge i pentru fotografii și povești.', mkAhead: 'în {n} km', mkPassed: 'trecut',
   privacy4: "Cu notificările pornite, serverul nostru păstrează călătoria și adresa de livrare a dispozitivului tău și le șterge după sosire. Semnalările din tren sunt salvate fără nume. Ce scrii la idei poate fi citit de o IA din UE.",
+  znLoud: "Dacă este gălăgie",
 }
 export default ro

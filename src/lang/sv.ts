@@ -94,5 +94,6 @@ const sv: Record<Key, string> = {
   hp8t: 'Tio minuter räcker oftast. Appen säger vilket spår du ska till. Blir det ont om tid, fråga tågpersonalen.', hp9: 'Försenad?', hp9t: 'Kommer du fram minst 60 minuter för sent får du oftast pengar tillbaka i EU. Spara biljetten.', mkAll: 'Höjdpunkter längs vägen',
   mkHint: 'Tryck på i för foton och berättelser.', mkAhead: 'om {n} km', mkPassed: 'passerat',
   privacy4: "Med aviseringar på sparar vår server resan och din enhets leveransadress och raderar båda efter ankomst. Rapporter från tåget sparas utan namn. Det du skriver under idéer kan läsas av en AI i EU.",
+  znLoud: "Om det är högljutt",
 }
 export default sv

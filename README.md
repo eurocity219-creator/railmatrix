@@ -22,6 +22,7 @@ Zugauskunft für ganz Europa: Verbindungen auf einer gemeinsamen Zeitachse, Echt
 - Große Karte: klare Gleise, Tunnel gestrichelt, fahrende Züge, Satellit, 3D-Relief und Wahrzeichen wie Semmering oder Lötschberg-Basistunnel
 - **Wie weit komme ich?** Alle Bahnhöfe, die in 1 bis 8 Stunden erreichbar sind
 - **Der Zug:** Fotos außen und innen, Wagen mit Klasse und Angebot, Sitzschema, wo die Plätze bekannt sind, dazu der Weg zur Reihung auf vagonWEB
+- **Ruhezone und Familienbereich:** Klasse und Wagen, Regeln mit Quelle und was hilft, wenn es laut ist
 - **Reisetagebuch:** gefahrene Kilometer, Fahrzeit, Länder mit Flagge, Verspätung, durchfahrene Wahrzeichen, Ausgabe als Tabelle
 - **Konto** ohne E-Mail und Passwort. Das Gerät verschlüsselt, der Server kann nichts lesen
 - **Gegenprüfung:** zeigt bei jedem Zug, ob sich die Quellen einig sind

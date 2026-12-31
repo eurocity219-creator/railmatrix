@@ -94,5 +94,6 @@ const es: Record<Key, string> = {
   hp8t: 'Diez minutos suelen bastar. La app te dice la siguiente vía. Si vas muy justo, pregunta al personal del tren.', hp9: '¿Con retraso?', hp9t: 'Si llegas con al menos 60 minutos de retraso, en la UE normalmente te devuelven dinero. Guarda tu billete.', mkAll: 'Lo mejor del recorrido',
   mkHint: 'Toca la i para ver fotos e historias.', mkAhead: 'en {n} km', mkPassed: 'ya pasado',
   privacy4: "Con las notificaciones activadas, nuestro servidor guarda el viaje y la dirección de entrega de tu dispositivo y borra ambos tras la llegada. Los avisos desde el tren se guardan sin nombre. Lo que escribes en las ideas puede leerlo una IA en la UE.",
+  znLoud: "Si hay ruido",
 }
 export default es

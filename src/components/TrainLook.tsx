@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import type { Coach, Formation, Photo, Shot, Trip } from '../../shared/types.ts'
-import { rolling, vagonweb, type View, viewOf } from '../../shared/rolling.ts'
+import { type Rolling, rolling, vagonweb, type View, viewOf } from '../../shared/rolling.ts'
+import { newRailjet } from '../../shared/zones.ts'
 import { useApi } from '../lib/api.ts'
 import { type Key, type T, useT } from '../lib/i18n.ts'
 import { tap } from '../lib/touch.ts'
@@ -49,6 +50,8 @@ function Gallery({ list, name }: { list: { view: View; shot: Shot }[]; name: str
 
 const OFFER: Record<string, Key> = { restaurant: 'oRestaurant', bistro: 'oRestaurant', family: 'oFamily', wheelchair: 'oWheelchair', bike: 'oBike', bicycle: 'oBike', quiet: 'oQuiet', toilet: 'oToilet', air: 'oAir', power: 'oPower', luggage: 'oLuggage', priority: 'oPriority', pet: 'oPet', business: 'oBusiness' }
 const offers = (c: Coach, t: T) => [...new Set([...(c.type === 'restaurant' ? ['restaurant'] : []), ...c.offers].map((o) => OFFER[o.toLowerCase()]).filter(Boolean))].map((k) => t(k))
+/** Ruhe und Familie sollen schon in der Reihe auffallen */
+const marks = (c: Coach) => (['quiet', 'family'] as const).filter((m) => c.offers.some((o) => o.toLowerCase() === m))
 const isLoco = (c: Coach) => c.type === 'locomotive'
 
 /** Foto, Eckdaten und Wagen. Sagt immer dazu, ob es der heutige Zug ist oder nur der übliche. */
@@ -56,8 +59,10 @@ export function TrainLook({ trip, formation }: { trip: Trip; formation?: Formati
   const t = useT()
   const [open, setOpen] = useState<number>()
   const land = trip.calls[0]?.country
-  const r = rolling(trip.line, land)
-  const q = useApi<Photo>(r && !trip.demo ? 'photo' : null, { title: r?.wiki, files: r?.pics && Object.values(r.pics).join('|') })
+  // Über den Brenner fährt der neue Railjet. Bild und Reihung des alten wären dort falsch.
+  const fresh = newRailjet(trip)
+  const r = fresh ? { wiki: 'Railjet', name: 'Railjet der neuen Generation', cars: 9 } as Rolling : rolling(trip.line, land)
+  const q = useApi<Photo>(r && !fresh && !trip.demo ? 'photo' : null, { title: r?.wiki, files: r?.pics && Object.values(r.pics).join('|') })
   const views = Object.keys(r?.pics ?? {}) as View[]
   const shots = (q.data?.shots ?? []).flatMap((shot, i) => (shot ? [{ view: views[i] ?? 'out', shot }] : []))
   const day = (trip.calls[0]?.dep ?? trip.calls[0]?.arr)?.plan.slice(0, 10)
@@ -83,7 +88,8 @@ export function TrainLook({ trip, formation }: { trip: Trip; formation?: Formati
               <button type="button" onClick={() => setOpen(i)} aria-label={[isLoco(c) ? t('wagonLoco') : t('wagon', { n: c.number ?? i + 1 }), ...c.classes.map((k) => t(k === 1 ? 'class1' : 'class2')), ...offers(c, t)].join(', ')}>
                 <small>{c.sector && c.sector !== coaches[i - 1]?.sector ? c.sector : '\u00a0'}</small>
                 <span>{isLoco(c) ? <Icon name="train" size={18} /> : c.type === 'restaurant' ? <Icon name="food" size={18} /> : c.classes.join('/') || '•'}</span>
-                <b>{c.number ?? '\u00a0'}</b>
+                {coaches.some((x) => x.number) ? <b>{c.number ?? '\u00a0'}</b> : null}
+                <i className="coach-marks">{marks(c).map((m) => <Icon key={m} name={m} size={19} />)}</i>
               </button>
             </li>
           ))}

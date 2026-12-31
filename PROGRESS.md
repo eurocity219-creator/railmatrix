@@ -47,3 +47,7 @@
 - Manche Quellen schreiben den Sektor ans Gleis („8A-B“). Das galt vorher als Gleiswechsel, jetzt steht der Sektor eigens da.
 - Die Fahrzeiten der Ideen enthielten das Warten auf den ersten Zug. Jetzt zählt die reine Fahrzeit, und Lille steht zwischen Brüssel und Paris an erster Stelle.
 - Alle 26 Sprachen auf sechs Seiten und zwei Handybreiten auf Überlauf geprüft.
+
+**Ruhe und Familie, 31. Dezember.** Ruhezone und Familienbereich bei ÖBB, DB, SBB, ČD, SNCF, Trenitalia, PKP, NS, Renfe, DSB, SJ, LNER und RegioJet, je mit Quelle. Bei der WESTbahn fand sich keine verlässliche Angabe, darum steht dort nichts. Dabei behoben:
+- Die übliche Reihung des Railjets zeigte Rollstuhlplätze am falschen Wagen und die Ruhezone nur in der 1. Klasse.
+- Über den Brenner fährt der neue Railjet. Dort standen Foto und Reihung des alten.

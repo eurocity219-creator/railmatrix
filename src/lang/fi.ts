@@ -94,5 +94,6 @@ const fi: Record<Key, string> = {
   hp8t: 'Kymmenen minuuttia riittää yleensä. Sovellus kertoo seuraavan raiteen. Jos tulee kiire, kysy junan henkilökunnalta.', hp9: 'Myöhässä?', hp9t: 'Jos saavut vähintään 60 minuuttia myöhässä, saat EU:ssa yleensä rahaa takaisin. Säilytä lippu.', mkAll: 'Matkan kohokohdat',
   mkHint: 'Napauta i-kirjainta, niin näet kuvat ja tarinat.', mkAhead: '{n} km päästä', mkPassed: 'ohitettu',
   privacy4: "Kun ilmoitukset ovat päällä, palvelimemme säilyttää matkan ja laitteesi toimitusosoitteen ja poistaa molemmat saapumisen jälkeen. Junasta lähetetyt ilmoitukset tallennetaan ilman nimeä. Ideoihin kirjoittamasi tekstin voi lukea tekoäly EU:ssa.",
+  znLoud: "Jos siellä on melua",
 }
 export default fi

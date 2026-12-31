@@ -97,7 +97,7 @@ export function TrainPage({ route }: { route: Route }) {
             {x.vehicles?.length ? <li><Icon name="train" size={18} />{t('vehicles')}: {x.vehicles.slice(0, 6).join(', ')}</li> : null}
           </ul>
         </section>
-        <Facts leg={trip} />
+        <Facts leg={trip} formation={x.formation} />
         <CrowdBox leg={trip} x={x} ab={route.params.get('ab') ?? undefined} />
         <Circulation x={x} t={t} />
         <TrainLook trip={trip} formation={x.formation} />

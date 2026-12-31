@@ -94,5 +94,6 @@ const da: Record<Key, string> = {
   hp8t: 'Ti minutter er som regel nok. Appen fortæller dig det næste spor. Bliver tiden knap, så spørg togpersonalet.', hp9: 'Forsinket?', hp9t: 'Ankommer du mindst 60 minutter for sent, får du som regel penge tilbage i EU. Gem din billet.', mkAll: 'Højdepunkter undervejs',
   mkHint: 'Tryk på i for fotos og historier.', mkAhead: 'om {n} km', mkPassed: 'passeret',
   privacy4: "Med notifikationer gemmer vores server rejsen og din enheds leveringsadresse og sletter begge efter ankomst. Meldinger fra toget gemmes uden navn. Det, du skriver under idéer, kan læses af en AI i EU.",
+  znLoud: "Hvis der er larm",
 }
 export default da

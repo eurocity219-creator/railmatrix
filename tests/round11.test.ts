@@ -11,8 +11,10 @@ import { berth } from '../shared/names.ts'
 import { operatorInfo, OPERATORS } from '../shared/operators.ts'
 import { needsSeat, passRule, seatRule } from '../shared/pass.ts'
 import { PLACES } from '../shared/places.ts'
+import { rolling } from '../shared/rolling.ts'
 import { TRAIN_NAMES, trainNames } from '../shared/trainnames.ts'
 import type { BoardRow, Call, Line, Reach, TripLeg } from '../shared/types.ts'
+import { zonesOf } from '../shared/zones.ts'
 
 const T0 = Date.parse('2027-01-10T10:00:00Z')
 const iso = (min: number) => new Date(T0 + min * 60_000).toISOString()
@@ -211,5 +213,38 @@ describe('Meldungen aus dem Zug', () => {
     expect((await report({ trip: '20200101_abc', level: 2 }, s, now)).status).toBe(400)
     const r = await report({ trip: `${today}_abc`, level: 9, coach: '21', to: '<script>alert(1)</script>', sector: 'B' }, s, now)
     expect(r.body).toMatchObject({ count: 2, coaches: [{ coach: '21', sector: 'B', to: undefined }] })
+  })
+})
+
+describe('Ruhezone und Familienbereich', () => {
+  const leg = (name: string, operator: string, stops: [string, string][], x: Partial<Line> = {}) => ({ line: line(name, { operator, ...x }), calls: stops.map(([n, country]) => ({ name: n, country })) })
+  const west: [string, string][] = [['Wien Hbf', 'AT'], ['Salzburg Hbf', 'AT']]
+  it('nennt beim Railjet die Wagen von oebb.at', () => {
+    const r = zonesOf(leg('RJX 162', 'ÖBB', west))
+    expect(r.quiet!.where.de).toMatch(/23 oder 33[\s\S]*27 oder 37/)
+    expect(r.family!.where.de).toMatch(/21 oder 31/)
+    expect(r.loud!.link).toBe('https://railnet.oebb.at')
+  })
+  it('nennt keine Wagen, wo ein anderer Railjet fährt', () => {
+    for (const stops of [[['München Hbf', 'DE'], ['Innsbruck Hbf', 'AT'], ['Verona Porta Nuova', 'IT']], [['Praha hl.n.', 'CZ'], ['Wien Hbf', 'AT']]] as [string, string][][]) {
+      expect(zonesOf(leg('RJ 85', 'ÖBB', stops)).quiet!.where.de).not.toMatch(/\d\d/)
+    }
+  })
+  it('kennt den ICE auch, wenn ihn die ÖBB fährt, und erfindet nichts', () => {
+    expect(zonesOf(leg('ICE 21', 'ÖBB', west)).quiet!.source.name).toMatch(/^DB/)
+    for (const [n, o] of [['S 3', 'ÖBB'], ['REX 1', 'ÖBB'], ['WB 900', 'WESTbahn'], ['IR 36', 'SBB']]) {
+      const r = zonesOf(leg(n, o, west, n === 'S 3' ? { mode: 'suburban' } : n === 'REX 1' ? { mode: 'regional' } : {}))
+      expect([r.quiet, r.family], n).toEqual([undefined, undefined])
+    }
+  })
+  it('stellt die Wagen von heute voran, aber nie einen Plan', () => {
+    const f = { station: 'Bern', src: 'ch' as const, coaches: [{ number: '3', type: 'standard', classes: [2], offers: ['family'] }, { number: '9', type: 'standard', classes: [1], offers: ['quiet'], closed: true }] }
+    expect(zonesOf(leg('IC 8', 'SBB', [['Bern', 'CH']]), f).today).toEqual({ quiet: [], family: ['3'] })
+    expect(zonesOf(leg('IC 8', 'SBB', [['Bern', 'CH']]), { ...f, planned: true }).today.family).toEqual([])
+  })
+  it('zeigt in der üblichen Reihung dieselben Wagen', () => {
+    const r = rolling(line('RJX 162', { operator: 'ÖBB' }), 'AT')!.coaches!.filter((c) => c.type !== 'locomotive')
+    expect(r.flatMap((c, i) => (c.offers.includes('quiet') ? [21 + i] : []))).toEqual([23, 27])
+    expect(r.flatMap((c, i) => (c.offers.includes('family') ? [21 + i] : []))).toEqual([21])
   })
 })

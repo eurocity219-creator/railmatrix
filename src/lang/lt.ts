@@ -94,5 +94,6 @@ const lt: Record<Key, string> = {
   hp8t: 'Dažniausiai dešimties minučių užtenka. Programėlė pasako kitą peroną. Jei laiko mažai, paklausk traukinio darbuotojų.', hp9: 'Vėluoji?', hp9t: 'Jei atvyksti bent 60 minučių vėliau, ES paprastai grąžinama dalis pinigų. Išsaugok bilietą.', mkAll: 'Įdomiausios vietos pakeliui',
   mkHint: 'Paliesk i, kad pamatytum nuotraukas ir istorijas.', mkAhead: 'po {n} km', mkPassed: 'pravažiuota',
   privacy4: "Kai pranešimai įjungti, mūsų serveris saugo kelionę ir tavo įrenginio pristatymo adresą, o atvykus abu ištrina. Pranešimus iš traukinio saugome be vardo. Tai, ką parašai prie idėjų, gali skaityti DI Europos Sąjungoje.",
+  znLoud: "Jei triukšminga",
 }
 export default lt

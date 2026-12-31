@@ -484,6 +484,8 @@ button.link { text-decoration: underline; text-underline-offset: 3px; font-weigh
 .board-flag { display: flex; align-items: center; gap: 5px; font-size: 15px; font-weight: 700; line-height: 1.25; } .board-flag .icon { flex: none; } .board-flag.is-detour { color: var(--bad); } .board-flag.is-split { color: var(--accent); } .board-name { font-size: 14px; color: var(--muted); font-style: italic; }
 
 /* ---------- Gut zu wissen ---------- */
+.fact-list b, .zone-where b { white-space: pre-line; } .zone-where { margin-bottom: 10px; font-size: 20px; line-height: 1.3; } .sheet .zone-loud { margin: 22px 0 4px; font-size: 18px; font-weight: 800; color: var(--ink); } .zone-loud ~ p { margin-top: 12px; } .zone-loud + p { margin-top: 0; }
+.coach-marks { display: flex; justify-content: center; gap: 2px; min-height: 19px; margin-top: 5px; color: var(--accent); }
 .fact-list { margin-top: 6px; } .fact-list li { display: grid; grid-template-columns: auto 1fr auto; gap: 13px; align-items: center; min-height: 58px; padding: 9px 0; border-bottom: 1px solid var(--line); } .fact-list li > .icon { color: var(--accent); } .fact-list small { display: block; font-size: 14px; color: var(--muted); } .fact-list b { display: block; font-weight: 600; font-size: 17px; line-height: 1.28; } .fact-list .is-must b { font-weight: 800; } .fact-list .is-must > .icon { color: var(--bad); }
 .info-dot { display: grid; place-items: center; width: 44px; height: 44px; margin: -6px -10px -6px 0; border-radius: 50%; color: var(--accent); flex: none; }
 .name-tag { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; max-width: 100%; font-size: 15px; font-weight: 500; font-style: italic; } .bcard .name-tag { min-width: 0; } .display > .name-tag { margin-top: 2px; }

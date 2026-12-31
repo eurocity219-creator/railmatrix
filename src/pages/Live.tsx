@@ -113,7 +113,7 @@ function Ride({ trip, x, ab, an, j, at, reise, stale, free }: { trip: TripLeg; x
           <Stops calls={rest} mode={trip.line.mode} from={v.from.name} to={v.to.name} live={trip.live} gone={trip.cancelled} />
         </section>
         <Then legs={legs} at={at} />
-        <Facts leg={trip} />
+        <Facts leg={trip} formation={x?.formation} />
         <CrowdBox leg={trip} x={x} ab={v.from.name} />
         <AlongLine legs={own} range={range} done={v.phase === 'ride' || v.phase === 'halt' ? v.kmDone : v.phase === 'done' ? Infinity : undefined} />
         <section className="block is-map"><h2>{t('map')}</h2><MapLink to={settings.get().demo ? undefined : href('/karte', { zug: trip.tripId })} t={t}><RailMap route={r} label={t('map')} /></MapLink></section>

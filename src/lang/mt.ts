@@ -94,5 +94,6 @@ const mt: Record<Key, string> = {
   hp8t: 'Is-soltu għaxar minuti biżżejjed. L-app tgħidlek il-pjattaforma li jmiss. Jekk il-ħin ikun ftit, staqsi lill-persunal tal-ferrovija.', hp9: 'Tard?', hp9t: 'Jekk tasal mill-inqas 60 minuta tard, fl-UE ġeneralment tieħu flus lura. Żomm il-biljett.', mkAll: 'L-aħjar postijiet fit-triq',
   mkHint: 'Agħfas l-i għal ritratti u stejjer.', mkAhead: 'fi {n} km', mkPassed: 'għaddejna',
   privacy4: "Bin-notifiki mixgħula, is-server tagħna jżomm il-vjaġġ u l-indirizz tal-konsenja tal-apparat tiegħek u jħassarhom it-tnejn wara li tasal. Ir-rapporti mill-ferrovija jinħażnu mingħajr isem. Dak li tikteb fl-ideat jista' jinqara minn IA fl-UE.",
+  znLoud: "Jekk ikun hemm storbju",
 }
 export default mt
