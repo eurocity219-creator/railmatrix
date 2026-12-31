@@ -72,6 +72,11 @@ describe('Live-Ansicht', () => {
     expect([v.gone, v.toArr, v.stopsLeft]).toEqual([30, 155, 2])
     expect(v.next?.name).toBe('B')
   })
+  it('beginnt dort, wo der Zug heute wirklich losfährt', () => {
+    const late = leg([stop('Kiel', 9, undefined, -30, { cancelled: true }), ...l.calls])
+    expect(liveView(late, T0 - 60_000).from.name).toBe('A')
+    expect(liveView(late, T0 - 60_000, 'Kiel').phase).toBe('cancelled')
+  })
   it('zählt erst ab dem eigenen Einstieg', () => {
     const v = liveView(l, T0 + 125 * 60_000, 'B', 'C')
     expect(v.progress).toBeCloseTo(0.5, 1); expect(v.stops).toEqual([]); expect(v.gone).toBe(60)

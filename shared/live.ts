@@ -67,9 +67,11 @@ const find = (calls: Call[], name: string | undefined, last = false) => {
 
 export function liveView(leg: Pick<TripLeg, 'calls' | 'polyline' | 'cancelled'>, now: number, ab?: string, an?: string): LiveView {
   const { calls } = leg
-  const a = Math.max(0, find(calls, ab))
+  // Ohne eigene Wahl gilt der erste und letzte Halt, den der Zug heute wirklich bedient
+  const a = Math.max(0, ab && find(calls, ab) >= 0 ? find(calls, ab) : calls.findIndex((c) => !c.cancelled && !c.depCancelled))
   const z0 = find(calls, an, true)
-  const z = z0 > a ? z0 : calls.length - 1
+  const z1 = calls.findLastIndex((c) => !c.cancelled && !c.arrCancelled)
+  const z = z0 > a ? z0 : z1 > a ? z1 : calls.length - 1
   const [from, to] = [calls[a], calls[z]]
   const { km, exact } = kmOf(leg)
   const total = Math.max(0.1, km[z] - km[a])

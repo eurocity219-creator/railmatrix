@@ -22,7 +22,7 @@ const when = (c: Call) => Date.parse(best((c.dep ?? c.arr)!))
 export function Stops({ calls, mode, from, to, live, gone, inner }: { calls: Call[]; mode: Mode; from?: string; to?: string; live: boolean; /** Der ganze Zug fällt aus */ gone?: boolean; /** Nur die Zwischenhalte eines Abschnitts */ inner?: boolean }) {
   const t = useT()
   const now = useNow()
-  const delays = calls.map((c) => late(c.arr) ?? late(c.dep) ?? (c.cancelled ? undefined : 0))
+  const delays = calls.map((c) => (c.cancelled ? undefined : late(c.arr) ?? late(c.dep) ?? 0))
   const top = Math.max(5, ...delays.map((d) => d ?? 0))
   const x = (i: number) => 6 + (Math.max(0, delays[i] ?? delays[i - 1] ?? 0) / top) * 88
   const showTrace = live && !inner && !gone && delays.some((d) => (d ?? 0) >= 2)

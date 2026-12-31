@@ -17,7 +17,7 @@
 
 ## Geprüft
 
-- Elf Prüf- und Verbesserungsrunden (`PROGRESS.md`), 128 Tests, Build und Typprüfung ohne Fehler.
+- Elf Prüf- und Verbesserungsrunden (`PROGRESS.md`), 129 Tests, Build und Typprüfung ohne Fehler.
 - Handy und Desktop, hell und dunkel, mit echten Zügen aus Österreich, Deutschland, der Schweiz, Belgien und Finnland.
 - Nicht geprüft: eine Benachrichtigung auf einem echten Handy, die App-Quelltexte in `native/`, die Übersetzungen durch Muttersprachler, ein echtes iPhone, und das Satellitenbild innerhalb der App.
 

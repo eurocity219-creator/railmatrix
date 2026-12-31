@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { kmOf, liveView } from '../../shared/live.ts'
-import type { Formation, Insight, Journey, TripLeg } from '../../shared/types.ts'
+import type { Call, Formation, Insight, Journey, Station, TripLeg } from '../../shared/types.ts'
 import { AlikeNote } from '../components/Alike.tsx'
 import { AlongLine } from '../components/AlongLine.tsx'
 import { Bell, type Target } from '../components/Bell.tsx'
@@ -19,8 +19,10 @@ import { knownJourney } from '../lib/known.ts'
 import { hasNative, showNative } from '../lib/native.ts'
 import { go, href, type Route } from '../lib/router.ts'
 import { savedJourneys, savedTrains, settings } from '../lib/store.ts'
+import { resultsLink } from './Search.tsx'
 import { MapLink, routeOnMap } from './Train.tsx'
 
+const spotOf = (c: Call): Station => ({ id: c.id, name: c.name, lat: c.lat, lon: c.lon, kind: 'stop' })
 export const liveLink = (x: { reise?: string; zug?: string; ab?: string; an?: string }) => href('/live', x)
 /** Sektoren je Klasse, wenn die Bahn die Reihung von heute nennt */
 export function sectorsOf(f: Formation | undefined, station: string): { all?: string; first?: string; second?: string } {
@@ -93,6 +95,7 @@ function Ride({ trip, x, ab, an, j, at, reise, stale, free }: { trip: TripLeg; x
       <LivePanel leg={trip} ab={v.from.name} an={v.to.name} sector={v.from.sector ?? sec.all} name={<NameTag title={trip.line.title} />} tools={
         <div className="display-tools"><BackButton /><span className="grow" /><Bell list={bells} /><IconButton icon="save" fill={isSaved} pressed={isSaved} label={t(isSaved ? 'unsave' : 'save')} onClick={save} /><ShareButton title={`${trip.line.name}, ${v.from.name} – ${v.to.name}`} /></div>
       } />
+      {v.phase === 'cancelled' ? <div className="train-actions"><a className="button is-main" href={resultsLink(spotOf(v.from), spotOf(legs.length ? legs.at(-1)!.calls.at(-1)! : v.to), { time: v.from.dep && Date.parse(v.from.dep.plan) > now ? v.from.dep.plan : undefined, rescue: true })}>{t('replaceFrom', { s: shortName(v.from.name) })}</a></div> : null}
       <Stale q={stale} />
       {free ? <Ends trip={trip} from={i0} to={i1} /> : null}
       <div className="train-body">
@@ -106,7 +109,7 @@ function Ride({ trip, x, ab, an, j, at, reise, stale, free }: { trip: TripLeg; x
           </section>
         ) : null}
         <section className="block is-route">
-          <h2>{t(v.stopsLeft === 1 ? 'lvStopsLeft1' : 'route')}</h2>
+          <h2>{t(v.stopsLeft === 1 && v.phase === 'ride' ? 'lvStopsLeft1' : 'route')}</h2>
           <Stops calls={rest} mode={trip.line.mode} from={v.from.name} to={v.to.name} live={trip.live} gone={trip.cancelled} />
         </section>
         <Then legs={legs} at={at} />
