@@ -3,6 +3,7 @@ import { account, memoryVault, vaultCheck } from '../server/account.ts'
 import { beFormation } from '../server/enrich/be.ts'
 import { crossCheck } from '../server/enrich/merge.ts'
 import { crsFor, gbReason, gbStops, gbUpdates } from '../server/enrich/gb.ts'
+import { seReasons, seStops, signature } from '../server/enrich/se.ts'
 import { fiFormation } from '../server/enrich/fi.ts'
 import { lineName } from '../server/lines.ts'
 import { decodePolyline, encodePolyline } from '../server/polyline.ts'
@@ -127,6 +128,23 @@ it('prüft den Speicher, ohne etwas zu hinterlassen', async () => {
   const kept: string[] = []
   expect(await vaultCheck({ ...v, write: async (id, d) => { kept.push(id); await v.write(id, d) } })).toMatchObject({ ok: true })
   expect(await v.read(kept[0])).toBeUndefined()
+})
+
+describe('Schweden', () => {
+  it('fügt Ankunft und Abfahrt zusammen', () => {
+    const base = { AdvertisedTrainIdent: '527', LocationSignature: 'Lp' }
+    const [a, b] = seStops([
+      { ...base, LocationSignature: 'Cst', ActivityType: 'Avgang', AdvertisedTimeAtLocation: '2026-12-31T10:21:00.000+01:00', TimeAtLocation: '2026-12-31T10:23:00.000+01:00', TrackAtLocation: '11' },
+      { ...base, ActivityType: 'Ankomst', AdvertisedTimeAtLocation: '2026-12-31T12:00:00.000+01:00', EstimatedTimeAtLocation: '2026-12-31T12:09:00.000+01:00', TrackAtLocation: '1' },
+      { ...base, ActivityType: 'Avgang', AdvertisedTimeAtLocation: '2026-12-31T12:03:00.000+01:00', Canceled: true },
+    ])
+    expect(a).toMatchObject({ planDep: '2026-12-31T09:21:00.000Z', dep: { at: '2026-12-31T09:23:00.000Z', seen: true }, track: '11' })
+    expect(b).toMatchObject({ planArr: '2026-12-31T11:00:00.000Z', arr: { at: '2026-12-31T11:09:00.000Z', seen: false }, depCancelled: true, track: '1' })
+  })
+  it('trennt Gründe von Folgen', () => {
+    expect(seReasons([{ Description: 'Spårändrat' }, { Description: 'Signalfel' }, { Description: 'Kort tåg' }]).map((r) => r.text)).toEqual(['Signalstörung'])
+    expect(signature([{ LocationSignature: 'Cst', AdvertisedLocationName: 'Stockholm C', Geometry: { WGS84: 'POINT (18.058151 59.330136)' } }], 59.33, 18.0586)).toBe('Cst')
+  })
 })
 
 describe('Großbritannien', () => {

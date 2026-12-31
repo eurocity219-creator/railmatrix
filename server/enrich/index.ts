@@ -14,9 +14,10 @@ import { britain } from './gb.ts'
 import { ireland } from './ie.ts'
 import { applyUpdates, crossCheck, dedupe, propagate, settle } from './merge.ts'
 import { norway } from './no.ts'
+import { sweden } from './se.ts'
 import { report, sameStop, type Source } from './types.ts'
 
-export const SOURCES: Source[] = [germany, switzerland, austria, belgium, finland, norway, ireland, britain]
+export const SOURCES: Source[] = [germany, switzerland, austria, belgium, finland, norway, ireland, britain, sweden]
 const DAY_TZ: Record<string, string> = { FI: 'Europe/Helsinki', BE: 'Europe/Brussels' }
 
 export async function insight(backend: Backend, id: string, lang?: string): Promise<Insight> {

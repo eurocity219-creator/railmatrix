@@ -254,7 +254,7 @@ async function throughTrains(b: Backend, rows: BoardRow[], arrivals: boolean, la
 /** Je Land ein großer Bahnhof. Daran messen wir, wie viel Echtzeit es dort wirklich gibt. */
 const HUBS: [country: string, name: string, at: string][] = [
   ['AT', 'Wien Hbf', '48.1851,16.3778'], ['BE', 'Bruxelles-Midi', '50.8357,4.3363'], ['BG', 'Sofia', '42.7120,23.3210'], ['CH', 'Zürich HB', '47.3782,8.5402'], ['CZ', 'Praha hl.n.', '50.0830,14.4354'],
-  ['DE', 'Frankfurt (Main) Hbf', '50.1070,8.6638'], ['DK', 'København H', '55.6727,12.5646'], ['EE', 'Tallinn', '59.4402,24.7369'], ['ES', 'Madrid-Puerta de Atocha', '40.4066,-3.6892'], ['FI', 'Helsinki', '60.1719,24.9414'],
+  ['DE', 'Frankfurt (Main) Hbf', '50.1070,8.6638'], ['DK', 'København H', '55.6727,12.5646'], ['EE', 'Tallinn', '59.4402,24.7369'], ['ES', 'Madrid-Puerta de Atocha', '40.4066,-3.6892'], ['FI', 'Tampere', '61.4982,23.7735'],
   ['FR', 'Paris Gare de Lyon', '48.8443,2.3735'], ['GB', 'London Euston', '51.5282,-0.1337'], ['GR', 'Athens', '37.9922,23.7206'], ['HR', 'Zagreb Glavni kolodvor', '45.8046,15.9788'], ['HU', 'Budapest-Keleti', '47.5002,19.0839'],
   ['IE', 'Dublin Connolly', '53.3515,-6.2500'], ['IT', 'Roma Termini', '41.9009,12.5021'], ['LT', 'Vilnius', '54.6702,25.2846'], ['LU', 'Luxembourg', '49.5999,6.1341'], ['LV', 'Rīga', '56.9465,24.1206'],
   ['NL', 'Utrecht Centraal', '52.0894,5.1101'], ['NO', 'Oslo S', '59.9111,10.7528'], ['PL', 'Warszawa Centralna', '52.2288,21.0032'], ['PT', 'Lisboa Oriente', '38.7678,-9.0990'], ['RO', 'București Nord', '44.4466,26.0733'],
@@ -322,6 +322,7 @@ const ABOUT: Record<string, Pick<SourceStatus, 'name' | 'area' | 'gives' | 'keyl
   be: { name: 'iRail', area: 'BE', gives: ['realtime', 'tracks', 'notices', 'vehicles'], keyless: true, url: 'https://docs.irail.be/' },
   fi: { name: 'Digitraffic', area: 'FI', gives: ['realtime', 'reasons', 'tracks', 'vehicles'], keyless: true, url: 'https://www.digitraffic.fi/en/railway-traffic/' },
   ie: { name: 'Irish Rail', area: 'IE', gives: ['realtime'], keyless: true, url: 'https://api.irishrail.ie/realtime/' },
+  se: { name: 'Trafikverket', area: 'SE', gives: ['realtime', 'reasons', 'tracks'], keyless: false, url: 'https://data.trafikverket.se/' },
   gb: { name: 'National Rail Darwin', area: 'GB', gives: ['realtime', 'reasons', 'tracks'], keyless: false, url: 'https://raildata.org.uk/' },
   no: { name: 'Entur', area: 'NO', gives: ['realtime', 'reasons', 'tracks'], keyless: true, url: 'https://developer.entur.org/' },
 }

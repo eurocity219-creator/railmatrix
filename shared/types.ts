@@ -157,7 +157,7 @@ export interface Board {
   updatedAt: string
 }
 
-export type SourceId = 'transitous' | 'dbf' | 'db' | 'ch' | 'fi' | 'no' | 'be' | 'at' | 'ie' | 'gb' | 'own' | 'demo'
+export type SourceId = 'transitous' | 'dbf' | 'db' | 'ch' | 'fi' | 'no' | 'be' | 'at' | 'ie' | 'gb' | 'se' | 'own' | 'demo'
 
 export interface SourceReport {
   id: SourceId
