@@ -81,7 +81,7 @@ export function candidates(q: Ask, out: Reach, back?: Reach, places: Place[] = P
       if (back && onward === undefined) return []
       if (onward !== undefined && direct !== undefined) {
         extra = Math.max(0, s.minutes + onward - direct)
-        if (extra > Math.max(60, direct * 0.5)) return []
+        if (extra > Math.max(90, direct * 0.8)) return []
       }
     } else if (!q.stay && 2 * s.minutes + p.hours * 60 > 15 * 60) return []
     const hit = p.tags.reduce((n: number, t: Tag, i: number) => n + (want.has(t) ? 4 - i * 0.6 : 0), 0)
@@ -141,7 +141,7 @@ export async function choose(q: Ask, list: Candidate[], think: Think): Promise<{
 export async function ideas(q: Ask, think: Think | undefined = gateway, places: Place[] = PLACES): Promise<Ideas> {
   const later = (min: number) => new Date(Date.parse(q.time) + min * 60_000).toISOString()
   const [out, back] = await Promise.all([
-    reachBest(q.at, [0, 45, 90].map(later), Math.max(q.minutes, q.to ? 480 : 0)),
+    reachBest(q.at, [0, 30, 60, 90].map(later), Math.max(q.minutes, q.to ? 480 : 0)),
     // Vom Ziel aus gesehen: Züge brauchen in beide Richtungen fast gleich lang, und so genügt eine Abfrage für alle Orte
     q.to ? reachBest(q.to.at, [0, 60, 120].map(later), 480).catch((e) => { console.warn('[ideen] Rückrichtung', e instanceof Error ? e.message : e); return undefined }) : undefined,
   ])

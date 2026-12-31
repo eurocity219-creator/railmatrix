@@ -8,7 +8,7 @@ import { BackButton, Empty, Problem, Segmented, Sheet } from '../components/ui.t
 import { Picture } from '../components/TrainLook.tsx'
 import { type Params, request, RequestError, useApi } from '../lib/api.ts'
 import { changes, shortName, span } from '../lib/format.ts'
-import { type Key, useT } from '../lib/i18n.ts'
+import { type Key, type T, useT } from '../lib/i18n.ts'
 import { type Route } from '../lib/router.ts'
 import { draft, settings, store } from '../lib/store.ts'
 import { tap } from '../lib/touch.ts'
@@ -80,6 +80,9 @@ export function IdeasPage({ route }: { route: Route }) {
   )
 }
 
+/** Auf fünf Minuten gerundet, denn je nach Abfahrt sind es ein paar Minuten mehr oder weniger */
+const about = (n: number, t: T) => `≈ ${span(Math.max(5, Math.round(n / 5) * 5), t)}`
+
 function Card({ x, from, to }: { x: Idea; from: Station; to?: Station }) {
   const t = useT()
   const [open, setOpen] = useState(false)
@@ -94,7 +97,7 @@ function Card({ x, from, to }: { x: Idea; from: Station; to?: Station }) {
       <button type="button" className="idea-photo" onClick={() => setOpen(true)} aria-label={`${x.name}: ${t('info')}`}>{shot && !bad ? <img src={shot.image} alt="" loading="lazy" decoding="async" onError={() => setBad(true)} /> : <Icon name="spark" size={40} />}<i><Icon name="info" size={20} /></i></button>
       <div className="idea-text">
         <h3>{x.name}<abbr className="country">{x.land}</abbr></h3>
-        <p className="idea-ride"><b>{t('idRide', { t: span(x.minutes, t) })}</b><span>{x.trains <= 1 ? t('idDirect') : changes(x.trains - 1, t)}</span>{x.onward !== undefined && to ? <span>{t('idThen', { t: span(x.onward, t), s: shortName(to.name) })}</span> : null}{x.extra ? <span>{t('idExtra', { n: span(x.extra, t) })}</span> : null}</p>
+        <p className="idea-ride"><b>{t('idRide', { t: about(x.minutes, t) })}</b><span>{x.trains <= 1 ? t('idDirect') : changes(x.trains - 1, t)}</span>{x.onward !== undefined && to ? <span>{t('idThen', { t: about(x.onward, t), s: shortName(to.name) })}</span> : null}{x.extra ? <span>{t('idExtra', { n: about(x.extra, t) })}</span> : null}</p>
         <p>{x.why}</p>
         {x.tip ? <p className="idea-tip"><Icon name="info" size={18} />{x.tip}</p> : null}
         <a className="button is-main" href={link}>{t('idShow')}</a>
