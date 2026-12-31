@@ -32,6 +32,11 @@ const amount = (s?: string) => {
 const at = (s: Station) => (s.lat ? `${s.lat.toFixed(4)},${s.lon.toFixed(4)}` : undefined)
 const P = (name: string, lat: number, lon: number, country: string): Station => ({ id: `stop:${lat.toFixed(4)},${lon.toFixed(4)}`, name, lat, lon, country, kind: 'stop' })
 const SOPRON = P('Sopron', 47.6783, 16.5869, 'HU')
+/** Hier enden die ungarischen Intercitys aus Sopron */
+const KELENFOELD = P('Budapest-Kelenföld', 47.4645, 19.0199, 'HU')
+const ZONES: Record<string, string> = { GB: 'Europe/London', IE: 'Europe/Dublin', PT: 'Europe/Lisbon', FI: 'Europe/Helsinki', EE: 'Europe/Tallinn', LV: 'Europe/Riga', LT: 'Europe/Vilnius', RO: 'Europe/Bucharest', BG: 'Europe/Sofia', GR: 'Europe/Athens', UA: 'Europe/Kyiv', MD: 'Europe/Chisinau', TR: 'Europe/Istanbul' }
+/** Die Uhrzeit meint immer die Zeit am Startbahnhof, egal wo das Gerät gerade ist */
+const zoneOf = (s: Station) => (s.country ? ZONES[s.country] ?? 'Europe/Vienna' : HERE)
 const SAMPLES: [Station, Station][] = [
   [P('Wien Hbf', 48.1851, 16.3778, 'AT'), P('Budapest-Keleti', 47.5002, 19.0839, 'HU')],
   [P('Wien Hbf', 48.1851, 16.3778, 'AT'), P('Praha hl.n.', 50.083, 14.4354, 'CZ')],
@@ -85,7 +90,7 @@ function App() {
     const [y, m, d] = date.split('-').map(Number)
     const [h, mi] = time.split(':').map(Number)
     try {
-      const r = await api<JourneyList>('journeys', { from: a.id, fromName: a.name, fromAt: at(a), to: b.id, toName: b.name, toAt: at(b), time: new Date(localToUtc(y, m, d, h, mi, HERE)).toISOString(), modes: TRAINS, lang: 'de' })
+      const r = await api<JourneyList>('journeys', { from: a.id, fromName: a.name, fromAt: at(a), to: b.id, toName: b.name, toAt: at(b), time: new Date(localToUtc(y, m, d, h, mi, zoneOf(a))).toISOString(), modes: TRAINS, lang: 'de' })
       setFound({ list: r.journeys, fail: r.journeys.length ? undefined : 'Keine Verbindung gefunden. Versuch eine andere Zeit.' })
       const same = train && r.journeys.find((x) => trainKey(x) === train)
       if (same) setPick(same.id)
@@ -299,7 +304,7 @@ function domestic(gates: string[]) {
     return runs.get(l.tripId)!
   }
 }
-interface Pair { a: Journey; b: Journey; wait: number }
+interface Pair { a: Journey; b: Journey; wait: number; /** Ankunft oder Abfahrt in Kelenföld statt am gesuchten Bahnhof */ metro?: boolean }
 /** Sopron liegt in Ungarn, gehört aber zum österreichischen Tarif. Ab dort fahren echte Inlandszüge nach Budapest. */
 function ViaSopron({ j, origin, dest }: { j: Journey; origin: Station; dest: Station }) {
   const [s, set] = useState<{ list?: Pair[]; busy?: boolean; fail?: boolean }>({})
@@ -310,11 +315,25 @@ function ViaSopron({ j, origin, dest }: { j: Journey; origin: Station; dest: Sta
       const check = domestic([])
       const inside = async (x: Journey) => rides(x).every((l) => l.calls.every((c) => c.country === 'HU')) && (await Promise.all(rides(x).map(check))).every((v) => v === true)
       const out = origin.country === 'AT'
-      const first = (await ask(origin, SOPRON, best(j.dep))).slice(0, 5)
+      // Nach Budapest fährt der ungarische Intercity nur bis Kelenföld. Nach dem Ostbahnhof gefragt, schickt die Auskunft einen über internationale Züge.
+      const city = (s: Station) => /^budapest/i.test(s.name) && s.name !== KELENFOELD.name
+      const starts = !out && city(origin) ? [KELENFOELD, origin] : [origin]
+      const ends = out && city(dest) ? [KELENFOELD, dest] : [dest]
+      let first: Journey[] = []
+      let start = origin
+      for (const s of starts) {
+        const all = await ask(s, SOPRON, best(j.dep))
+        const ok = out ? all : (await Promise.all(all.map(async (x) => ((await inside(x)) ? x : undefined)))).filter((x): x is Journey => !!x)
+        // Bei gleicher Ankunft zählt die Fahrt mit den wenigsten Umstiegen
+        first = ok.sort((x, y) => rides(x).length - rides(y).length).filter((x, i, l) => l.findIndex((o) => best(o.arr) === best(x.arr)) === i).sort((x, y) => best(x.arr).localeCompare(best(y.arr))).slice(0, 4)
+        start = s
+        if (first.length) break
+      }
       const pairs = await Promise.all(first.map(async (a): Promise<Pair | undefined> => {
-        if (!out && !(await inside(a))) return undefined
-        const next = await ask(SOPRON, dest, new Date(Date.parse(best(a.arr)) + 5 * 60_000).toISOString())
-        for (const b of next) if (!out || await inside(b)) return { a, b, wait: Math.round((Date.parse(best(b.dep)) - Date.parse(best(a.arr))) / 60_000) }
+        for (const end of ends) {
+          const next = await ask(SOPRON, end, new Date(Date.parse(best(a.arr)) + 5 * 60_000).toISOString())
+          for (const b of next) if (!out || await inside(b)) return { a, b, wait: Math.round((Date.parse(best(b.dep)) - Date.parse(best(a.arr))) / 60_000), metro: start === KELENFOELD || end === KELENFOELD }
+        }
         return undefined
       }))
       // Wer später losfährt und gleich ankommt, hat die bessere Verbindung
@@ -325,9 +344,9 @@ function ViaSopron({ j, origin, dest }: { j: Journey; origin: Station; dest: Sta
   if (!s.list) return <p><button type="button" className="link" onClick={find} disabled={s.busy}>{s.busy ? 'Sucht' : 'Züge über Sopron suchen'}</button>{s.fail ? ' Die Quelle antwortet gerade nicht.' : ''}</p>
   if (!s.list.length) return <p>Zu dieser Zeit finden wir über Sopron keine passenden Inlandszüge.</p>
   return (
-    <ul className="onward">{s.list.map(({ a, b, wait }) => (
+    <><ul className="onward">{s.list.map(({ a, b, wait }) => (
       <li key={a.id + b.id}><b>{hm(best(a.dep), rides(a)[0].calls[0].tz)} – {hm(best(b.arr), rides(b).at(-1)!.calls.at(-1)!.tz)}</b><span>in Sopron {wait} min</span><small className="is-good">{[...rides(a), ...rides(b)].map((l) => l.line.name).join(', ')}: im ungarischen Teil nur Inlandszüge laut Fahrplan</small></li>
-    ))}</ul>
+    ))}</ul>{s.list.some((p) => p.metro) ? <p className="small">Diese Züge {origin.country === 'AT' ? 'enden' : 'starten'} in Budapest-Kelenföld. Zwischen dort und Keleti fährt die Metro M4, dafür brauchst du ein eigenes Ticket.</p> : null}</>
   )
 }
 
