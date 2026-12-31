@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { account, memoryVault } from '../server/account.ts'
 import { beFormation } from '../server/enrich/be.ts'
+import { crossCheck } from '../server/enrich/merge.ts'
 import { fiFormation } from '../server/enrich/fi.ts'
 import { lineName } from '../server/lines.ts'
 import { decodePolyline, encodePolyline } from '../server/polyline.ts'
@@ -8,7 +9,7 @@ import { brief } from '../server/photo.ts'
 import { thin } from '../server/reach.ts'
 import { LANDMARKS, passing } from '../shared/landmarks.ts'
 import { vagonweb } from '../shared/rolling.ts'
-import type { Line } from '../shared/types.ts'
+import type { Line, Trip } from '../shared/types.ts'
 import { mergeRides, newKey, open, seal, tidyKey } from '../src/lib/account.ts'
 import { measure } from '../src/lib/measure.ts'
 import type { Ride } from '../src/lib/ride.ts'
@@ -20,6 +21,7 @@ describe('Liniennamen', () => {
     expect(lineName(line('REX 5303'), 'Innsbruck Hbf', 'Kufstein').name).toBe('REX 2')
     expect(lineName(line('REX 1561'), 'Schwarzach-St.Veit', 'Salzburg Hbf', '20261231_08:49_at-Railway-Current-Reference-Data-2027_7.TA.2-RX3-T-j27-1.5.R')).toMatchObject({ name: 'REX 3', number: '1561' })
     expect(lineName(line('CJX 22919'), undefined, undefined, '20261231_07:49_at-Railway-Current-Reference-Data-2027_1.TA.2-CX9-T-j27-1.1.H').name).toBe('CJX 9')
+    expect(lineName(line('SZ 7923', { category: 'SZ', operator: 'GYSEV' }), 'Wien Hbf', 'Pamhagen-Pomogy').name).toBe('REX 63')
     expect(lineName(line('S 17373'), undefined, undefined, '20261231_07:49_at-Railway-Current-Reference-Data-2027_1.TA.1-ST3-j27-1.1.H').name).toBe('S3')
     expect(lineName(line('CJX 22912'), 'Payerbach-Reichenau', 'Wien Hbf').name).toBe('CJX 9')
     expect(lineName(line('REX 2623'), 'Wien Hbf', 'Eisenstadt').name).toBe('REX 64')
@@ -105,6 +107,18 @@ describe('Kilometer und Strecken', () => {
     for (const m of LANDMARKS) expect([m.note, m.noteEn, m.wiki].every((x) => x.length > 3)).toBe(true)
   })
   it('behält je Ort den schnellsten Eintrag', () => expect(thin([{ name: 'A', lat: 48, lon: 16, minutes: 50, trains: 2 }, { name: 'A Gleis 2', lat: 48.0001, lon: 16.0001, minutes: 40, trains: 1 }])).toHaveLength(1))
+})
+
+describe('Gegenprüfung', () => {
+  const at = (h: string) => `2026-12-31T${h}:00.000Z`
+  const call = (name: string, plan: string, live?: string) => ({ name, lat: 0, lon: 0, dep: { plan: at(plan), live: live && at(live), basis: live ? 'predicted' : 'plan' } })
+  const trip = { line: line('IC 5'), calls: [call('Bern', '10:00', '10:03'), call('Olten', '10:30', '10:33'), call('Zürich', '11:00', '11:03')] } as unknown as Trip
+  it('vergleicht am nächsten Halt und überdeckt keine Quelle', () => {
+    const c = crossCheck(trip, 'transitous', [{ id: 'ch', updates: [{ name: 'Olten', planDep: at('10:30'), dep: { at: at('10:38'), seen: false } }] }], Date.parse(at('10:10')))!
+    expect(c).toMatchObject({ stop: 'Olten', values: [{ src: 'transitous', delay: 3 }, { src: 'ch', delay: 8 }] })
+    expect(trip.calls[1].dep!.live).toBe(at('10:33'))
+  })
+  it('schweigt, wenn nur eine Quelle etwas weiß', () => expect(crossCheck(trip, 'transitous', [], 0)).toBeUndefined())
 })
 
 describe('Kurztext', () => {

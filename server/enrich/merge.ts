@@ -1,5 +1,5 @@
 /** Führt nationale Quellen mit dem europäischen Grundgerüst zusammen. */
-import type { BoardRow, Call, Moment, Reason, SourceId, Trip } from '../../shared/types.ts'
+import type { BoardRow, Call, Check, Moment, Reason, SourceId, Trip } from '../../shared/types.ts'
 import { late } from '../delays.ts'
 import { lineNumber, matches } from './de.ts'
 import { type BoardUpdate, type Live, sameStop, type StopUpdate } from './types.ts'
@@ -65,6 +65,30 @@ export function applyUpdates(trip: Trip, updates: StopUpdate[], src: SourceId): 
   return hits
 }
 
+/**
+ * Stellt die Quellen nebeneinander, am nächsten Halt, zu dem mindestens zwei eine eigene Echtzeit nennen.
+ * Jede Quelle wird einzeln auf den unveränderten Zug angewendet, damit keine die andere überdeckt.
+ */
+export function crossCheck(raw: Trip, base: SourceId, found: { id: SourceId; updates: StopUpdate[] }[], now: number): Omit<Check, 'shown'> | undefined {
+  const own = (c: Call | undefined, src?: SourceId) => [c?.dep, c?.arr].find((m) => m?.live && (m.basis === 'observed' || m.basis === 'predicted') && (!src || m.src === src))
+  const alone = found.map((f) => {
+    const t = structuredClone(raw)
+    applyUpdates(t, f.updates, f.id)
+    return { id: f.id, calls: t.calls }
+  })
+  let last: Omit<Check, 'shown'> | undefined
+  for (let i = 0; i < raw.calls.length; i++) {
+    const c = raw.calls[i]
+    const mine = own(c)
+    const values = [...(mine ? [{ src: base, delay: late(mine)! }] : []), ...alone.flatMap((a) => { const m = own(a.calls[i], a.id); return m ? [{ src: a.id, delay: late(m)! }] : [] })]
+    if (values.length < 2) continue
+    const m = c.dep ?? c.arr!
+    last = { stop: c.name, plan: m.plan, tz: c.tz, values }
+    if (Date.parse(m.plan) + Math.max(...values.map((v) => v.delay)) * 60_000 >= now) return last
+  }
+  return last
+}
+
 /** Fallen Ankunft und Abfahrt aus, entfällt der Halt. Entfallen alle Halte, fällt der Zug aus. */
 export function settle(trip: Trip): void {
   for (const c of trip.calls) {
@@ -95,9 +119,11 @@ export function propagate(calls: Call[], src: SourceId): void {
 }
 
 /** Trägt die Tafel einer Landesquelle ein. Liefert die Treffer und die Einträge, zu denen es keine Zeile gibt. */
-export function mergeBoard(rows: BoardRow[], updates: BoardUpdate[], src: SourceId): { hits: number; rest: BoardUpdate[] } {
+export function mergeBoard(rows: BoardRow[], updates: BoardUpdate[], src: SourceId): { hits: number; rest: BoardUpdate[]; agree: number; differ: number } {
   const free = new Set(updates)
   let hits = 0
+  let agree = 0
+  let differ = 0
   for (const row of rows) {
     const same = [...free].filter((u) => near(u.plan, row.at.plan, 0))
     const facing = (u: BoardUpdate) => !!u.other && !!row.direction && sameStop(u.other, row.direction)
@@ -109,6 +135,7 @@ export function mergeBoard(rows: BoardRow[], updates: BoardUpdate[], src: Source
     if (!u) continue
     free.delete(u)
     hits++
+    if (u.live && !u.soft && row.at.live && row.at.basis !== 'propagated') near(u.live, row.at.live) ? agree++ : differ++
     if (u.live && row.at.basis !== 'observed' && useful(row.at, { at: u.live, seen: false, soft: u.soft })) {
       row.at = { plan: row.at.plan, live: u.live, basis: 'predicted', src }
       row.live = true
@@ -122,7 +149,7 @@ export function mergeBoard(rows: BoardRow[], updates: BoardUpdate[], src: Source
     if (!row.line.number && u.number) row.line.number = u.number
     if (u.reasons.length) row.reasons = dedupe([...(row.reasons ?? []), ...u.reasons])
   }
-  return { hits, rest: [...free] }
+  return { hits, rest: [...free], agree, differ }
 }
 const sameNumber = (u: BoardUpdate, line: BoardRow['line']) => u.number === line.number && !lineNumber(u.number, u.name)
 

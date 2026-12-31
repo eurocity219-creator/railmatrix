@@ -273,6 +273,7 @@ button:disabled { cursor: default; opacity: .55; }
 .rail-map { display: block; width: 100%; height: 100%; } .rail-map.is-live { touch-action: none; cursor: grab; } .rail-map.is-live:active { cursor: grabbing; }
 .block.is-map .rail-map { height: 270px; margin: 10px calc(var(--gutter) * -1) 0; width: calc(100% + var(--gutter) * 2); }
 .notices { margin-top: 6px; } .notices li { border-bottom: 1px solid var(--line); } .notices summary { padding: 11px 0; font-weight: 700; cursor: pointer; line-height: 1.3; } .notices p { white-space: pre-line; padding-bottom: 10px; font-size: 16px; } .notices a { display: inline-block; padding-bottom: 12px; }
+.check { display: flex; gap: 12px; margin: 12px 0 4px; padding: 12px 14px; border-radius: 12px; background: var(--floor); } .check > .icon { flex: none; margin-top: 1px; color: var(--good); } .check.is-split > .icon { color: var(--bad); } .check > div { flex: 1; } .check p { color: var(--muted); font-size: 15px; } .check li { display: flex; justify-content: space-between; padding: 3px 0; } .check li b { font-variant-numeric: tabular-nums; } .check ul { margin: 4px 0; }
 .sources { margin-top: 8px; } .sources li { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 8px 0; border-bottom: 1px solid var(--line); } .sources small { grid-column: 1 / 3; color: var(--muted); font-size: 14px; } .sources span { font-weight: 600; text-align: right; } .sources .is-off span, .sources .is-nomatch span, .sources .is-error span { color: var(--muted); font-weight: 500; }
 .train-body { padding-bottom: 28px; }
 

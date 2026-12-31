@@ -157,7 +157,7 @@ function BoardView({ route, active }: { route: Route; active?: string }) {
       {q.data ? (
         <div className="gutter">
           <Notices list={q.data.notices} t={t} />
-          <p className="board-src">{t('updated', { t: clock(q.data.updatedAt) })}. {t('sources')}: {q.data.sources.map((s) => SOURCE_NAME[s.id] + (s.state === 'error' ? ` (${t('srcError')})` : '')).join(', ')}</p>
+          <p className="board-src">{t('updated', { t: clock(q.data.updatedAt) })}. {t('sources')}: {q.data.sources.map((s) => SOURCE_NAME[s.id] + (s.state === 'error' ? ` (${t('srcError')})` : '')).join(', ')}{q.data.checks ? `. ${t('boardChecks', { a: q.data.checks.agree, n: q.data.checks.agree + q.data.checks.differ })}` : ''}</p>
         </div>
       ) : null}
     </div>

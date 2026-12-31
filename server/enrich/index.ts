@@ -11,7 +11,7 @@ import { switzerland } from './ch.ts'
 import { germany, hasKey } from './de.ts'
 import { finland } from './fi.ts'
 import { ireland } from './ie.ts'
-import { applyUpdates, dedupe, propagate, settle } from './merge.ts'
+import { applyUpdates, crossCheck, dedupe, propagate, settle } from './merge.ts'
 import { norway } from './no.ts'
 import { report, sameStop, type Source } from './types.ts'
 
@@ -40,6 +40,7 @@ export async function insight(backend: Backend, id: string, lang?: string): Prom
     findTurnaround(backend, trip, 'after', lang).catch(() => undefined),
   ])
 
+  const compared = crossCheck(trip, base.id, found.flatMap(({ f }) => (f?.updates ? [{ id: f.report.id, updates: f.updates }] : [])), now)
   const sources = [base]
   const reasons: Reason[] = []
   let formation: Insight['formation']
@@ -65,6 +66,8 @@ export async function insight(backend: Backend, id: string, lang?: string): Prom
     }
   }
 
+  const at = compared && trip.calls.find((c) => c.name === compared.stop && (c.dep ?? c.arr)?.plan === compared.plan)
+  const check = compared && { ...compared, shown: (at?.dep ?? at?.arr)?.src ?? base.id }
   const [before, after] = await Promise.all([confirm(trip, before_, vehicles, 'before'), confirm(trip, after_, vehicles, 'after')])
 
   let knockOn: Insight['knockOn']
@@ -76,7 +79,7 @@ export async function insight(backend: Backend, id: string, lang?: string): Prom
     const known = late(start) ?? 0
     if (extra > known + 1 && Date.parse(start.live ?? start.plan) > now) knockOn = { minutes: extra, at: new Date(ready).toISOString() }
   }
-  return { trip, reasons: dedupe(reasons), steps: delaySteps(trip.calls, now), before, after, knockOn, formation, vehicles, sources }
+  return { trip, reasons: dedupe(reasons), steps: delaySteps(trip.calls, now), before, after, knockOn, formation, vehicles, sources, check }
 }
 
 const isDelayNotice = (n: Notice) => n.effect === 'SIGNIFICANT_DELAYS' || n.effect === 'DETOUR' || n.effect === 'REDUCED_SERVICE' || n.effect === 'NO_SERVICE' || n.effect === undefined

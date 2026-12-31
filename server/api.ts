@@ -216,7 +216,8 @@ async function board(b: Backend, q: URLSearchParams, lang: string) {
       try {
         const f = await src.board!(station, unique, arrivals, now)
         if (f) {
-          const { rest } = mergeBoard(unique, f.updates, f.report.id)
+          const { rest, agree, differ } = mergeBoard(unique, f.updates, f.report.id)
+          if (agree + differ) out.checks = { agree, differ }
           if (!when) unique = await addLate(unique, rest, f.report.id)
           unique = addExtra(unique, rest)
           out.sources.push(f.report)

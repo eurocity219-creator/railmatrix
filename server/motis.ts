@@ -6,7 +6,7 @@ import { sameStop } from '../shared/names.ts'
 import { countryAt, countryOf } from './country.ts'
 import { lineName } from './lines.ts'
 import { load, query } from './http.ts'
-import { decodePolyline, simplify } from './polyline.ts'
+import { decodePolyline, encodePolyline, simplify } from './polyline.ts'
 export { simplify }
 
 /* Auszug aus der MOTIS-Spezifikation (openapi.yaml, v6), nur was wir lesen */
@@ -187,7 +187,7 @@ export function toLine(x: Pick<MLeg, 'mode' | 'displayName' | 'routeShortName' |
   if (isRail(mode)) mode = TRUE_MODE[category] ?? mode
   const inId = x.tripId?.match(/fi-digitraffic_(\d{1,5})_/)?.[1]
   const digits = inId ?? own.match(/^(?:\p{L}{1,3}\s?)?0*(\d{1,6})(?!\d)/u)?.[1]
-  const fromName = isRail(mode) && !['suburban', 'regional', 'regionalfast'].includes(mode) ? name.match(/(\d{1,6})$/)?.[1] : undefined
+  const fromName = isRail(mode) && !['suburban', 'regional', 'regionalfast'].includes(mode) ? name.match(/(\d{1,6})$/)?.[1] : isRail(mode) ? name.match(/\s(\d{4,6})$/)?.[1] : undefined
   return {
     name: name || 'Zug', category, number: digits ?? fromName, mode,
     operator: operatorName(x.agencyName), operatorUrl: x.agencyUrl || undefined,
@@ -299,6 +299,12 @@ export function toLeg(l: MLeg): Leg {
   }
 }
 const geometry = (l: MLeg) => (l.legGeometry?.points ? `${l.legGeometry.precision ?? 6}:${l.legGeometry.points}` : undefined)
+const unpack = (s: string) => decodePolyline(s.slice(s.indexOf(':') + 1), Number(s.slice(0, s.indexOf(':'))))
+/** Hängt die Wege zweier Abschnitte aneinander. Fehlt einer, geht es dort gerade von Halt zu Halt. */
+function joinShapes(parts: Pick<TripLeg, 'calls' | 'polyline'>[]): string | undefined {
+  if (!parts.some((p) => p.polyline)) return undefined
+  return `5:${encodePolyline(parts.flatMap((p) => (p.polyline ? unpack(p.polyline) : p.calls.map((c): [number, number] => [c.lon, c.lat]))), 5)}`
+}
 const feedOf = (s?: string) => s?.split('/')[0].replace(/\.(gtfs|netex)?\.?zip$/i, '') || undefined
 
 /** Ein durchgehender Zug, der im Datensatz an der Grenze geteilt ist, bleibt für Reisende einer. */
@@ -316,8 +322,7 @@ function joinThrough(legs: Leg[]): Leg[] {
     out[out.length - 1] = {
       ...prev, calls: [...prev.calls, ...l.calls.slice(1)], destination: l.destination ?? prev.destination, live: prev.live || l.live, cancelled: prev.cancelled || l.cancelled,
       notices: [...prev.notices, ...l.notices.filter((n) => !prev.notices.some((o) => o.title === n.title))],
-      // Zwei Kodierungen lassen sich nicht aneinanderhängen, dann zeichnet die Karte Halt zu Halt
-      polyline: undefined,
+      polyline: joinShapes([prev, l]),
     }
   }
   return out
@@ -355,6 +360,7 @@ export function toTrip(i: MItinerary): Trip {
   const legs = i.legs.map(toLeg).filter((l): l is TripLeg => l.type === 'trip')
   const [head, ...rest] = legs
   if (!head) throw new Error('Leerer Zuglauf')
+  if (rest.length) head.polyline = joinShapes(legs)
   for (const r of rest) {
     // Durchgebundene Züge: der gemeinsame Halt wird zusammengelegt
     const joint = head.calls.at(-1)!
@@ -378,7 +384,7 @@ export function toRow(s: MStopTime, arrivals: boolean): BoardRow | undefined {
     tripId: s.tripId, line: lineName(toLine(s), s.tripFrom ? tidy(s.tripFrom.name) : undefined, s.tripTo ? tidy(s.tripTo.name) : undefined, s.tripId),
     direction: tidy(arrivals ? s.tripFrom?.name ?? '' : s.tripTo?.name || s.headsign || ''),
     origin: s.tripFrom && tidy(s.tripFrom.name), at, tz: c.tz, track: c.track, planTrack: c.planTrack,
-    cancelled: !!(s.cancelled || s.tripCancelled || s.place.cancelled), stopName: c.name, live: rt,
+    cancelled: !!(s.cancelled || s.tripCancelled || s.place.cancelled), stopName: c.name, live: rt, until: arrivals ? s.tripFrom?.scheduledDeparture ?? s.tripFrom?.departure : s.tripTo?.scheduledArrival ?? s.tripTo?.arrival,
     via: via && highlights(arrivals ? via.slice(1) : via.slice(0, -1)),
   }
 }
@@ -443,8 +449,11 @@ export function mergeTwins(rows: BoardRow[]): BoardRow[] {
     }
     const o = out[i]
     const [best, other] = r.live && !o.live ? [r, o] : [o, r]
+    // Ein Datensatz endet oft an der Grenze. Als Ziel zählt der, der weiter fährt.
+    const reach = (x: BoardRow) => (x.until ? Math.abs(Date.parse(x.until) - Date.parse(x.at.plan)) : 0)
+    const far = reach(other) > reach(best) + 60_000 ? other : best
     out[i] = {
-      ...best, track: best.track ?? other.track, planTrack: best.planTrack ?? other.planTrack, cancelled: best.cancelled,
+      ...best, direction: far.direction, origin: far.origin ?? best.origin, until: far.until, track: best.track ?? other.track, planTrack: best.planTrack ?? other.planTrack, cancelled: best.cancelled,
       via: best.via && best.via.length >= (other.via?.length ?? 0) ? best.via : other.via,
       line: { ...better(best.line, other.line), number: best.line.number ?? other.line.number, operator: best.line.operator ?? other.line.operator },
     }

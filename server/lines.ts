@@ -43,7 +43,7 @@ const RULES: Rule[] = [
   { nr: '51', cats: ['REX', 'R'], at: ['Wels Hbf', 'Neumarkt-Kallham', 'Ried im Innkreis', 'Braunau/Inn', 'Simbach(Inn)'], need: ['Braunau/Inn', 'Simbach(Inn)'] },
   { nr: '70', cats: ['REX'], at: ['Attnang-Puchheim', 'Gmunden', 'Bad Ischl', 'Obertraun-Dachsteinhöhlen', 'Bad Aussee', 'Stainach-Irdning', 'Selzthal'], need: ['Attnang-Puchheim', 'Bad Ischl', 'Bad Aussee'] },
 ]
-const plain = (s: string) => s.toLowerCase().replace(/hauptbahnhof/g, 'hbf').replace(/\bbahnhof\b|\bbahnhst\b|\s-\s.*$/g, '').replace(/[^\p{L}\d]/gu, '')
+const plain = (s: string) => s.toLowerCase().replace(/hauptbahnhof/g, 'hbf').replace(/-\s?pomogy/g, '').replace(/\bbahnhof\b|\bbahnhst\b|\s-\s.*$/g, '').replace(/[^\p{L}\d]/gu, '')
 
 /** Diese IR-Linien gibt es nur als IR, in deutschen Daten fehlt dort die Gattung */
 const SWISS_IR = new Set(['13', '15', '16', '17', '26', '27', '35', '36', '46', '57', '65', '66', '70', '75', '90'])
@@ -56,6 +56,12 @@ export function lineName(line: Line, from?: string, to?: string, trip?: string):
   if (/SBB|BLS|Thurbo|Südostbahn/i.test(line.operator ?? '') && /^\d{1,2}$/.test(line.name)) {
     if (line.mode === 'suburban') return { ...line, name: `S${line.name}`, category: 'S' }
     if (SWISS_IR.has(line.name)) return { ...line, name: `IR ${line.name}`, category: 'IR' }
+  }
+  // Die Raaberbahn nennt ihre REX in Österreich ungarisch "SZ"
+  const sz = line.name.match(/^SZ (7\d{3})$/)
+  if (sz) {
+    const as = lineName({ ...line, name: `REX ${sz[1]}`, category: 'REX' }, from, to)
+    return /\d/.test(as.name) ? as : line
   }
   const m = line.name.match(/^(S|R|RE|RB|REX|CJX)\s?(\d{3,6})$/)
   if (!m) return line

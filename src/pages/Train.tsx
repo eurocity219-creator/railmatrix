@@ -1,8 +1,8 @@
 import { useMemo, useSyncExternalStore } from 'react'
-import type { Insight, Notice, Reason, SourceId, SourceReport, Trip, Turnaround } from '../../shared/types.ts'
-import { decodePolyline } from '../../server/polyline.ts'
+import type { Check, Insight, Notice, Reason, SourceId, SourceReport, Trip, Turnaround } from '../../shared/types.ts'
 import { needsSeat } from '../../shared/pass.ts'
 import { AlongLine } from '../components/AlongLine.tsx'
+import { pathOf } from '../lib/track.ts'
 import { Icon } from '../components/icons.tsx'
 import { RailMap, type RouteOnMap } from '../components/RailMap.tsx'
 import { RideTrain } from '../components/RideButton.tsx'
@@ -100,7 +100,7 @@ export function TrainPage({ route }: { route: Route }) {
         <TripMap trip={trip} now={now} t={t} />
         <AlongLine legs={legs} />
         <Notices list={trip.notices.filter((n) => !used.has(n.title))} t={t} />
-        <Sources list={x.sources} t={t} />
+        <Sources list={x.sources} check={x.check} t={t} />
       </div>
     </div>
   )
@@ -181,12 +181,7 @@ function Circulation({ x, t }: { x: Insight; t: T }) {
 /** Strecke und Halte in Kartenkoordinaten, samt geschätzter Position des Zuges */
 export function routeOnMap(trip: Pick<Trip, 'calls' | 'polyline' | 'cancelled'>, now: number): RouteOnMap {
   const stops = trip.calls.map((c) => project(c.lon, c.lat))
-  let path: Point[] = stops
-  if (trip.polyline) {
-    const i = trip.polyline.indexOf(':')
-    const pts = decodePolyline(trip.polyline.slice(i + 1), Number(trip.polyline.slice(0, i)))
-    if (pts.length > 1) path = pts.map(([lo, la]) => project(lo, la))
-  }
+  const path: Point[] = pathOf(trip).path.map(([lo, la]) => project(lo, la))
   let train: Point | undefined
   let from = 0
   // Jeder Halt bekommt seinen Punkt auf der Linie, immer vorwärts gesucht
@@ -237,13 +232,30 @@ export function Notices({ list, t }: { list: Notice[]; t: T }) {
   )
 }
 
-function Sources({ list, t }: { list: SourceReport[]; t: T }) {
+/** Sagen zwei Quellen dasselbe, ist die Zeit doppelt belegt. Sonst steht hier, wer was sagt. */
+function CrossCheck({ x, t }: { x: Check; t: T }) {
+  const min = (n: number) => (n > 0 ? `+${n}` : String(n))
+  const same = Math.max(...x.values.map((v) => v.delay)) - Math.min(...x.values.map((v) => v.delay)) <= 1
+  return (
+    <div className={`check is-${same ? 'same' : 'split'}`}>
+      <Icon name={same ? 'check' : 'warn'} size={22} />
+      <div>
+        <b>{t(same ? 'agree' : 'differ', { n: x.values.length })}</b>
+        <p>{t('compareAt', { s: shortName(x.stop), t: clock(x.plan, x.tz) })}</p>
+        <ul>{x.values.map((v) => <li key={v.src}><span>{SOURCE_NAME[v.src]}</span><b className={v.delay >= 1 ? 'is-bad' : 'is-good'}>{min(v.delay)}</b></li>)}</ul>
+        {same || !x.shown ? null : <p>{t('weShow', { s: SOURCE_NAME[x.shown] })}</p>}
+      </div>
+    </div>
+  )
+}
+function Sources({ list, check, t }: { list: SourceReport[]; check?: Check; t: T }) {
   const say = (s: SourceReport) =>
     s.state === 'error' ? t('srcError') : s.state === 'off' ? t('srcOff') : s.state === 'nomatch' ? t(s.id === 'transitous' || s.id === 'demo' ? 'srcPlan' : 'srcNoMatch') : s.cancelled ? t('cancelled') : s.delay === undefined ? t('srcPlan') : s.delay === 0 ? t('onTime') : t('srcDelay', { n: s.delay > 0 ? `+${s.delay}` : s.delay })
   return (
     <section className="block is-sources">
       <h2>{t('sources')}</h2>
       <p className="block-sub">{t('sourcesHint')}</p>
+      {check ? <CrossCheck x={check} t={t} /> : null}
       <ul className="sources">
         {list.map((s) => (
           <li key={s.id} className={`is-${s.state}`}><b>{SOURCE_NAME[s.id]}</b><span>{say(s)}</span><small>{t('checked', { t: clock(s.checkedAt) })}</small></li>

@@ -140,6 +140,8 @@ export interface BoardRow {
   via?: string[]
   reasons?: Reason[]
   live: boolean
+  /** Ankunft am Ziel, bei Ankunftstafeln die Abfahrt am Start */
+  until?: string
   src?: SourceId
 }
 
@@ -151,6 +153,8 @@ export interface Board {
   later?: string
   sources: SourceReport[]
   notices: Notice[]
+  /** Bei wie vielen Zügen zwei Quellen dieselbe Zeit nennen */
+  checks?: { agree: number; differ: number }
   demo?: boolean
   updatedAt: string
 }
@@ -253,7 +257,11 @@ export interface Insight {
   formation?: Formation
   vehicles?: string[]
   sources: SourceReport[]
+  check?: Check
 }
+
+/** Was mehrere Quellen unabhängig voneinander über denselben Halt sagen */
+export interface Check { stop: string; plan: string; tz?: string; values: { src: SourceId; delay: number }[]; /** Diese Quelle zeigt RailMatrix an */ shown?: SourceId }
 
 export interface MapTrain {
   id: string
