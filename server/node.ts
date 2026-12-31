@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { account, MAX_DATA } from './account.ts'
 import { handle } from './api.ts'
 import { type Shared, useShared } from './http.ts'
 
@@ -16,20 +17,42 @@ if (process.env.VERCEL) useShared(store)
 /** Damit ein Einzelner nicht die Abrufgrenzen für alle aufbraucht. */
 const LIMIT = 150
 const seen = new Map<string, { minute: number; n: number }>()
-function tooMany(req: IncomingMessage): boolean {
+function tooMany(req: IncomingMessage, weight = 1): boolean {
   const who = String(req.headers['x-real-ip'] ?? req.socket.remoteAddress ?? '')
   const minute = Math.floor(Date.now() / 60_000)
   if (seen.size > 5000) seen.clear()
   const e = seen.get(who)
   if (!e || e.minute !== minute) {
-    seen.set(who, { minute, n: 1 })
+    seen.set(who, { minute, n: weight })
     return false
   }
-  return ++e.n > LIMIT
+  return (e.n += weight) > LIMIT
+}
+
+async function body(req: IncomingMessage): Promise<unknown> {
+  let text = ''
+  for await (const part of req) {
+    text += part
+    if (text.length > MAX_DATA + 2000) return undefined
+  }
+  try { return JSON.parse(text) } catch { return undefined }
 }
 
 /** Einstieg für Vercel und den lokalen Server. */
 export default async function (req: IncomingMessage, res: ServerResponse): Promise<void> {
+  if (req.method === 'POST' && /^\/api\/konto\/?(\?|$)/.test(req.url ?? '')) {
+    // Nur die eigene Seite darf hierher schreiben, denn fremde Seiten dürfen keinen JSON-Typ setzen
+    const json = /^application\/json/.test(String(req.headers['content-type'] ?? ''))
+    const out = tooMany(req, 4) ? { status: 429, body: { state: 'busy' } } : !json ? { status: 415, body: { state: 'bad' } } : await account(await body(req)).catch((e) => {
+      console.error('[konto]', e instanceof Error ? e.message : e)
+      return { status: 502, body: { state: 'busy' } }
+    })
+    res.statusCode = out.status
+    res.setHeader('Content-Type', 'application/json; charset=utf-8')
+    res.setHeader('Cache-Control', 'no-store')
+    res.end(JSON.stringify(out.body))
+    return
+  }
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.statusCode = 405
     res.setHeader('Allow', 'GET')

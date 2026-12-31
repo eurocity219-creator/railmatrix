@@ -37,10 +37,13 @@ function Detail({ route }: { route: Route }) {
     case '/reise': return <JourneyPage key={route.params.get('id')} route={route} />
     case '/zug': return <TrainPage key={route.params.get('id')} route={route} />
     case '/daten': return <DataPage />
-    case '/karte': return <MapPage />
+    case '/karte': return <MapPage key={mapKey(route)} route={route} />
     default: return <Lost />
   }
 }
+
+/** Zug, Reise, Tagebuch und Reichweite sind jeweils eine eigene Karte */
+const mapKey = (r: Route) => ['zug', 'reise', 'tagebuch', 'weit', 'ort'].map((k) => r.params.get(k)).find(Boolean) ?? 'live'
 
 export function App() {
   const t = useT()
@@ -83,7 +86,7 @@ export function App() {
       <div className={`shell is-wide${route.path === '/karte' ? ' is-map' : ''}`}>
         <header className="topbar"><a className="brand" href="#/"><Logo size={30} /><b>RailMatrix</b></a>{nav}<a className="icon-button" href="#/daten" aria-label={t('settings')} aria-current={route.path === '/daten' ? 'page' : undefined}><Icon name="gear" /></a></header>
         {demo}
-        {route.path === '/karte' ? <main className="pane is-full"><MapPage /></main> : (
+        {route.path === '/karte' ? <main className="pane is-full"><MapPage key={mapKey(route)} route={route} /></main> : (
           <>
             <aside className="pane is-list"><Guard key={guardKey(listing ? route : list)}><List route={listing ? route : list} detail={listing ? undefined : route} wide /></Guard></aside>
             <main className="pane is-detail"><Guard key={listing ? 'map' : route.full}>{listing ? <MapPage ambient /> : <Detail route={route} />}</Guard></main>
@@ -92,7 +95,7 @@ export function App() {
       </div>
     )
   return (
-    <div className="shell">
+    <div className={`shell${route.path === '/karte' && mapKey(route) !== 'live' ? ' is-focus' : ''}`}>
       {demo}
       <main><Guard key={guardKey(route)}>{listing ? <List route={route} wide={false} /> : <Detail route={route} />}</Guard></main>
       {nav}
@@ -111,7 +114,7 @@ class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
   }
 }
 /** Die Tafel bleibt stehen, wenn man nur Filter oder Uhrzeit ändert. Sonst verliert man beim Tippen den Fokus. */
-const guardKey = (r: Route) => (r.path === '/bahnhof' ? `${r.path}|${r.params.get('id')}` : r.full)
+const guardKey = (r: Route) => (r.path === '/gemerkt' ? r.path : r.path === '/bahnhof' ? `${r.path}|${r.params.get('id')}` : r.full)
 function Lost() {
   const t = useT()
   return <div className="problem" role="alert"><Icon name="warn" size={28} /><p>{t('errPage')}</p><a className="button" href="#/">{t('search')}</a></div>

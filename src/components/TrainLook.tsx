@@ -1,0 +1,94 @@
+import { useState } from 'react'
+import type { Coach, Formation, Photo, Trip } from '../../shared/types.ts'
+import { rolling, vagonweb } from '../../shared/rolling.ts'
+import { useApi } from '../lib/api.ts'
+import { type Key, type T, useT } from '../lib/i18n.ts'
+import { Icon } from './icons.tsx'
+import { Sheet } from './ui.tsx'
+
+export function Picture({ photo, alt }: { photo?: Photo; alt: string }) {
+  const t = useT()
+  const [bad, setBad] = useState(false)
+  if (!photo?.image || bad) return null
+  return (
+    <figure className="picture">
+      <img src={photo.image} alt={alt} width={photo.width} height={photo.height} loading="lazy" decoding="async" onError={() => setBad(true)} />
+      <figcaption><a href={photo.file ?? photo.page} target="_blank" rel="noreferrer">{t('photoBy', { s: photo.author ?? 'Wikimedia Commons' })}</a>{photo.license ? <>, {photo.licenseUrl ? <a href={photo.licenseUrl} target="_blank" rel="noreferrer">{photo.license}</a> : photo.license}</> : null}</figcaption>
+    </figure>
+  )
+}
+
+const OFFER: Record<string, Key> = { restaurant: 'oRestaurant', bistro: 'oRestaurant', family: 'oFamily', wheelchair: 'oWheelchair', bike: 'oBike', bicycle: 'oBike', quiet: 'oQuiet', toilet: 'oToilet', air: 'oAir', power: 'oPower', luggage: 'oLuggage', priority: 'oPriority', pet: 'oPet', business: 'oBusiness' }
+const offers = (c: Coach, t: T) => [...new Set([...(c.type === 'restaurant' ? ['restaurant'] : []), ...c.offers].map((o) => OFFER[o.toLowerCase()]).filter(Boolean))].map((k) => t(k))
+const isLoco = (c: Coach) => c.type === 'locomotive'
+
+/** Foto, Eckdaten und Wagen. Sagt immer dazu, ob es der heutige Zug ist oder nur der übliche. */
+export function TrainLook({ trip, formation }: { trip: Trip; formation?: Formation }) {
+  const t = useT()
+  const [open, setOpen] = useState<number>()
+  const land = trip.calls[0]?.country
+  const r = rolling(trip.line, land)
+  const q = useApi<Photo>(r && !trip.demo ? 'photo' : null, { title: r?.wiki })
+  const day = (trip.calls[0]?.dep ?? trip.calls[0]?.arr)?.plan.slice(0, 10)
+  const link = trip.demo || !day ? undefined : vagonweb(trip.line, day, land)
+  const coaches = formation?.coaches ?? r?.coaches
+  if (!r && !coaches && !link) return null
+  const typical = !formation
+  const seats = formation?.coaches.reduce((n, c) => n + (c.seats?.first ?? 0) + (c.seats?.second ?? 0), 0)
+  return (
+    <section className="block is-look">
+      <h2>{t('look')}</h2>
+      {r ? <>
+        <Picture photo={q.data} alt={r.name} />
+        <p className="look-name"><b>{r.name}</b><span>{[r.maker, r.since && t('lookSince', { n: r.since }), r.cars && typical && t('lookCars', { n: r.cars }), r.kmh && t('lookKmh', { n: r.kmh })].filter(Boolean).join(', ')}</span></p>
+        <p className="block-sub">{t('lookTypical')}</p>
+      </> : null}
+      {coaches?.length ? <>
+        <h3>{t('wagons')}</h3>
+        <p className="block-sub">{typical || formation?.planned ? t('wagonTypical') : `${t('wagonToday')}: ${formation!.station}${formation!.track ? `, ${t('track')} ${formation!.track}` : ''}${seats ? `, ${t('seats', { n: seats })}` : ''}`}</p>
+        <ol className="coaches">
+          {coaches.map((c, i) => (
+            <li key={i} className={`coach${c.classes.includes(1) ? ' is-first' : ''}${isLoco(c) ? ' is-loco' : ''}${c.closed ? ' is-closed' : ''}${i === 0 ? ' is-head' : ''}${i === coaches.length - 1 ? ' is-tail' : ''}`}>
+              <button type="button" onClick={() => setOpen(i)} aria-label={[isLoco(c) ? t('wagonLoco') : t('wagon', { n: c.number ?? i + 1 }), ...c.classes.map((k) => t(k === 1 ? 'class1' : 'class2')), ...offers(c, t)].join(', ')}>
+                <small>{c.sector && c.sector !== coaches[i - 1]?.sector ? c.sector : '\u00a0'}</small>
+                <span>{isLoco(c) ? <Icon name="train" size={18} /> : c.type === 'restaurant' ? <Icon name="food" size={18} /> : c.classes.join('/') || '•'}</span>
+                <b>{c.number ?? '\u00a0'}</b>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </> : null}
+      {link ? <a className="ext-link" href={link} target="_blank" rel="noreferrer"><span><b>{t('vagonweb')}</b><small>{t('vagonwebHint')}</small></span><Icon name="out" size={20} /></a> : null}
+      {open !== undefined && coaches?.[open] ? <CoachSheet c={coaches[open]} n={open + 1} typical={typical} onClose={() => setOpen(undefined)} t={t} /> : null}
+    </section>
+  )
+}
+
+function CoachSheet({ c, n, typical, onClose, t }: { c: Coach; n: number; typical: boolean; onClose(): void; t: T }) {
+  const list = offers(c, t)
+  const facts = [c.classes.map((k) => t(k === 1 ? 'class1' : 'class2')).join(', '), c.sector && `${t('sector')} ${c.sector}`, c.model, c.length && t('meter', { n: c.length }), c.id && t('vehicleId', { s: c.id })].filter(Boolean)
+  return (
+    <Sheet title={isLoco(c) ? t('wagonLoco') : t('wagon', { n: c.number ?? n })} onClose={onClose}>
+      <p className="coach-facts">{facts.join(', ')}{c.closed ? <b className="is-bad"> {t('closed')}</b> : null}</p>
+      {typical ? <p className="block-sub">{t('wagonTypical')}</p> : null}
+      {list.length ? <ul className="offer-chips">{list.map((o) => <li key={o}>{o}</li>)}</ul> : null}
+      {c.seats ? <SeatPlan c={c} t={t} /> : null}
+    </Sheet>
+  )
+}
+
+/** Zeichnet so viele Plätze, wie der Wagen hat: 2+1 in der ersten, 2+2 in der zweiten Klasse. */
+function SeatPlan({ c, t }: { c: Coach; t: T }) {
+  const parts = [c.seats?.first ? { n: c.seats.first, first: true } : undefined, c.seats?.second ? { n: c.seats.second, first: false } : undefined].filter((x): x is { n: number; first: boolean } => !!x)
+  return (
+    <div className="seat-plan">
+      {parts.map((p) => (
+        <section key={String(p.first)} className={p.first ? 'is-first' : ''}>
+          <h3>{t(p.first ? 'class1' : 'class2')}: {t('seats', { n: p.n })}</h3>
+          <div className="seat-car" aria-hidden="true" style={{ '--cols': p.first ? 3 : 4 } as React.CSSProperties}>{Array.from({ length: p.n }, (_, i) => <i key={i} />)}</div>
+        </section>
+      ))}
+      <p className="block-sub">{t('seatsHint')}</p>
+    </div>
+  )
+}

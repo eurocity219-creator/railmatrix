@@ -1,15 +1,19 @@
-import { useSyncExternalStore } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import type { Journey, TripLeg } from '../../shared/types.ts'
 import { Icon } from '../components/icons.tsx'
 import { trouble } from '../components/Matrix.tsx'
-import { Delay, Empty, IconButton, Time, useNow } from '../components/ui.tsx'
+import { Delay, Empty, IconButton, Segmented, Time, useNow } from '../components/ui.tsx'
 import { useApi } from '../lib/api.ts'
 import { best, clock, day, late, shortName } from '../lib/format.ts'
 import { useT } from '../lib/i18n.ts'
 import { href } from '../lib/router.ts'
 import { type SavedJourney, savedJourneys, savedStations, savedTrains, settings } from '../lib/store.ts'
+import { rides } from '../lib/ride.ts'
 import { boardLink } from './BoardPage.tsx'
+import { Diary } from './Diary.tsx'
 
+/** Bleibt stehen, solange die App offen ist */
+let lastTab: 'plan' | 'done' | undefined
 const over = (s: SavedJourney, now: number) => Date.parse(best(s.journey.arr)) < now - 3_600_000
 
 function Trip({ s, onRemove }: { s: SavedJourney; onRemove?(): void }) {
@@ -60,10 +64,13 @@ export function SavedPage() {
   const sorted = [...journeys].sort((a, b) => a.journey.dep.plan.localeCompare(b.journey.dep.plan))
   const drop = (id: string) => savedJourneys.set((o) => o.filter((x) => x.id !== id))
   const past = sorted.filter((s) => over(s, now)).reverse()
+  const [tab, setTab] = useState<'plan' | 'done'>(() => lastTab ?? (rides.get().some((r) => !r.gone) && !journeys.some((s) => !over(s, Date.now())) ? 'done' : 'plan'))
   return (
     <div className="page">
-      <section className="poster is-short"><h1>{t('saved')}</h1></section>
+      <section className="poster is-short"><h1>{t('mine')}</h1></section>
       <div className="gutter">
+        <div className="trip-tabs"><Segmented value={tab} label={t('mine')} options={[['plan', t('planned')], ['done', t('ridden')]]} onChange={(v) => { lastTab = v; setTab(v) }} /></div>
+        {tab === 'done' ? <Diary /> : <>
         {!journeys.length && !trains.length && !stations.length ? <Empty icon="save" title={t('savedEmpty')}><p>{t('savedEmptyHint')}</p></Empty> : null}
         {sorted.length > past.length ? <section><h2 className="list-title">{t('journeys')}</h2><ul className="saved-list">{sorted.filter((s) => !over(s, now)).map((s) => <Trip key={s.id} s={s} onRemove={() => drop(s.id)} />)}</ul></section> : null}
         {trains.length ? (
@@ -77,6 +84,7 @@ export function SavedPage() {
           </ul></section>
         ) : null}
         {past.length ? <section className="is-past"><h2 className="list-title">{t('past')}</h2><ul className="saved-list">{past.map((s) => <Trip key={s.id} s={s} onRemove={() => drop(s.id)} />)}</ul></section> : null}
+        </>}
       </div>
     </div>
   )

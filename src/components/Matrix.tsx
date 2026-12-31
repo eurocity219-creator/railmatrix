@@ -117,7 +117,7 @@ export function Strip({ j, axis }: { j: Journey; axis: Axis }) {
         const over = Math.max(0, Math.min(b - a, b - Date.parse(arr.plan)))
         return (
           <span key={i} className={`strip-bar mode-${l.line.mode}${l.cancelled ? ' is-cancelled' : ''}`} style={{ left: `${pos(axis, a)}%`, width: `max(4px, calc(${pos(axis, b) - pos(axis, a)}% - 1px))` }}>
-            {over >= 120_000 && !l.cancelled ? <i className="strip-late" style={{ width: `max(3px, ${(over / (b - a || 1)) * 100}%)` }} /> : null}
+            {over >= 60_000 && !l.cancelled ? <i className="strip-late" style={{ width: `max(3px, ${(over / (b - a || 1)) * 100}%)` }} /> : null}
             <span>{w > nameWidth(l) ? l.line.name : w > l.line.category.length * 6.6 + 6 ? l.line.category : ''}</span>
           </span>
         )

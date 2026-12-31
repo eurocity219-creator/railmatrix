@@ -5,6 +5,8 @@ import { hasKey } from './enrich/de.ts'
 import { mergeBoard } from './enrich/merge.ts'
 import type { BoardUpdate } from './enrich/types.ts'
 import { remember, UpstreamError } from './http.ts'
+import { photo } from './photo.ts'
+import { reach } from './reach.ts'
 import {
   type Backend, mergeTwins, modesFor, notices, RAIL, tidy, toJourney, toLine, toMapTrain, toRow, toStation, toTrip, transitous,
 } from './motis.ts'
@@ -62,6 +64,17 @@ export async function handle(url: URL, demo: () => Promise<Backend>): Promise<Ap
         const id = q.get('id')
         if (!id) return fail(400, 'bad_request', 'Zug fehlt')
         return ok(toTrip(await backend.trip(id, lang)), 600)
+      }
+      case 'photo': {
+        const title = q.get('title')?.slice(0, 120)
+        return title ? ok(await photo(title, lang), 86_400) : fail(400, 'bad_request', 'Titel fehlt')
+      }
+      case 'reach': {
+        const at = q.get('at') ?? ''
+        if (!COORD.test(at)) return fail(400, 'bad_request', 'Bahnhof fehlt')
+        // Auf die Viertelstunde gerundet teilen sich viele Anfragen dieselbe Antwort
+        const when = Math.floor(Date.parse(time(q.get('time')) ?? stamp()) / 900_000) * 900_000
+        return ok(await reach(at, new Date(when).toISOString(), num(q.get('minutes'), 30, 720) ?? 240), 3600)
       }
       case 'trains': return await trains(backend, q)
       case 'sources': return ok(await sources(backend), 60)

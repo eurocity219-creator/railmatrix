@@ -4,8 +4,10 @@ import type {
 } from '../shared/types.ts'
 import { sameStop } from '../shared/names.ts'
 import { countryAt, countryOf } from './country.ts'
+import { lineName } from './lines.ts'
 import { load, query } from './http.ts'
-import { decodePolyline } from './polyline.ts'
+import { decodePolyline, simplify } from './polyline.ts'
+export { simplify }
 
 /* Auszug aus der MOTIS-Spezifikation (openapi.yaml, v6), nur was wir lesen */
 interface MAlert {
@@ -286,7 +288,7 @@ export function toLeg(l: MLeg): Leg {
   const to = toCall(l.to, rt)
   const calls = [from, ...(l.intermediateStops ?? []).map((p) => toCall(p, rt)), to]
   return {
-    type: 'trip', tripId: l.tripId, line: toLine(l), headsign: l.headsign ? tidy(l.headsign) : undefined,
+    type: 'trip', tripId: l.tripId, line: lineName(toLine(l), l.tripFrom ? tidy(l.tripFrom.name) : from.name, l.tripTo ? tidy(l.tripTo.name) : to.name), headsign: l.headsign ? tidy(l.headsign) : undefined,
     origin: l.tripFrom && { id: l.tripFrom.stopId ?? '', name: tidy(l.tripFrom.name) },
     destination: l.tripTo && { id: l.tripTo.stopId ?? '', name: tidy(l.tripTo.name) },
     calls, live: rt, cancelled: !!l.cancelled, stay: l.interlineWithPreviousLeg || undefined,
@@ -373,7 +375,7 @@ export function toRow(s: MStopTime, arrivals: boolean): BoardRow | undefined {
   if (!at) return undefined
   const via = (arrivals ? s.previousStops : s.nextStops)?.map((p) => tidy(p.name))
   return {
-    tripId: s.tripId, line: toLine(s),
+    tripId: s.tripId, line: lineName(toLine(s), s.tripFrom ? tidy(s.tripFrom.name) : undefined, s.tripTo ? tidy(s.tripTo.name) : undefined),
     direction: tidy(arrivals ? s.tripFrom?.name ?? '' : s.tripTo?.name || s.headsign || ''),
     origin: s.tripFrom && tidy(s.tripFrom.name), at, tz: c.tz, track: c.track, planTrack: c.planTrack,
     cancelled: !!(s.cancelled || s.tripCancelled || s.place.cancelled), stopName: c.name, live: rt,
@@ -401,39 +403,11 @@ export function toStation(m: MMatch): Station {
   }
 }
 
-/** Linienzug auf das Nötige eindampfen (Douglas-Peucker). */
-export function simplify(p: [number, number][], tolerance: number): [number, number][] {
-  if (p.length < 3) return p
-  const keep = new Uint8Array(p.length)
-  keep[0] = keep[p.length - 1] = 1
-  const stack: [number, number][] = [[0, p.length - 1]]
-  while (stack.length) {
-    const [a, b] = stack.pop()!
-    const [ax, ay] = p[a]
-    const dx = p[b][0] - ax
-    const dy = p[b][1] - ay
-    const len = Math.hypot(dx, dy) || 1e-9
-    let far = 0
-    let at = -1
-    for (let i = a + 1; i < b; i++) {
-      const d = Math.abs(dy * (p[i][0] - ax) - dx * (p[i][1] - ay)) / len
-      if (d > far) {
-        far = d
-        at = i
-      }
-    }
-    if (far > tolerance && at > 0) {
-      keep[at] = 1
-      stack.push([a, at], [at, b])
-    }
-  }
-  return p.filter((_, i) => keep[i])
-}
 
 export function toMapTrain(s: MSegment, precision: number, zoom: number): MapTrain | undefined {
   const t = s.trips[0]
   if (!t) return undefined
-  const line = toLine({ mode: s.mode, displayName: t.displayName, routeShortName: t.routeShortName, tripId: t.tripId })
+  const line = lineName(toLine({ mode: s.mode, displayName: t.displayName, routeShortName: t.routeShortName, tripId: t.tripId }))
   if (!isRail(line.mode)) return undefined
   const digits = zoom <= 7 ? 100 : 1000
   return {
@@ -458,6 +432,8 @@ export function mergeTwins(rows: BoardRow[]): BoardRow[] {
       if (Math.abs(Date.parse(o.at.plan) - Date.parse(r.at.plan)) > 120_000) return false
       if (o.tripId === r.tripId) return true
       const facing = sameStop(o.direction, r.direction) || !!o.via?.some((v) => r.via?.includes(v))
+      // Ein Datensatz nennt den Zug nur "IC", der andere "IC 282": gleiche Minute, gleiches Gleis, gleicher Weg
+      if (!o.line.number !== !r.line.number && o.line.category === r.line.category && o.at.plan === r.at.plan && !!o.track && o.track === r.track && isRail(o.line.mode)) return true
       // Kurze Nummern sind oft Liniennummern: Jeder Flytoget heißt "1", egal wohin
       return o.line.number && r.line.number ? o.line.number === r.line.number && isRail(o.line.mode) === isRail(r.line.mode) && (o.line.number.length > 2 || facing) : o.line.name === r.line.name && o.direction === r.direction && o.track === r.track && o.at.plan === r.at.plan
     })

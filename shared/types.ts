@@ -206,9 +206,20 @@ export interface Turnaround {
   vehicles?: string[]
 }
 
+export interface ReachSpot { name: string; lat: number; lon: number; minutes: number; /** Zahl der Züge, 1 heißt direkt */ trains: number }
+export interface Reach { spots: ReachSpot[]; limit: number; /** Obergrenze der Quelle in Minuten */ max: number; time: string }
+export interface Photo { title: string; page: string; text?: string; image?: string; width?: number; height?: number; author?: string; license?: string; licenseUrl?: string; file?: string }
+
 export interface Coach {
   number?: string
   type: string
+  /** Bauart, zum Beispiel "M7" oder "Edm" */
+  model?: string
+  /** Fahrzeugnummer am Wagen */
+  id?: string
+  seats?: { first?: number; second?: number }
+  /** Länge in Metern */
+  length?: number
   classes: number[]
   sector?: string
   offers: string[]
@@ -220,6 +231,8 @@ export interface Formation {
   track?: string
   coaches: Coach[]
   src: SourceId
+  /** Nur der Plan des Jahres, nicht der Zug von heute */
+  planned?: boolean
 }
 
 export interface Trip extends TripLeg {
@@ -284,6 +297,9 @@ export interface Coverage {
   sources: SourceId[]
   checked: boolean
 }
+
+/** Antwort des Kontos. `data` ist verschlüsselt. */
+export interface AccountReply { state: 'ok' | 'none' | 'newer' | 'bad' | 'busy'; rev?: number; data?: string }
 
 export interface ApiError {
   error: 'not_found' | 'bad_request' | 'upstream' | 'busy' | 'timeout'

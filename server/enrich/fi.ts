@@ -1,5 +1,5 @@
 /** Finnland über Digitraffic (Fintraffic, CC BY 4.0): Ist-Zeiten, Ursachen und Fahrzeugnummern. */
-import type { Reason } from '../../shared/types.ts'
+import type { Coach, Formation, Reason } from '../../shared/types.ts'
 import { load } from '../http.ts'
 import { FI_CAUSE } from '../reasons.ts'
 import { iso, localDate } from '../time.ts'
@@ -43,6 +43,21 @@ async function detailText(code?: string): Promise<string | undefined> {
   return hit?.passengerTerm?.en
 }
 
+interface FiUnit { vehicleNumber?: string; locomotiveType?: string; wagonType?: string; location: number; salesNumber?: number; length?: number; catering?: boolean; playground?: boolean; pet?: boolean; disabled?: boolean; luggage?: boolean }
+interface FiSection { beginTimeTableRow?: { stationShortCode: string }; locomotives: FiUnit[]; wagons: FiUnit[] }
+const composition = (day: string, number?: string) => load<{ journeySections?: FiSection[] }>(`${BASE}/compositions/${day}/${number}`, { ttl: 600, headers, timeout: 5000 })
+export function fiFormation(sections: FiSection[] | undefined, station: string): Formation | undefined {
+  const s = sections?.[0]
+  if (!s) return undefined
+  const cars = s.wagons.map((w): Coach & { at: number } => ({
+    at: w.location, number: w.salesNumber ? String(w.salesNumber) : undefined, model: w.wagonType, id: w.vehicleNumber, type: w.catering ? 'restaurant' : 'standard', classes: [], length: w.length ? Math.round(w.length / 100) : undefined,
+    offers: [w.playground && 'family', w.pet && 'pet', w.disabled && 'wheelchair', w.luggage && 'luggage', w.catering && 'restaurant'].filter((x): x is string => !!x),
+  }))
+  const locos = s.locomotives.filter(() => !s.wagons.length || s.locomotives.some((l) => !s.wagons.some((w) => w.location === l.location))).map((l) => ({ at: l.location, type: 'locomotive', model: l.locomotiveType, id: l.vehicleNumber, classes: [], offers: [] }))
+  const coaches = [...locos, ...cars].sort((a, b) => a.at - b.at).map(({ at: _, ...c }): Coach => c)
+  return coaches.length ? { station, coaches, src: 'fi' } : undefined
+}
+
 export const finland: Source = {
   id: 'fi',
   countries: ['FI'],
@@ -66,6 +81,7 @@ export const finland: Source = {
       report: report('fi', 'ok', { delay: m[0] && m[1] ? Math.round((Date.parse(m[0]) - Date.parse(m[1])) / 60000) : undefined, cancelled: train.cancelled || undefined }),
       updates, reasons: reasons.slice(0, 3), cancelled: train.cancelled,
       vehicles: await this.vehicles!(trip.line, day).catch(() => undefined),
+      formation: await composition(day, number).then((c) => fiFormation(c.journeySections, trip.calls[0].name), () => undefined),
     }
   },
   async board(station, rows, arrivals, now) {
@@ -86,8 +102,7 @@ export const finland: Source = {
     return { report: report('fi', 'ok', { at: station.name }), updates }
   },
   async vehicles(line, day) {
-    interface Unit { vehicleNumber?: string; vehicleId?: number }
-    const c = await load<{ journeySections?: { locomotives: Unit[]; wagons: Unit[] }[] }>(`${BASE}/compositions/${day}/${line.number}`, { ttl: 600, headers, timeout: 5000 })
+    const c = await composition(day, line.number)
     const all = (c.journeySections ?? []).flatMap((s) => [...s.locomotives, ...s.wagons]).map((u) => u.vehicleNumber).filter((v): v is string => !!v)
     return [...new Set(all)]
   },

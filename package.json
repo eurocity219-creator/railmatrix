@@ -21,10 +21,13 @@
   "dependencies": {
     "@fontsource-variable/sofia-sans": "6.0.1",
     "@fontsource-variable/sofia-sans-condensed": "6.0.1",
+    "@vercel/blob": "^3.0.1",
+    "maplibre-gl": "^6.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@types/geojson": "^7946.0.16",
     "@types/node": "22.20.8",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",

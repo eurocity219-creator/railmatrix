@@ -3,7 +3,7 @@ import { sameStop } from '../../shared/names.ts'
 import type { Journey, Station } from '../../shared/types.ts'
 
 export interface Store<V> { get(): V; set(next: V | ((old: V) => V)): void; subscribe(fn: () => void): () => void }
-function store<V>(key: string, initial: V): Store<V> {
+export function store<V>(key: string, initial: V): Store<V> {
   let value = initial
   try {
     const raw = localStorage.getItem(key)

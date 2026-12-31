@@ -1,5 +1,5 @@
 /** Belgien über iRail: Verspätung je Halt, Gleiswechsel, Störungen und Fahrzeugnummern. */
-import type { BoardRow, Line, Notice, Trip } from '../../shared/types.ts'
+import type { BoardRow, Coach, Formation, Line, Notice, Trip } from '../../shared/types.ts'
 import { load, query } from '../http.ts'
 import { iso, localDate } from '../time.ts'
 import { focusCall } from './de.ts'
@@ -56,6 +56,29 @@ async function fromBoard(self: Source, trip: Trip, now: number): Promise<Finding
   }
 }
 
+type Yes = Flag | boolean | null
+interface BeUnit {
+  materialNumber?: Flag; materialSubTypeName?: string; materialType?: { parent_type?: string; sub_type?: string }; tractionType?: string; seatsFirstClass?: Flag; seatsSecondClass?: Flag; lengthInMeter?: Flag
+  hasToilets?: Yes; hasPrmSection?: Yes; hasBikeSection?: Yes; hasAirco?: Yes; hasFirstClassOutlets?: Yes; hasSecondClassOutlets?: Yes; hasLuggageSection?: Yes; hasPriorityPlaces?: Yes
+}
+const yes = (f?: Yes) => f === true || String(f) === '1' || f === 'true'
+const composition = (line: Line, d: string) => {
+  const [y, m, dd] = d.split('-')
+  return load<{ composition?: { segments?: { segment?: { origin?: { name?: string }; composition?: { units?: { unit?: BeUnit[] } } }[] } } }>(`${BASE}/composition?${query({ id: beName(line), date: `${dd}${m}${y.slice(2)}`, format: 'json', data: 'all' })}`, { ttl: 600, timeout: 5000 })
+}
+export function beFormation(units: BeUnit[], station: string): Formation | undefined {
+  const coaches = units.map((u): Coach => {
+    const first = Number(u.seatsFirstClass ?? 0) || undefined
+    const second = Number(u.seatsSecondClass ?? 0) || undefined
+    return {
+      type: u.tractionType === 'HLE' ? 'locomotive' : 'standard', classes: [first && 1, second && 2].filter((x): x is number => !!x), model: u.materialSubTypeName || u.materialType?.parent_type, id: u.materialNumber && String(u.materialNumber) !== '0' ? String(u.materialNumber) : undefined,
+      seats: first || second ? { first, second } : undefined, length: Number(u.lengthInMeter) || undefined,
+      offers: [yes(u.hasToilets) && 'toilet', yes(u.hasPrmSection) && 'wheelchair', yes(u.hasBikeSection) && 'bike', yes(u.hasAirco) && 'air', (yes(u.hasFirstClassOutlets) || yes(u.hasSecondClassOutlets)) && 'power', yes(u.hasLuggageSection) && 'luggage', yes(u.hasPriorityPlaces) && 'priority'].filter((x): x is string => !!x),
+    }
+  })
+  return coaches.length ? { station, coaches, src: 'be' } : undefined
+}
+
 export const belgium: Source = {
   id: 'be',
   countries: ['BE'],
@@ -73,6 +96,10 @@ export const belgium: Source = {
     return {
       report: report('be', 'ok', { at: next?.name, delay: m[0] && m[1] ? Math.round((Date.parse(m[0]) - Date.parse(m[1])) / 60000) : undefined }),
       updates, vehicles: await this.vehicles!(trip.line, localDate(start, TZ)).catch(() => undefined),
+      formation: await composition(trip.line, localDate(start, TZ)).then((c) => {
+        const s = c.composition?.segments?.segment?.[0]
+        return beFormation(s?.composition?.units?.unit ?? [], s?.origin?.name ?? trip.calls[0].name)
+      }).catch(() => undefined),
     }
   },
   async board(station, rows, arrivals, now) {
@@ -101,10 +128,7 @@ export const belgium: Source = {
     }
   },
   async vehicles(line, d) {
-    const [y, m, dd] = d.split('-')
-    interface Unit { materialNumber?: string | number }
-    const c = await load<{ composition?: { segments?: { segment?: { composition?: { units?: { unit?: Unit[] } } }[] } } }>(
-      `${BASE}/composition?${query({ id: beName(line), date: `${dd}${m}${y.slice(2)}`, format: 'json' })}`, { ttl: 600, timeout: 5000 })
+    const c = await composition(line, d)
     const units = (c.composition?.segments?.segment ?? []).flatMap((s) => s.composition?.units?.unit ?? [])
     return [...new Set(units.map((u) => String(u.materialNumber ?? '')).filter((n) => n && n !== '0'))]
   },

@@ -7,6 +7,7 @@ import type { Trip, Turnaround } from '../shared/types.ts'
 import { late } from './delays.ts'
 import { plain } from './enrich/types.ts'
 import { type Backend, type MStopTime, RAIL, tidy, toCall, toLine, toMode } from './motis.ts'
+import { lineName } from './lines.ts'
 import { mins } from './time.ts'
 
 const FAMILY: Record<string, number> = { highspeed: 2, longdistance: 2, night: 2, regionalfast: 1, regional: 1, suburban: 0 }
@@ -53,7 +54,7 @@ export function pickTurnaround(trip: Trip, entries: MStopTime[], side: 'before' 
     if (first.live && second.live && second.basis === 'observed' && Date.parse(first.live) > Date.parse(second.live)) continue
     const edge = before ? e.tripTo : e.tripFrom
     const end = !!edge && (edge.stopId === e.place.stopId || plain(edge.name) === here)
-    const line = toLine(e)
+    const line = lineName(toLine(e), e.tripFrom && tidy(e.tripFrom.name), e.tripTo && tidy(e.tripTo.name))
     const t = track(c.track ?? c.planTrack)
     const evidence: Turnaround['evidence'] = []
     let score = 0

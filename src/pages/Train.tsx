@@ -1,9 +1,12 @@
 import { useMemo, useSyncExternalStore } from 'react'
-import type { Formation, Insight, Notice, Reason, SourceId, SourceReport, Trip, Turnaround } from '../../shared/types.ts'
+import type { Insight, Notice, Reason, SourceId, SourceReport, Trip, Turnaround } from '../../shared/types.ts'
 import { decodePolyline } from '../../server/polyline.ts'
 import { needsSeat } from '../../shared/pass.ts'
+import { AlongLine } from '../components/AlongLine.tsx'
 import { Icon } from '../components/icons.tsx'
 import { RailMap, type RouteOnMap } from '../components/RailMap.tsx'
+import { RideTrain } from '../components/RideButton.tsx'
+import { TrainLook } from '../components/TrainLook.tsx'
 import { Stops } from '../components/Stops.tsx'
 import { BackButton, IconButton, Problem, ShareButton, Skeleton, Stale, TrainName, useNow } from '../components/ui.tsx'
 import { RequestError, useApi } from '../lib/api.ts'
@@ -38,6 +41,7 @@ export function TrainPage({ route }: { route: Route }) {
   const saved = useSyncExternalStore(savedTrains.subscribe, savedTrains.get)
   const trail = useTrail()
   const x = q.data
+  const legs = useMemo(() => (x ? [x.trip] : []), [x])
   if (!x)
     return (
       <div className="page"><header className="bar is-ink"><BackButton /><span className="bar-title"><b>{t('route')}</b></span></header>
@@ -79,6 +83,7 @@ export function TrainPage({ route }: { route: Route }) {
       </header>
       <Stale q={q} />
       <div className="train-body">
+        <RideTrain key={id} leg={trip} from={route.params.get('ab') ?? undefined} to={route.params.get('an') ?? undefined} />
         <Why x={x} delay={delay} partly={partly} t={t} />
         <section className="block is-route">
           <h2>{t('route')}</h2>
@@ -91,8 +96,9 @@ export function TrainPage({ route }: { route: Route }) {
           </ul>
         </section>
         <Circulation x={x} t={t} />
-        {x.formation ? <Coaches f={x.formation} t={t} /> : null}
+        <TrainLook trip={trip} formation={x.formation} />
         <TripMap trip={trip} now={now} t={t} />
+        <AlongLine legs={legs} />
         <Notices list={trip.notices.filter((n) => !used.has(n.title))} t={t} />
         <Sources list={x.sources} t={t} />
       </div>
@@ -105,7 +111,7 @@ function Why({ x, delay, partly, t }: { x: Insight; delay?: number; partly: bool
   const reasons = x.reasons.filter((r) => r.kind === 'delay')
   const quality = x.reasons.filter((r) => r.kind === 'quality')
   const steps = x.trip.cancelled ? [] : x.steps
-  const bad = x.trip.cancelled || partly || (delay ?? 0) >= 3 || steps.some((s) => s.minutes >= 3)
+  const bad = x.trip.cancelled || partly || (delay ?? 0) >= 3 || ((delay ?? 0) >= 1 && (reasons.length > 0 || steps.length > 0)) || steps.some((s) => s.minutes >= 3)
   if (!bad && !quality.length && !x.knockOn) return null
   const say = (r: Reason) => (en ? r.textEn ?? r.text : r.text)
   const end = late(x.trip.calls.at(-1)!.arr) ?? 0
@@ -172,24 +178,6 @@ function Circulation({ x, t }: { x: Insight; t: T }) {
   )
 }
 
-function Coaches({ f, t }: { f: Formation; t: T }) {
-  return (
-    <section className="block">
-      <h2>{t('formation')}</h2>
-      <p className="block-sub">{f.station}{f.track ? `, ${t('track')} ${f.track}` : ''}</p>
-      <ol className="coaches">
-        {f.coaches.map((c, i) => (
-          <li key={i} className={`coach${c.classes.includes(1) ? ' is-first' : ''}${c.type === 'locomotive' ? ' is-loco' : ''}${c.closed ? ' is-closed' : ''}`} title={[c.sector && `${t('sector')} ${c.sector}`, c.classes.map((k) => t(k === 1 ? 'class1' : 'class2')).join(', '), c.closed && t('closed')].filter(Boolean).join(', ')}>
-            <small>{c.sector && c.sector !== f.coaches[i - 1]?.sector ? c.sector : '\u00a0'}</small>
-            <span>{c.type === 'restaurant' ? '✕' : c.classes.join('/') || ''}</span>
-            <b>{c.number ?? '\u00a0'}</b>
-          </li>
-        ))}
-      </ol>
-    </section>
-  )
-}
-
 /** Strecke und Halte in Kartenkoordinaten, samt geschätzter Position des Zuges */
 export function routeOnMap(trip: Pick<Trip, 'calls' | 'polyline' | 'cancelled'>, now: number): RouteOnMap {
   const stops = trip.calls.map((c) => project(c.lon, c.lat))
@@ -223,12 +211,16 @@ export function routeOnMap(trip: Pick<Trip, 'calls' | 'polyline' | 'cancelled'>,
   }
   return { path, train: trip.cancelled ? undefined : train, stops: trip.calls.map((c, i) => ({ x: stops[i][0], y: stops[i][1], name: shortName(c.name), major: i === 0 || i === trip.calls.length - 1, past: !!c.dep && Date.parse(best(c.dep)) < now })) }
 }
+/** Die kleine Karte ist die Vorschau, ein Tipp öffnet die große. */
+export function MapLink({ to, t, children }: { to?: string; t: T; children: React.ReactNode }) {
+  return to ? <a className="map-open" href={to}>{children}<span className="button"><Icon name="full" size={18} />{t('openMap')}</span></a> : <>{children}</>
+}
 function TripMap({ trip, now, t }: { trip: Trip; now: number; t: T }) {
   const slow = Math.floor(now / 15_000)
   // Neu rechnen reicht alle 15 Sekunden
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const r = useMemo(() => routeOnMap(trip, now), [trip, slow])
-  return <section className="block is-map"><h2>{t('map')}</h2><RailMap route={r} label={`${t('map')}: ${trip.origin?.name}, ${trip.destination?.name}`} /></section>
+  return <section className="block is-map"><h2>{t('map')}</h2><MapLink to={trip.demo ? undefined : href('/karte', { zug: trip.tripId })} t={t}><RailMap route={r} label={`${t('map')}: ${trip.origin?.name}, ${trip.destination?.name}`} /></MapLink></section>
 }
 
 export function Notices({ list, t }: { list: Notice[]; t: T }) {

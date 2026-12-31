@@ -13,15 +13,17 @@ const fn = join(out, 'functions/api.func')
 rmSync(out, { recursive: true, force: true })
 mkdirSync(fn, { recursive: true })
 cpSync(dist, join(out, 'static'), { recursive: true })
-await build({ entryPoints: [join(root, 'server/node.ts')], bundle: true, minify: true, platform: 'node', format: 'esm', target: 'node22', outfile: join(fn, 'index.mjs') })
+await build({ entryPoints: [join(root, 'server/node.ts')], bundle: true, minify: true, platform: 'node', format: 'esm', target: 'node22', banner: { js: "import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);" }, outfile: join(fn, 'index.mjs') })
 const json = (path, data) => writeFileSync(path, JSON.stringify(data, null, 2))
 json(join(fn, '.vc-config.json'), { runtime: 'nodejs22.x', handler: 'index.mjs', launcherType: 'Nodejs', shouldAddHelpers: false, maxDuration: 30, regions: ['fra1'] })
 // Nur das eine eingebettete Skript darf laufen, erkannt an seinem Fingerabdruck
 const inline = [...readFileSync(join(dist, 'index.html'), 'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, code]) => `'sha256-${createHash('sha256').update(code).digest('base64')}'`).join(' ')
+// Kartendaten und Luftbilder kommen direkt von diesen offenen Diensten
+const TILES = 'https://tiles.openfreemap.org https://s3.amazonaws.com https://tiles.maps.eox.at https://mapsneu.wien.gv.at https://wmts.geo.admin.ch'
 const secure = {
   'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'DENY',
   'Permissions-Policy': 'geolocation=(self), camera=(), microphone=()',
-  'Content-Security-Policy': `default-src 'self'; script-src 'self' ${inline}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`,
+  'Content-Security-Policy': `default-src 'self'; script-src 'self' ${inline}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://upload.wikimedia.org ${TILES}; font-src 'self'; worker-src 'self' blob:; connect-src 'self' ${TILES}; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`,
 }
 json(join(out, 'config.json'), {
   version: 3,

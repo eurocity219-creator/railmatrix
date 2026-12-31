@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest'
+import { account, memoryVault } from '../server/account.ts'
+import { beFormation } from '../server/enrich/be.ts'
+import { fiFormation } from '../server/enrich/fi.ts'
+import { lineName } from '../server/lines.ts'
+import { decodePolyline, encodePolyline } from '../server/polyline.ts'
+import { thin } from '../server/reach.ts'
+import { LANDMARKS, passing } from '../shared/landmarks.ts'
+import { vagonweb } from '../shared/rolling.ts'
+import type { Line } from '../shared/types.ts'
+import { mergeRides, newKey, open, seal, tidyKey } from '../src/lib/account.ts'
+import { measure } from '../src/lib/measure.ts'
+import type { Ride } from '../src/lib/ride.ts'
+
+const line = (name: string, more: Partial<Line> = {}): Line => ({ name, category: name.split(' ')[0], number: name.split(' ')[1], mode: 'regional', operator: 'ÖBB Personenverkehr', ...more })
+describe('Liniennamen', () => {
+  it('nennt die Linie statt der Zugnummer', () => {
+    expect(lineName(line('R 1504'), 'Salzburg Hbf', 'Saalfelden')).toMatchObject({ name: 'R 3', number: '1504' })
+    expect(lineName(line('REX 5303'), 'Innsbruck Hbf', 'Kufstein').name).toBe('REX 2')
+    expect(lineName(line('CJX 22912'), 'Payerbach-Reichenau', 'Wien Hbf').name).toBe('CJX 9')
+    expect(lineName(line('REX 2623'), 'Wien Hbf', 'Eisenstadt').name).toBe('REX 64')
+    expect(lineName(line('REX 7810'), 'Wien Hbf', 'Eisenstadt').name).toBe('REX 65')
+  })
+  it('rät nicht: Ohne Beleg bleibt nur die Gattung', () => expect(lineName(line('REX 3905'), 'Linz Hbf', 'Selzthal')).toMatchObject({ name: 'REX', number: '3905' }))
+  it('lässt echte Linien und Fernzüge in Ruhe', () => {
+    for (const n of ['S1', 'REX 3', 'RJX 269', 'IR 610']) expect(lineName(line(n), 'Wien Hbf', 'Linz Hbf').name).toBe(n)
+    expect(lineName(line('RB 100', { operator: 'DB Regio' }), 'A', 'B').name).toBe('RB 100')
+  })
+  it('ergänzt die Gattung bei Schweizer Zügen aus deutschen Daten', () => {
+    expect(lineName(line('75', { operator: 'SBB', category: '' })).name).toBe('IR 75')
+    expect(lineName(line('9', { operator: 'SBB', category: '', mode: 'suburban' })).name).toBe('S9')
+  })
+})
+
+describe('Konto', () => {
+  const id = 'a'.repeat(32)
+  const auth = 'b'.repeat(64)
+  it('speichert, lädt und löscht nur mit dem richtigen Schlüssel', async () => {
+    const v = memoryVault()
+    expect((await account({ op: 'load', id, auth }, v)).status).toBe(404)
+    expect((await account({ op: 'save', id, auth, rev: 0, data: 'QQ==' }, v)).body).toEqual({ state: 'ok', rev: 1 })
+    expect((await account({ op: 'load', id, auth }, v)).body).toMatchObject({ state: 'ok', rev: 1, data: 'QQ==' })
+    const thief = 'c'.repeat(64)
+    for (const op of ['load', 'save', 'delete']) expect((await account({ op, id, auth: thief, rev: 1, data: 'Qg==' }, v)).status).toBe(404)
+    expect((await account({ op: 'delete', id, auth }, v)).status).toBe(200)
+    expect((await account({ op: 'load', id, auth }, v)).status).toBe(404)
+  })
+  it('überschreibt keinen neueren Stand eines anderen Geräts', async () => {
+    const v = memoryVault()
+    await account({ op: 'save', id, auth, rev: 0, data: 'QQ==' }, v)
+    await account({ op: 'save', id, auth, rev: 1, data: 'Qg==' }, v)
+    expect(await account({ op: 'save', id, auth, rev: 1, data: 'Qw==' }, v)).toMatchObject({ status: 409, body: { state: 'newer', rev: 2, data: 'Qg==' } })
+  })
+  it('nimmt nichts Ungültiges an', async () => {
+    for (const x of [undefined, {}, { op: 'save', id, auth, data: '<x>' }, { op: 'save', id: '../x', auth, data: 'QQ==' }, { op: 'zap', id, auth }]) expect((await account(x, memoryVault())).status).toBe(400)
+  })
+  it('verschlüsselt auf dem Gerät und verzeiht Tippfehler im Schlüssel', async () => {
+    const key = newKey()
+    expect(key).toMatch(/^([0-9A-Z]{4}-){5}[0-9A-Z]{4}$/)
+    expect(tidyKey(key.toLowerCase().replace(/-/g, ' '))).toBe(key)
+    expect(tidyKey('kurz')).toBeUndefined()
+    const k = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
+    const p = { v: 1 as const, name: 'Zoë', rides: [] }
+    const box = await seal(p, k)
+    expect(atob(box)).not.toContain('Zo')
+    expect(await open(box, k)).toEqual(p)
+  })
+  it('führt Geräte zusammen, der jüngere Stand gewinnt auch beim Löschen', () => {
+    const r = (i: string, at: number, gone?: boolean) => ({ id: i, at, gone, dep: '2026-01-01' }) as Ride
+    expect(mergeRides([r('a', 1), r('b', 5)], [r('a', 2, true), r('b', 4, true), r('c', 1)]).map((x) => [x.id, !!x.gone]).sort()).toEqual([['a', true], ['b', false], ['c', false]])
+  })
+})
+
+describe('Kilometer und Strecken', () => {
+  it('kodiert Wege verlustarm', () => {
+    const p: [number, number][] = [[16.3778, 48.1851], [15.4163, 47.0727], [-3.70001, 40.4]]
+    decodePolyline(encodePolyline(p, 5), 5).forEach((q, i) => { expect(q[0]).toBeCloseTo(p[i][0], 4); expect(q[1]).toBeCloseTo(p[i][1], 4) })
+  })
+  it('misst Kilometer je Land', () => {
+    const m = measure([[16.3778, 48.1851], [16.8, 48.0], [17.1467, 47.9134], [17.63, 47.68], [19.08, 47.5]])
+    expect(m.km).toBeGreaterThan(200)
+    expect(m.km).toBeLessThan(230)
+    expect(Object.keys(m.lands).sort()).toEqual(['AT', 'HU'])
+    expect(m.lands.AT! + m.lands.HU!).toBeCloseTo(m.km, -1)
+  })
+  it('erkennt den Basistunnel, aber nicht auf der Bergstrecke', () => {
+    const g = LANDMARKS.find((m) => m.id === 'gotthard-basis')!
+    const south: [number, number] = [8.95, 46.35]
+    expect(passing([[8.63, 46.86], g.a, g.b!, south]).map((x) => x.mark.id)).toContain('gotthard-basis')
+    const old: [number, number][] = [[8.63, 46.86], g.a, [8.60, 46.77], [8.66, 46.72], [8.589, 46.666], [8.604, 46.528], [8.75, 46.47], [8.70, 46.50], [8.80, 46.48], [8.76, 46.44], [8.88, 46.42], g.b!, south]
+    const ids = passing(old).map((x) => x.mark.id)
+    expect(ids).toContain('gotthard')
+    expect(ids).not.toContain('gotthard-basis')
+  })
+  it('zeigt nichts, was noch gebaut wird, als Teil einer Fahrt', () => {
+    const s = LANDMARKS.find((m) => m.id === 'semmering-basis')!
+    expect(passing([s.a, s.b!]).some((x) => x.mark.building)).toBe(false)
+  })
+  it('hat für jedes Wahrzeichen einen Text in beiden Sprachen und eine eigene Kennung', () => {
+    expect(new Set(LANDMARKS.map((m) => m.id)).size).toBe(LANDMARKS.length)
+    for (const m of LANDMARKS) expect([m.note, m.noteEn, m.wiki].every((x) => x.length > 3)).toBe(true)
+  })
+  it('behält je Ort den schnellsten Eintrag', () => expect(thin([{ name: 'A', lat: 48, lon: 16, minutes: 50, trains: 2 }, { name: 'A Gleis 2', lat: 48.0001, lon: 16.0001, minutes: 40, trains: 1 }])).toHaveLength(1))
+})
+
+describe('Wagen', () => {
+  it('liest belgische Züge mit Sitzplätzen', () => {
+    const f = beFormation([{ tractionType: 'HLE', materialSubTypeName: 'HLE18', materialNumber: 1804 }, { tractionType: 'HV', materialSubTypeName: 'M7 BUH', materialNumber: '72061', seatsSecondClass: '140', hasToilets: '1', hasAirco: 1, lengthInMeter: '27' }], 'Eupen')!
+    expect(f.coaches[0].type).toBe('locomotive')
+    expect(f.coaches[1]).toMatchObject({ classes: [2], seats: { second: 140 }, length: 27, offers: ['toilet', 'air'] })
+  })
+  it('ordnet finnische Wagen nach ihrer Lage im Zug', () => {
+    const f = fiFormation([{ locomotives: [{ location: 1, locomotiveType: 'Sr2' }], wagons: [{ location: 3, salesNumber: 2, catering: true, length: 2640 }, { location: 2, salesNumber: 1, length: 2640 }] }], 'Helsinki')!
+    expect(f.coaches.map((c) => c.number ?? c.type)).toEqual(['locomotive', '1', '2'])
+    expect(f.coaches[2]).toMatchObject({ type: 'restaurant', length: 26 })
+  })
+  it('verlinkt vagonWEB mit dem richtigen Fahrplanjahr', () => {
+    expect(vagonweb(line('RJX 269', { category: 'RJX', number: '269' }), '2026-12-31')).toContain('zeme=%C3%96BB&kategorie=RJX&cislo=269&nazev=&rok=2027')
+    expect(vagonweb(line('RJX 269', { category: 'RJX', number: '269' }), '2026-12-12')).toContain('rok=2026')
+    expect(vagonweb(line('RJX 269', { category: 'RJX', number: '269' }), '2026-12-13')).toContain('rok=2027')
+  })
+})

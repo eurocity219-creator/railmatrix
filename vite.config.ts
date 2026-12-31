@@ -26,7 +26,7 @@ function offline(): Plugin {
       const sw = join(dir, 'sw.js')
       if (!existsSync(sw)) return
       // Der Demomodus wird erst geladen, wenn ihn jemand einschaltet
-      const files = readdirSync(join(dir, 'assets')).filter((f) => /\.(js|css)$/.test(f) || /sans(-condensed)?-latin(-ext)?-wght.*woff2$/.test(f)).map((f) => `/assets/${f}`).sort()
+      const files = readdirSync(join(dir, 'assets')).filter((f) => (/\.(js|css)$/.test(f) && !/^BigMap|^maplibre/i.test(f)) || /sans(-condensed)?-latin(-ext)?-wght.*woff2$/.test(f)).map((f) => `/assets/${f}`).sort()
       const hash = createHash('sha256')
       for (const f of ['index.html', 'icon.svg', 'manifest.webmanifest', 'geo/base.json']) hash.update(readFileSync(join(dir, f)))
       const version = hash.update(files.join()).digest('hex').slice(0, 10)
@@ -37,7 +37,7 @@ function offline(): Plugin {
 
 export default defineConfig({
   plugins: [react(), api(), offline()],
-  build: { target: 'es2022', assetsInlineLimit: 0, chunkSizeWarningLimit: 700 },
+  build: { target: 'es2022', assetsInlineLimit: 0, chunkSizeWarningLimit: 1100, rolldownOptions: { output: { assetFileNames: (a) => (a.names[0]?.endsWith('.mjs') ? 'assets/[name]-[hash].js' : 'assets/[name]-[hash][extname]') } } },
   server: { port: 5173, host: '127.0.0.1' },
   preview: { port: 4173, host: '127.0.0.1' },
 })

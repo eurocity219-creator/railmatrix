@@ -1,8 +1,10 @@
 import { useMemo, useState, useSyncExternalStore } from 'react'
 import type { Call, Journey, TripLeg, WalkLeg } from '../../shared/types.ts'
+import { AlongLine } from '../components/AlongLine.tsx'
 import { Icon } from '../components/icons.tsx'
 import { AxisHead, axisFor, Strip, trouble } from '../components/Matrix.tsx'
 import { RailMap } from '../components/RailMap.tsx'
+import { RideJourney } from '../components/RideButton.tsx'
 import { Stops } from '../components/Stops.tsx'
 import { BackButton, Delay, IconButton, Problem, ShareButton, Skeleton, Stale, Time, Track, TrainName, useNow } from '../components/ui.tsx'
 import { needsSeat, outsidePass } from '../../shared/pass.ts'
@@ -13,7 +15,7 @@ import { knownJourney } from '../lib/known.ts'
 import { href, type Route } from '../lib/router.ts'
 import { savedJourneys, settings } from '../lib/store.ts'
 import { resultsLink } from './Search.tsx'
-import { Notices, routeOnMap } from './Train.tsx'
+import { MapLink, Notices, routeOnMap } from './Train.tsx'
 
 /** Start und Ziel der Reise. Führt am Ende noch ein Fußweg weiter, ist das Ziel dort und nicht am letzten Bahnhof. */
 const ends = (j: Journey, names: URLSearchParams) => {
@@ -78,7 +80,9 @@ export function JourneyPage({ route }: { route: Route }) {
             )
           })}
         </ol>
-        <JourneyMap j={j} t={t} />
+        <div className="gutter"><RideJourney j={j} /></div>
+        <JourneyMap j={j} id={id} t={t} />
+        <AlongLine legs={trips} />
         <Notices list={notices} t={t} />
       </div>
     </div>
@@ -149,7 +153,7 @@ function Change({ a, b, walk, dest, t }: { a: TripLeg; b: TripLeg; walk?: WalkLe
   )
 }
 
-function JourneyMap({ j, t }: { j: Journey; t: T }) {
+function JourneyMap({ j, id, t }: { j: Journey; id: string; t: T }) {
   const now = useNow(30_000)
   const r = useMemo(() => {
     const parts = j.legs.filter((l): l is TripLeg => l.type === 'trip').map((l) => routeOnMap(l, now))
@@ -158,5 +162,5 @@ function JourneyMap({ j, t }: { j: Journey; t: T }) {
       stops: parts.flatMap((p, i) => [p.stops[0], ...(i === parts.length - 1 ? [p.stops.at(-1)!] : [])]).map((s) => ({ ...s, major: true })),
     }
   }, [j, now])
-  return <section className="block is-map"><h2>{t('map')}</h2><RailMap route={r} label={t('map')} /></section>
+  return <section className="block is-map"><h2>{t('map')}</h2><MapLink to={settings.get().demo ? undefined : href('/karte', { reise: id })} t={t}><RailMap route={r} label={t('map')} /></MapLink></section>
 }
