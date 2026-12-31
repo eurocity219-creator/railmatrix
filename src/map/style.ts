@@ -31,7 +31,7 @@ export function mapStyle(dark: boolean, ground: Ground, relief: boolean): StyleS
   const layers: LayerSpecification[] = [{ id: 'land', type: 'background', paint: { 'background-color': sat ? '#0a1a30' : c.land } }]
   if (sat) {
     layers.push(
-      { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-fade-duration': 150, 'raster-saturation': -0.08 } },
+      { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-fade-duration': 150, 'raster-saturation': 0.12, 'raster-brightness-min': 0.07, 'raster-contrast': 0.08 } },
       { id: 'sat-at', type: 'raster', source: 'sat-at', minzoom: 11, paint: { 'raster-fade-duration': 150 } },
       { id: 'sat-ch', type: 'raster', source: 'sat-ch', minzoom: 11, paint: { 'raster-fade-duration': 150 } },
     )

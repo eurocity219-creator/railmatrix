@@ -58,7 +58,7 @@ export function RailMap({ trains, selected, onSelect, onView, route, start, labe
     }
     const color = {} as Record<string, string>
     const readColors = () => {
-      for (const n of ['map-sea', 'map-land', 'map-border', 'map-rail', 'map-label', 'map-route', 'bad', 'ink', 'paper', 'yellow', 'm-highspeed', 'm-longdistance', 'm-night', 'm-regional', 'm-suburban', 'm-local']) color[n] = css(el, `--${n}`)
+      for (const n of ['map-sea', 'map-land', 'map-border', 'map-rail', 'map-label', 'map-route', 'bad', 'good', 'ink', 'paper', 'yellow', 'm-highspeed', 'm-longdistance', 'm-night', 'm-regional', 'm-suburban', 'm-local']) color[n] = css(el, `--${n}`)
     }
     /** Land, Gleise und Orte ändern sich nur mit dem Ausschnitt und werden als Bild gehalten. */
     const paintStill = () => {
@@ -164,7 +164,7 @@ export function RailMap({ trains, selected, onSelect, onView, route, start, labe
         g.fill()
         g.beginPath()
         g.arc(x, y, R, 0, 7)
-        g.fillStyle = big ? color.yellow : lateTrain ? color.bad : p.t.live ? c : color.paper
+        g.fillStyle = big ? color.yellow : lateTrain ? color.bad : p.t.live ? color.good : color.paper
         g.fill()
         if (!p.t.live && !big) {
           g.lineWidth = 1.6

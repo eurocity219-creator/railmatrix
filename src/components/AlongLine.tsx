@@ -46,7 +46,7 @@ export function AlongLine({ legs }: { legs: Pick<TripLeg, 'calls' | 'polyline'>[
 export function MarkSheet({ m, onClose, onView }: { m: Landmark; onClose(): void; onView?(): void }) {
   const t = useT()
   const s = settings.get()
-  const q = useApi<Photo>(s.demo ? null : 'photo', { title: m.wiki })
+  const q = useApi<Photo>(s.demo ? null : 'photo', { title: m.wiki, pic: m.pic })
   return (
     <Sheet title={m.name} onClose={onClose} footer={onView ? <button type="button" className="button is-main" onClick={onView}>{t('view3d')}</button> : <a className="button is-main" href={href('/karte', { ort: m.id })}>{t('view3d')}</a>}>
       <Picture photo={q.data} alt={m.name} />

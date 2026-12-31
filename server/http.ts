@@ -40,7 +40,8 @@ const RULES: Record<string, Rule> = {
   'rata.digitraffic.fi': { perMinute: 60, rest: 20 },
   'api.entur.io': { perMinute: 60, rest: 20 },
   'api.irishrail.ie': { perMinute: 30, rest: 30 },
-  'de.wikipedia.org': { perMinute: 60, rest: 60, shared: true },
+  'de.wikipedia.org': { perMinute: 60, rest: 60 },
+  'commons.wikimedia.org': { perMinute: 60, rest: 60 },
   'data.sbb.ch': { perMinute: 30, rest: 60, shared: true },
 }
 const DEFAULT: Rule = { perMinute: 30, rest: 20 }

@@ -13,7 +13,7 @@ export function Picture({ photo, alt }: { photo?: Photo; alt: string }) {
   return (
     <figure className="picture">
       <img src={photo.image} alt={alt} width={photo.width} height={photo.height} loading="lazy" decoding="async" onError={() => setBad(true)} />
-      <figcaption><a href={photo.file ?? photo.page} target="_blank" rel="noreferrer">{t('photoBy', { s: photo.author ?? 'Wikimedia Commons' })}</a>{photo.license ? <>, {photo.licenseUrl ? <a href={photo.licenseUrl} target="_blank" rel="noreferrer">{photo.license}</a> : photo.license}</> : null}</figcaption>
+      <figcaption><a href={photo.file ?? 'https://commons.wikimedia.org'} target="_blank" rel="noreferrer">{t('photoBy', { s: photo.author ?? 'Wikimedia Commons' })}</a>{photo.license ? <>, {photo.licenseUrl ? <a href={photo.licenseUrl} target="_blank" rel="noreferrer">{photo.license}</a> : photo.license}</> : null}</figcaption>
     </figure>
   )
 }
@@ -28,7 +28,7 @@ export function TrainLook({ trip, formation }: { trip: Trip; formation?: Formati
   const [open, setOpen] = useState<number>()
   const land = trip.calls[0]?.country
   const r = rolling(trip.line, land)
-  const q = useApi<Photo>(r && !trip.demo ? 'photo' : null, { title: r?.wiki })
+  const q = useApi<Photo>(r && !trip.demo ? 'photo' : null, { title: r?.wiki, pic: r?.pic })
   const day = (trip.calls[0]?.dep ?? trip.calls[0]?.arr)?.plan.slice(0, 10)
   const link = trip.demo || !day ? undefined : vagonweb(trip.line, day, land)
   const coaches = formation?.coaches ?? r?.coaches

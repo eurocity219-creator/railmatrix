@@ -67,7 +67,7 @@ export async function handle(url: URL, demo: () => Promise<Backend>): Promise<Ap
       }
       case 'photo': {
         const title = q.get('title')?.slice(0, 120)
-        return title ? ok(await photo(title, lang), 86_400) : fail(400, 'bad_request', 'Titel fehlt')
+        return title ? ok(await photo(title, q.get('pic')?.slice(0, 80) || undefined, lang), 86_400) : fail(400, 'bad_request', 'Titel fehlt')
       }
       case 'reach': {
         const at = q.get('at') ?? ''
