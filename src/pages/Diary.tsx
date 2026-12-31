@@ -1,12 +1,14 @@
-import { useMemo, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { type Landmark, passing } from '../../shared/landmarks.ts'
 import { AccountPanel } from '../components/AccountPanel.tsx'
+import { MARK_ICON } from '../components/AlongLine.tsx'
 import { Icon } from '../components/icons.tsx'
 import { addJourney, isRidden } from '../components/RideButton.tsx'
 import { Empty, IconButton, TrainName } from '../components/ui.tsx'
 import { clock, day, shortName, span } from '../lib/format.ts'
 import { useT } from '../lib/i18n.ts'
 import { href } from '../lib/router.ts'
-import { drop, flag, landName, lateOf, minutesOf, type Ride, rides, sums } from '../lib/ride.ts'
+import { drop, flag, landName, lateOf, minutesOf, type Ride, ridePath, rides, riding, settleRides, sums } from '../lib/ride.ts'
 import { type SavedJourney, savedJourneys, settings } from '../lib/store.ts'
 
 const lang = () => settings.get().lang
@@ -39,6 +41,12 @@ export function Diary() {
   const list = year && years.includes(year) ? all.filter((r) => yearOf(r) === year) : all
   const s = useMemo(() => sums(list), [list])
   const ask = saved.filter((x) => !!x.demo === demo && Date.parse(x.journey.arr.live ?? x.journey.arr.plan) < Date.now() && !isRidden(x.journey, raw))
+  const seen = useMemo(() => {
+    const all = new Map<string, { mark: Landmark; n: number }>()
+    for (const r of list) for (const { mark } of passing(ridePath(r))) all.set(mark.id, { mark, n: (all.get(mark.id)?.n ?? 0) + 1 })
+    return [...all.values()].sort((a, b) => b.n - a.n)
+  }, [list])
+  useEffect(() => void settleRides(), [])
   const months = new Map<string, Ride[]>()
   for (const r of list) months.set(r.dep.slice(0, 7), [...(months.get(r.dep.slice(0, 7)) ?? []), r])
   return (
@@ -59,6 +67,10 @@ export function Diary() {
             {s.fastest ? <div><dt>{t('rideFastest')}</dt><dd>{number(s.fastest.kmh)} km/h<small>{s.fastest.r.name}, {shortName(s.fastest.r.from.name)} – {shortName(s.fastest.r.to.name)}</small></dd></div> : null}
           </dl>
           <a className="ext-link" href={href('/karte', { tagebuch: year || 1 })}><span><b>{t('rideMap')}</b></span><Icon name="map" size={22} /></a>
+          {seen.length ? <section className="seen">
+            <h2 className="list-title">{t('rideMarks')}<small>{seen.length}</small></h2>
+            <ul>{seen.map(({ mark, n }) => <li key={mark.id}><a href={href('/karte', { ort: mark.id })}><i className={`mark-icon is-${mark.kind}`}><Icon name={MARK_ICON[mark.kind]} size={18} /></i><span><b>{mark.name}</b>{n > 1 ? <small>{t('rideTimes', { n })}</small> : null}</span></a></li>)}</ul>
+          </section> : null}
           {[...months].map(([m, part]) => (
             <section key={m}>
               <h2 className="list-title">{new Intl.DateTimeFormat(lang() === 'en' ? 'en-GB' : 'de-AT', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${m}-15T12:00:00Z`))}<small>{kms(part.reduce((n, r) => n + r.km, 0))} km</small></h2>
@@ -83,7 +95,7 @@ function Row({ r }: { r: Ride }) {
         <summary>
           <TrainName line={{ name: r.name, category: r.category, mode: r.mode }} />
           <span className="ride-ends"><b>{shortName(r.from.name)} – {shortName(r.to.name)}</b><small>{day(r.dep, t, false, r.from.tz)}, {span(m, t)}</small></span>
-          <span className="ride-km">{kms(r.km)} km{l === undefined ? null : <small className={l >= 1 ? 'is-bad' : 'is-good'}>{l >= 1 ? `+${l} min` : t('onTime')}</small>}</span>
+          <span className="ride-km">{kms(r.km)} km{riding(r) ? <small>{t('rideNow')}</small> : l === undefined ? null : <small className={l >= 1 ? 'is-bad' : 'is-good'}>{l >= 1 ? `+${l} min` : t('onTime')}</small>}</span>
         </summary>
         <div className="ride-more">
           <p>{clock(r.depLive ?? r.dep, r.from.tz)} {r.from.name}<br />{clock(r.arrLive ?? r.arr, r.to.tz)} {r.to.name}</p>

@@ -2,6 +2,7 @@
 import type { ApiError, Board, BoardRow, Coverage, JourneyList, MapTrains, SourceId, SourceStatus, Station } from '../shared/types.ts'
 import { insight, SOURCES } from './enrich/index.ts'
 import { hasKey } from './enrich/de.ts'
+import { vaultCheck } from './account.ts'
 import { mergeBoard } from './enrich/merge.ts'
 import type { BoardUpdate } from './enrich/types.ts'
 import { remember, UpstreamError } from './http.ts'
@@ -77,6 +78,7 @@ export async function handle(url: URL, demo: () => Promise<Backend>): Promise<Ap
         return ok(await reach(at, new Date(when).toISOString(), num(q.get('minutes'), 30, 720) ?? 240), 3600)
       }
       case 'trains': return await trains(backend, q)
+      case 'health': return ok({ konto: await remember('vault', 900, () => vaultCheck()) }, 600)
       case 'sources': return ok(await sources(backend), 60)
       case 'coverage': return backend.demo ? ok([], 1800) : ok(await remember('coverage', 1800, () => coverage(backend)), 1800)
       default: return fail(404, 'not_found', 'Unbekannte Adresse')

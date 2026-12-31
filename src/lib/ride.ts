@@ -1,6 +1,7 @@
 /** Reisetagebuch: gefahrene Züge mit Kilometern, Ländern und Fahrzeit. */
 import { decodePolyline } from '../../server/polyline.ts'
-import type { Call, Mode, TripLeg } from '../../shared/types.ts'
+import type { Call, Insight, Mode, TripLeg } from '../../shared/types.ts'
+import { request } from './api.ts'
 import { store } from './store.ts'
 
 export interface Spot { name: string; lat: number; lon: number; country?: string; tz?: string }
@@ -33,6 +34,21 @@ export function keep(list: Ride[]) {
 /** Löschen heißt markieren, sonst käme die Fahrt vom anderen Gerät zurück. */
 export const drop = (id: string) => rides.set((old) => old.map((o) => (o.id === id ? { ...o, path: '', gone: true, at: Date.now() } : o)))
 
+export const riding = (r: Ride) => Date.parse(r.arrLive ?? r.arr) > Date.now()
+/** Wer noch im Zug einträgt, kennt die Ankunft nicht. Nach der Fahrt holen wir die echten Zeiten nach. */
+export async function settleRides() {
+  const now = Date.now()
+  const end = (r: Ride) => Date.parse(r.arrLive ?? r.arr)
+  const open = rides.get().filter((r) => !r.gone && !r.demo && r.tripId && r.at < end(r) && now > end(r) + 5 * 60_000 && now - end(r) < 20 * 3600_000)
+  for (const r of open.slice(0, 5)) {
+    const x = await request<Insight>('trip', { id: r.tripId }).catch(() => undefined)
+    if (!x) continue
+    const dep = x.trip.calls.find((c) => c.name === r.from.name && c.dep?.plan === r.dep)?.dep?.live
+    const arr = x.trip.calls.find((c) => c.name === r.to.name && c.arr?.plan === r.arr)?.arr?.live
+    keep([{ ...r, depLive: dep ?? r.depLive, arrLive: arr ?? r.arrLive, at: Date.now() }])
+  }
+}
+
 export interface Sums { km: number; minutes: number; count: number; late: number; known: number; onTime: number; lands: [string, number][]; stations: number; longest?: Ride; fastest?: { r: Ride; kmh: number } }
 export function sums(list: Ride[]): Sums {
   const lands: Record<string, number> = {}
@@ -42,7 +58,7 @@ export function sums(list: Ride[]): Sums {
     const m = minutesOf(r)
     out.km += r.km
     out.minutes += m
-    const l = lateOf(r)
+    const l = riding(r) ? undefined : lateOf(r)
     if (l !== undefined) {
       out.known++
       if (l >= 1) out.late += l

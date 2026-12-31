@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { account, memoryVault } from '../server/account.ts'
+import { account, memoryVault, vaultCheck } from '../server/account.ts'
 import { beFormation } from '../server/enrich/be.ts'
 import { crossCheck } from '../server/enrich/merge.ts'
 import { fiFormation } from '../server/enrich/fi.ts'
@@ -119,6 +119,13 @@ describe('Gegenprüfung', () => {
     expect(trip.calls[1].dep!.live).toBe(at('10:33'))
   })
   it('schweigt, wenn nur eine Quelle etwas weiß', () => expect(crossCheck(trip, 'transitous', [], 0)).toBeUndefined())
+})
+
+it('prüft den Speicher, ohne etwas zu hinterlassen', async () => {
+  const v = memoryVault()
+  const kept: string[] = []
+  expect(await vaultCheck({ ...v, write: async (id, d) => { kept.push(id); await v.write(id, d) } })).toMatchObject({ ok: true })
+  expect(await v.read(kept[0])).toBeUndefined()
 })
 
 describe('Kurztext', () => {

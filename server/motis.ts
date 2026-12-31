@@ -413,7 +413,10 @@ export function toStation(m: MMatch): Station {
 export function toMapTrain(s: MSegment, precision: number, zoom: number): MapTrain | undefined {
   const t = s.trips[0]
   if (!t) return undefined
-  const line = lineName(toLine({ mode: s.mode, displayName: t.displayName, routeShortName: t.routeShortName, tripId: t.tripId }), undefined, undefined, t.tripId)
+  const raw = toLine({ mode: s.mode, displayName: t.displayName, routeShortName: t.routeShortName, tripId: t.tripId })
+  // Die Karte nennt keinen Betreiber. Eine nackte Zahl in der Schweiz ist aber eine S-Bahn oder ein IR.
+  if (/^\d{1,2}$/.test(raw.name) && [s.from, s.to].some((p) => countryAt(p.lat, p.lon) === 'CH')) raw.operator = 'SBB'
+  const line = lineName(raw, undefined, undefined, t.tripId)
   if (!isRail(line.mode)) return undefined
   const digits = zoom <= 7 ? 100 : 1000
   return {

@@ -2,7 +2,7 @@
  * Konto ohne E-Mail und ohne Passwort. Das Gerät verschlüsselt das Reisetagebuch selbst.
  * Der Server kennt nur eine zufällige Kennung und einen Geheimtext, den er nicht lesen kann.
  */
-import { createHash, timingSafeEqual } from 'node:crypto'
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto'
 import type { AccountReply } from '../shared/types.ts'
 
 export interface Doc { v: 1; auth: string; rev: number; data: string; at: string }
@@ -32,6 +32,25 @@ export function memoryVault(): Vault {
 }
 const local = memoryVault()
 const vault = () => (process.env.VERCEL ? blob : local)
+
+/** Prüft den Speicher mit einem Eintrag, der sofort wieder verschwindet. Echte Konten bleiben unberührt. */
+export async function vaultCheck(v: Vault = vault()): Promise<{ ok: boolean; ms: number }> {
+  const start = Date.now()
+  const id = `probe-${randomUUID()}`
+  const doc: Doc = { v: 1, auth: '', rev: 1, data: 'probe', at: new Date().toISOString().slice(0, 10) }
+  try {
+    await v.write(id, doc)
+    const first = await v.read(id)
+    await v.write(id, { ...doc, rev: 2 })
+    const second = await v.read(id)
+    return { ok: first?.data === 'probe' && first.rev === 1 && second?.rev === 2, ms: Date.now() - start }
+  } catch (e) {
+    console.error('[konto] Speicher', e instanceof Error ? e.message : e)
+    return { ok: false, ms: Date.now() - start }
+  } finally {
+    await v.remove(id).catch(() => undefined)
+  }
+}
 
 const hash = (s: string) => createHash('sha256').update(s).digest('hex')
 const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b))
