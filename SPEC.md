@@ -9,13 +9,16 @@ Reisende am Bahnsteig (iPhone, eine Hand, wenig Zeit) und Leute, die es genau wi
 1. **Verbindungssuche** von Tür zu Tür oder Bahnhof zu Bahnhof, mit Via, Verkehrsmitteln, Umstiegen, Umsteigezeit, Rollstuhl, Rad, ohne Reservierungspflicht.
 2. **Matrix-Ansicht:** Alle Verbindungen liegen auf derselben Zeitachse. Man sieht auf einen Blick, welche früher ankommt, wo man wartet und was sich verschiebt. Das ist das Erkennungszeichen der App.
 3. **Verbindungsdetail** mit Anschlussprüfung (hält, knapp, verpasst), Alternativen und Merken.
-4. **Zugdetail:** Zuglauf mit Soll und Ist, Verspätungslinie, "Warum?", Herkunft und Wende, nächste Fahrt, Wagenreihung (CH), Meldungen, Quellenvergleich.
+4. **Zugdetail:** Zuglauf mit Soll und Ist, Verspätungslinie, "Warum?", Herkunft und Wende, nächste Fahrt, Fotos, Wagenreihung (CH, BE, FI echt, sonst üblich), Wahrzeichen an der Strecke, Meldungen, Gegenprüfung der Quellen.
 5. **Abfahrt und Ankunft** jedes Bahnhofs. Abfahrt blau, Ankunft weiß.
-6. **Bahnkarte** mit fahrenden Zügen auf dem Schienennetz.
+6. **Bahnkarte** im Vollbild: Gleise, Tunnel, Bahnhöfe, fahrende Züge mit Linie, Satellit, Relief, Wahrzeichen. Ohne WebGL2 erscheint die leichte Karte.
 7. **Gemerkt:** Bahnhöfe, Strecken, Reisen mit Live-Stand, auch offline lesbar.
 8. **Gestrandet:** Weiterkommen mit allem, was fährt, auch Fernbus und langer Fußweg, früheste Ankunft zuerst.
 9. **Interrail und Eurail:** zeigt Reservierungspflicht und was der Pass meist nicht abdeckt.
 10. **Datenlage:** welche Quelle antwortet gerade, was kann sie, was fehlt.
+11. **Wie weit komme ich?** Reichweite ab einem Bahnhof, 1 bis 8 Stunden, mit Schieberegler.
+12. **Reisetagebuch:** gefahrene Züge mit Kilometern nach Gleisverlauf, Fahrzeit, Ländern, Verspätung. Die echte Ankunft wird nach der Fahrt nachgetragen.
+13. **Konto:** freiwillig, ein Schlüssel statt Passwort, Ende-zu-Ende-verschlüsselt.
 
 ## Datenquellen
 | Quelle | Gebiet | Schlüssel | Liefert |
@@ -29,10 +32,15 @@ Reisende am Bahnsteig (iPhone, eine Hand, wenig Zeit) und Leute, die es genau wi
 | iRail | Belgien | nein | Verspätung, Gleis, Störungen, Fahrzeugnummern |
 | Irish Rail | Irland | nein | Verspätung, Ist-Zeiten |
 | VAO Start | Österreich | `VAO_ACCESS_ID`, `VAO_BASE_URL` | Echtzeit ÖBB (Vertrag nötig, 100 Abfragen/Tag) |
+| National Rail Darwin | Großbritannien | `RDM_KEY` | Prognose, Gleise, Gründe, ungetestet |
+| Trafikverket | Schweden | `TRAFIKVERKET_KEY` | Ist-Zeiten, Prognose, Gleise, Gründe, ungetestet |
 
 ## Ehrlichkeitsregeln
 - Jede Zeit weiß, woher sie kommt: gemessen, Prognose, hochgerechnet oder nur Sollfahrplan.
 - Abgeleitetes (Wende, Verspätungsort) ist als Ableitung gekennzeichnet, nie als Meldung.
+- Pünktlich heißt null Minuten. Ab einer Minute ist die Zeit rot.
+- Eine Zugnummer ist keine Linie. Ist die Linie unbekannt, steht nur die Gattung da.
+- Typische Wagen und Fotos sind als typisch beschriftet, nie als der Zug von heute.
 - Demodaten sind immer als solche beschriftet und werden nie mit echten Daten gemischt.
 
 ## Gestaltung

@@ -3,7 +3,7 @@
 | Phase | Stand |
 |---|---|
 | 1 Konzept und Architektur | fertig: `SPEC.md`, `DECISIONS.md` |
-| 2 Aufbau | fertig: alle Ansichten, 9 Quellen, Demonetz, 44 Tests |
+| 2 Aufbau | fertig: alle Ansichten, 11 Quellen (3 davon warten auf einen Zugang), Demonetz, 70 Tests |
 | 3 Prüfrunden | siehe unten |
 
 ## Prüfrunden
@@ -23,3 +23,12 @@
 **Runde 7, Europa außerhalb von DACH.** 30 Länder gemessen. Größter Fund: Bahnhofstafeln zeigten nur einen Betreiber, weil jeder seinen Bahnhof getrennt führt. Irland mit Echtzeit ergänzt. Verbindungen Paris–Rom, Budapest–Warschau, Amsterdam–Barcelona, Stockholm–Kopenhagen und Sinsheim–Zürich live geprüft. Zugnamen aus Polen, Italien, Spanien, Schweden und Irland gekürzt.
 
 **Runde 8, Teilstrecke im echten Browser.** Beim RJX 269 Wien–Budapest schlug das Werkzeug keine Trennstelle vor, weil Hegyeshalom dort nur ein Betriebshalt ist. Jetzt zählt der erste echte Halt nach der Grenze, also Mosonmagyaróvár. Für den erlaubten Weg mit Umsteigen werden auch die Halte danach geprüft und Inlandszüge streng erkannt: Ein an der Grenze abgeschnittener RJX galt kurz fälschlich als Inlandszug.
+
+**Runde 9, Wünsche vom 31. Dezember.** Neu: große Karte, Reichweite, Reisetagebuch, Konto, Fotos und Wagen, Linien statt Zugnummern, Rot ab einer Minute, Gegenprüfung. Live geprüft und dabei behoben:
+- Die Linie steckt in der Fahrtkennung der ÖBB. Seitdem stimmen auch REX 3 oder CJX 9, die vorher nur „REX“ hießen.
+- Bei geteilten Zügen fehlte der Gleisverlauf hinter der Grenze. Der ICE 113 München–Wien kam so auf 153 statt 727 Kilometer.
+- Der RJX 269 endete auf der Tafel in Hegyeshalom, jetzt in Budapest. Kurswagen erscheinen nicht mehr als eigene Züge.
+- Alter Lötschbergtunnel und Basistunnel werden unterschieden, geprüft an IC 8 und RE 1.
+- Fotos kamen von einem zweiten Wikimedia-Server, den die Sicherheitsregel sperrte. Alle 62 Dateien und Lizenzen einzeln geprüft.
+- Konto lokal mit zwei Geräten durchgespielt, der Speicher auf Vercel über `/api/health`.
+- Die große Karte mit echten Kacheln von Zürich gerendert, weil der Testbrowser kein WebGL2 hat.

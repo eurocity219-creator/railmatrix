@@ -78,6 +78,7 @@ export const LANDMARKS: Landmark[] = [
   P('malarijeka', 'Mala-Rijeka-Viadukt', 'bridge', [19.505, 42.545], 1976, 'Mit rund 200 m Höhe lange die höchste Bahnbrücke der Welt, zwischen Belgrad und Bar.', 'At about 200 m, long the highest railway bridge in the world, between Belgrade and Bar.', 'Mala-Rijeka-Viadukt', { z: 6 }),
 ]
 
+const RIVALS = [['loetschberg-basis', 'loetschberg'], ['gotthard-basis', 'gotthard']]
 const R = 6371
 const rad = Math.PI / 180
 /** Entfernung in km */
@@ -104,14 +105,20 @@ export function passing(path: [number, number][]): { mark: Landmark; at: number 
     }
     return best
   }
-  return LANDMARKS.flatMap((mark) => {
+  const hits = LANDMARKS.flatMap((mark) => {
     if (mark.building) return []
     const a = near(mark.a)
     if (a.d > (mark.b ? 3.5 : 2)) return []
-    if (!mark.b) return [{ mark, at: a.at }]
+    if (!mark.b) return [{ mark, at: a.at, fit: a.d }]
     const b = near(mark.b)
     const between = Math.abs(b.at - a.at)
     const wide = mark.kind === 'tunnel' ? 0.17 : 0.3
-    return b.d > 3.5 || Math.abs(between - mark.km!) > mark.km! * wide + 1.5 ? [] : [{ mark, at: Math.min(a.at, b.at) }]
-  }).sort((x, y) => x.at - y.at)
+    return b.d > 3.5 || Math.abs(between - mark.km!) > mark.km! * wide + 1.5 ? [] : [{ mark, at: Math.min(a.at, b.at), fit: a.d + b.d }]
+  })
+  // Der Basistunnel liegt fast genau unter dem alten. Gefahren wird der, dessen Portale besser passen.
+  const loser = new Set(RIVALS.flatMap((pair) => {
+    const both = pair.map((id) => hits.find((h) => h.mark.id === id)).filter((h) => h !== undefined)
+    return both.length < 2 ? [] : [both.sort((x, y) => y.fit - x.fit)[0].mark.id]
+  }))
+  return hits.filter((h) => !loser.has(h.mark.id)).sort((x, y) => x.at - y.at).map(({ mark, at }) => ({ mark, at }))
 }

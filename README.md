@@ -11,12 +11,19 @@ Zugauskunft für ganz Europa: Verbindungen auf einer gemeinsamen Zeitachse, Echt
 - Anschlussprüfung mit Ersatzsuche
 - Zuglauf mit Soll- und Ist-Zeiten, Verspätungslinie und Verspätungsgrund
 - Wende: aus welchem Zug ein Zug entsteht, mit Angabe, wie sicher das ist
-- Abfahrts- und Ankunftstafeln, Bahnkarte mit fahrenden Zügen
+- Abfahrts- und Ankunftstafeln mit der Linie, die am Bahnsteig steht (R 3, REX 3, S11), statt der Zugnummer
+- Ab einer Minute zu spät ist die Zeit rot, sonst grün
+- Große Karte: klare Gleise, Tunnel gestrichelt, fahrende Züge, Satellit, 3D-Relief und Wahrzeichen wie Semmering oder Lötschberg-Basistunnel
+- **Wie weit komme ich?** Alle Bahnhöfe, die in 1 bis 8 Stunden erreichbar sind
+- **Der Zug:** Fotos außen und innen, Wagen mit Klasse und Angebot, Sitzschema, wo die Plätze bekannt sind, dazu der Weg zur Reihung auf vagonWEB
+- **Reisetagebuch:** gefahrene Kilometer, Fahrzeit, Länder mit Flagge, Verspätung, durchfahrene Wahrzeichen, Ausgabe als Tabelle
+- **Konto** ohne E-Mail und Passwort. Das Gerät verschlüsselt, der Server kann nichts lesen
+- **Gegenprüfung:** zeigt bei jedem Zug, ob sich die Quellen einig sind
 - **Gestrandet?** Weiterkommen mit allem, was fährt, auch Fernbus und langer Fußweg
 - Hinweise für Interrail und Eurail: Reservierungspflicht, nicht enthaltene Bahnen
 - Gemessene Echtzeit-Abdeckung für 30 Länder
 - Merken von Reisen, Zügen und Bahnhöfen, auch offline lesbar
-- Deutsch und Englisch, helles und dunkles Aussehen, auf dem iPhone installierbar
+- Deutsch und Englisch, helles und dunkles Aussehen, auf dem iPhone installierbar, kurzes Tippgefühl bei Tasten und Reglern
 
 ## Datenquellen
 
@@ -30,11 +37,31 @@ Zugauskunft für ganz Europa: Verbindungen auf einer gemeinsamen Zeitachse, Echt
 | [Entur](https://developer.entur.org/) (NLOD) | Norwegen | nein |
 | [iRail](https://docs.irail.be/) | Belgien | nein |
 | [Irish Rail](https://api.irishrail.ie/realtime/) | Irland | nein |
-| [VAO Start](https://verkehrsauskunft.at/start) | Österreich | `VAO_ACCESS_ID`, `VAO_BASE_URL` |
+| [VAO Start](https://verkehrsauskunft.at/start) | Österreich | `VAO_ACCESS_ID`, `VAO_BASE_URL` (Vertrag) |
+| [National Rail Darwin](https://raildata.org.uk/) | Großbritannien: Zeiten, Gleise, Gründe | `RDM_KEY` (kostenlos) |
+| [Trafikverket](https://data.trafikverket.se/) (CC0) | Schweden: Zeiten, Gleise, Gründe | `TRAFIKVERKET_KEY` (kostenlos) |
 
-Schlüssel gehören in die Umgebungsvariablen des Servers (Vercel → Project → Settings → Environment Variables), nie in den Code. Die Quellen mit Schlüssel schalten sich von selbst ein. Der Anschluss an VAO Start folgt der HAFAS-ReST-Beschreibung und ist noch nicht mit einem echten Zugang getestet.
+Schlüssel gehören in die Umgebungsvariablen des Servers (Vercel → Project → Settings → Environment Variables), nie in den Code. Die Quellen mit Schlüssel schalten sich von selbst ein. Die Anschlüsse an VAO Start, National Rail und Trafikverket folgen den Beschreibungen der Anbieter und sind noch nicht mit einem echten Zugang getestet.
 
 Transitous ist für freie, nicht kommerzielle Projekte gedacht und wird ehrenamtlich betrieben. RailMatrix speichert Antworten kurz zwischen und begrenzt seine Abrufe je Quelle selbst (`server/http.ts`).
+
+### Karten, Bilder, Bahnhöfe
+
+| Quelle | Wofür | Lizenz |
+|---|---|---|
+| [OpenFreeMap](https://openfreemap.org/), [OpenStreetMap](https://www.openstreetmap.org/copyright) | Karte und Gleise | ODbL |
+| [Sentinel-2 cloudless von EOX](https://s2maps.eu/) | Satellitenbild Europa | CC BY-NC-SA 4.0, nicht kommerziell |
+| [basemap.at](https://basemap.at/) | Luftbild Österreich | CC BY 4.0 |
+| [swisstopo SWISSIMAGE](https://www.swisstopo.admin.ch/) | Luftbild Schweiz | freie Nutzung mit Quellenangabe |
+| [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) | Höhen | offen, siehe Seite |
+| [Wikimedia Commons](https://commons.wikimedia.org/) und Wikipedia | Fotos, Kurztexte | steht bei jedem Bild |
+| [trainline-eu/stations](https://github.com/trainline-eu/stations) | Lage der Bahnhöfe | ODbL |
+
+vagonWEB behält sich das automatische Auslesen vor. RailMatrix verlinkt deshalb nur auf die passende Seite.
+
+### Konto
+
+Der Schlüssel entsteht auf dem Gerät und verlässt es nie. Aus ihm werden eine Kennung, ein Zugangsnachweis und der Schlüssel für AES-GCM abgeleitet. Auf dem Server (Vercel Blob, Frankfurt, nicht öffentlich) liegt nur der Geheimtext. Dafür braucht das Projekt die Variable `BLOB_READ_WRITE_TOKEN`, die Vercel beim Verbinden des Speichers selbst setzt. Lokal genügt der Arbeitsspeicher. `/api/health` prüft den Speicher.
 
 ## Entwickeln
 
@@ -53,6 +80,10 @@ Ohne Netz: in den Einstellungen „Demodaten zeigen“ einschalten.
 | `server/motis.ts` | europäische Basis (Transitous) |
 | `server/enrich/` | nationale Quellen und Zusammenführung |
 | `server/turnaround.ts` | Wende-Erkennung |
+| `server/lines.ts` | Linie statt Zugnummer |
+| `server/account.ts`, `src/lib/account.ts` | Konto und Verschlüsselung |
+| `src/map/` | große Karte (MapLibre) |
+| `shared/landmarks.ts`, `shared/rolling.ts` | Wahrzeichen, Zugtypen und Fotos |
 | `server/demo/` | Demonetz mit eigenem Routenplaner |
 | `src/` | Oberfläche (React) |
 | `split/` | Teilstrecke, eigenes Werkzeug zum Teilen von Tickets (`npm run build:split`) |
@@ -60,6 +91,6 @@ Ohne Netz: in den Einstellungen „Demodaten zeigen“ einschalten.
 
 ## Lizenz und Dank
 
-Code: MIT. Karten: Natural Earth (gemeinfrei). Schrift: Sofia Sans (OFL). Die Klartexte der DB-Meldungscodes und die Bahnhofsliste stammen aus [Travel::Status::DE::IRIS](https://github.com/derf/Travel-Status-DE-IRIS). Fahrplandaten: siehe [Quellen von Transitous](https://transitous.org/sources/), Adressen © OpenStreetMap-Mitwirkende.
+Code: MIT. Kleine Karten: Natural Earth (gemeinfrei), große Karte und Bilder: siehe oben. Schrift: Sofia Sans (OFL). Die Klartexte der DB-Meldungscodes und die Bahnhofsliste stammen aus [Travel::Status::DE::IRIS](https://github.com/derf/Travel-Status-DE-IRIS). Fahrplandaten: siehe [Quellen von Transitous](https://transitous.org/sources/), Adressen © OpenStreetMap-Mitwirkende.
 
 RailMatrix gehört zu keiner Bahn. Alle Angaben ohne Gewähr.
