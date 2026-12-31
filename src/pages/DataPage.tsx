@@ -1,14 +1,12 @@
 import { useSyncExternalStore } from 'react'
 import type { Coverage, SourceStatus } from '../../shared/types.ts'
 import { Icon } from '../components/icons.tsx'
-import { BackButton, Problem, Segmented } from '../components/ui.tsx'
+import { BackButton, Problem } from '../components/ui.tsx'
 import { useApi } from '../lib/api.ts'
 import { type Key, type T, useT } from '../lib/i18n.ts'
 import { settings } from '../lib/store.ts'
-import { hush } from '../lib/touch.ts'
 
 const GIVES: Record<string, Key> = { routes: 'gRoutes', timetable: 'gTimetable', realtime: 'gRealtime', notices: 'gNotices', reasons: 'gReasons', tracks: 'gTracks', load: 'gLoad', formation: 'gFormation', vehicles: 'gVehicles' }
-const STATIC = import.meta.env.VITE_DEMO_ONLY === '1'
 
 /** Name, Adresse, wofür, Lizenz */
 const MAPS: [string, string, Key, string][] = [
@@ -25,19 +23,10 @@ export function DataPage() {
   const t = useT()
   const s = useSyncExternalStore(settings.subscribe, settings.get)
   const q = useApi<SourceStatus[]>(s.demo ? null : 'sources', {}, 60_000)
-  const standalone = typeof matchMedia !== 'undefined' && matchMedia('(display-mode: standalone)').matches
   return (
     <div className="page data-page">
-      <header className="bar is-blue"><BackButton /><h1 className="bar-title"><b>{t('settings')}</b></h1></header>
+      <header className="bar is-blue"><BackButton /><h1 className="bar-title"><b>{t('stData')}</b></h1></header>
       <div className="gutter">
-        <section className="block">
-          <div className="option"><h2>{t('theme')}</h2><Segmented label={t('theme')} value={s.theme} options={[['auto', t('themeAuto')], ['light', t('themeLight')], ['dark', t('themeDark')]]} onChange={(theme) => settings.set((o) => ({ ...o, theme }))} /></div>
-          <div className="option"><h2>{t('language')}</h2><Segmented label={t('language')} value={s.lang} options={[['de', 'Deutsch'], ['en', 'English']]} onChange={(lang) => settings.set((o) => ({ ...o, lang }))} /></div>
-          <label className="toggle"><span>{t('passOn')}<small>{t('passText')} <a href="https://www.interrail.com/en-int/plan-your-trip/tips-and-tricks/trains-europe/railway-companies" target="_blank" rel="noreferrer">{t('passList')}</a></small></span><input type="checkbox" role="switch" checked={!!s.pass} onChange={(e) => settings.set((o) => ({ ...o, pass: e.target.checked }))} /></label>
-          <label className="toggle"><span>{t('buzzOn')}<small>{t('buzzText')}</small></span><input type="checkbox" role="switch" checked={!s.still} onChange={(e) => { hush(!e.target.checked); settings.set((o) => ({ ...o, still: !e.target.checked || undefined })) }} /></label>
-          {STATIC ? null : <label className="toggle"><span>{t('demoOn')}<small>{t('demoText')}</small></span><input type="checkbox" role="switch" checked={s.demo} onChange={(e) => settings.set((o) => ({ ...o, demo: e.target.checked }))} /></label>}
-        </section>
-        {standalone ? null : <section className="block"><h2>{t('install')}</h2><p>{t('installText')}</p></section>}
         <section className="block">
           <h2>{t('dataTitle')}</h2>
           <p>{t('dataIntro')}</p>
@@ -59,17 +48,6 @@ export function DataPage() {
         <section className="block">
           <h2>{t('mapsTitle')}</h2>
           <ul className="source-list is-plain">{MAPS.map(([name, url, what, licence]) => <li key={name}><a href={url} target="_blank" rel="noreferrer"><b>{name}</b></a><span className="source-state">{licence}</span><small>{t(what)}</small></li>)}</ul>
-        </section>
-        <section className="block"><h2>{t('privacy')}</h2><ul className="plain"><li>{t('privacy1')}</li><li>{t('privacy2')}</li><li>{t('privacy3')}</li></ul></section>
-        <section className="block">
-          <h2>{t('about')}</h2>
-          <p>{t('aboutText')}</p>
-          <p className="links">
-            <a href="https://github.com/eurocity219-creator/railmatrix" target="_blank" rel="noreferrer">{t('code')}</a>
-            <a href="https://transitous.org/sources/" target="_blank" rel="noreferrer">{t('attribution')}</a>
-            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>
-            <a href="https://www.naturalearthdata.com/" target="_blank" rel="noreferrer">Natural Earth</a>
-          </p>
         </section>
       </div>
     </div>

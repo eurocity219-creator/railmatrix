@@ -1,4 +1,6 @@
 /** Berühmte Strecken, Tunnel und Brücken. Längen und Jahre sind allgemein bekannte Eckdaten, Bilder kommen aus der Wikipedia. */
+import { MORE } from './landmarks-more.ts'
+
 export type LandmarkKind = 'tunnel' | 'bridge' | 'line' | 'pass' | 'view'
 export interface Landmark {
   id: string; name: string; kind: LandmarkKind
@@ -16,7 +18,7 @@ export interface Landmark {
 const T = (id: string, name: string, a: [number, number], b: [number, number], km: number, year: number, note: string, noteEn: string, wiki = name, more: Partial<Landmark> = {}): Landmark => ({ id, name, kind: 'tunnel', a, b, km, year, note, noteEn, wiki, ...more })
 const P = (id: string, name: string, kind: LandmarkKind, a: [number, number], year: number | undefined, note: string, noteEn: string, wiki = name, more: Partial<Landmark> = {}): Landmark => ({ id, name, kind, a, year, note, noteEn, wiki, ...more })
 
-export const LANDMARKS: Landmark[] = [
+const FAMOUS: Landmark[] = [
   // Tunnel
   T('gotthard-basis', 'Gotthard-Basistunnel', [8.6476, 46.8366], [8.9265, 46.3731], 57.1, 2016, 'Längster Eisenbahntunnel der Welt, unter bis zu 2300 m Fels.', 'Longest railway tunnel in the world, under up to 2300 m of rock.', 'Gotthard-Basistunnel', { z: 4, pic: 'Nordportal Gotthard-Basistunnel.jpg' }),
   T('loetschberg-basis', 'Lötschberg-Basistunnel', [7.65, 46.5725], [7.829, 46.3106], 34.6, 2007, 'Kürzester Weg von Bern ins Wallis.', 'Shortest way from Bern to the Valais.', 'Lötschberg-Basistunnel', { z: 5 }),
@@ -78,6 +80,9 @@ export const LANDMARKS: Landmark[] = [
   P('malarijeka', 'Mala-Rijeka-Viadukt', 'bridge', [19.505, 42.545], 1976, 'Mit rund 200 m Höhe lange die höchste Bahnbrücke der Welt, zwischen Belgrad und Bar.', 'At about 200 m, long the highest railway bridge in the world, between Belgrade and Bar.', 'Mala-Rijeka-Viadukt', { z: 6 }),
 ]
 
+/** Dazu Höhepunkte aus ganz Europa: Seen, Burgen, Viadukte */
+export const LANDMARKS: Landmark[] = [...FAMOUS, ...MORE.filter((m) => !FAMOUS.some((f) => f.id === m.id))]
+
 const RIVALS = [['loetschberg-basis', 'loetschberg'], ['gotthard-basis', 'gotthard']]
 const R = 6371
 const rad = Math.PI / 180
@@ -108,7 +113,7 @@ export function passing(path: [number, number][]): { mark: Landmark; at: number 
   const hits = LANDMARKS.flatMap((mark) => {
     if (mark.building) return []
     const a = near(mark.a)
-    if (a.d > (mark.b ? 3.5 : 2)) return []
+    if (a.d > (mark.b ? 3.5 : mark.kind === 'view' ? 2.5 : 1.5)) return []
     if (!mark.b) return [{ mark, at: a.at, fit: a.d }]
     const b = near(mark.b)
     const between = Math.abs(b.at - a.at)

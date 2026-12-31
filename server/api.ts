@@ -5,7 +5,11 @@ import { hasKey } from './enrich/de.ts'
 import { vaultCheck } from './account.ts'
 import { mergeBoard } from './enrich/merge.ts'
 import type { BoardUpdate } from './enrich/types.ts'
+import { alike, farRows, markBoard } from './alike.ts'
 import { remember, UpstreamError } from './http.ts'
+import { crowdOf } from './crowd.ts'
+import { ideas } from './ideas.ts'
+import { liveCard } from '../shared/live.ts'
 import { photo } from './photo.ts'
 import { reach } from './reach.ts'
 import {
@@ -47,7 +51,7 @@ const time = (s: string | null) => (s && !Number.isNaN(Date.parse(s)) ? new Date
 export async function handle(url: URL, demo: () => Promise<Backend>): Promise<ApiResult> {
   const q = url.searchParams
   const path = url.pathname.replace(/^.*\/api\//, '').replace(/\/$/, '')
-  const lang = q.get('lang') === 'en' ? 'en' : 'de'
+  const lang = /^[a-z]{2}$/.test(q.get('lang') ?? '') ? q.get('lang')! : 'de'
   try {
     const backend = q.get('demo') === '1' ? await demo() : transitous
     switch (path) {
@@ -66,6 +70,33 @@ export async function handle(url: URL, demo: () => Promise<Backend>): Promise<Ap
         const id = q.get('id')
         if (!id) return fail(400, 'bad_request', 'Zug fehlt')
         return ok(toTrip(await backend.trip(id, lang)), 600)
+      }
+      case 'live': {
+        // Kompakt für Widgets, Sperrbildschirm und Uhr
+        const id = q.get('id')
+        if (!id) return fail(400, 'bad_request', 'Zug fehlt')
+        const x = await insight(backend, id, lang)
+        return ok({ ...liveCard(x.trip, Date.now(), q.get('ab') ?? undefined, q.get('an') ?? undefined), reason: x.reasons.find((r) => r.kind === 'delay')?.[lang === 'de' ? 'text' : 'textEn'] }, 15)
+      }
+      case 'crowd': {
+        const id = q.get('id')
+        return id ? ok(await crowdOf(id), 30) : fail(400, 'bad_request', 'Zug fehlt')
+      }
+      case 'ideas': {
+        const [at, to] = [q.get('at') ?? '', q.get('to') ?? '']
+        if (!COORD.test(at) || (to && !COORD.test(to))) return fail(400, 'bad_request', 'Start fehlt')
+        const when = Math.ceil(Date.parse(time(q.get('time')) ?? stamp()) / 900_000) * 900_000
+        const wish = q.get('wish')?.trim().slice(0, 300) || undefined
+        const list = (k: string) => (q.get(k) ?? '').split(',').filter((x) => /^[\w-]{1,40}$/.test(x)).slice(0, 40)
+        return ok(await ideas({
+          at, name: (q.get('name') ?? '').slice(0, 80), minutes: num(q.get('minutes'), 20, 720) ?? 150, time: new Date(when).toISOString(), lang, wish, tags: list('tags'), pass: q.get('pass') === '1', stay: q.get('stay') === '1',
+          to: to ? { at: to, name: (q.get('toName') ?? '').slice(0, 80) } : undefined, skip: list('skip'),
+        }), wish ? 0 : 900)
+      }
+      case 'alike': {
+        const [at, id, dep, to] = ['at', 'id', 'dep', 'to'].map((k) => q.get(k) ?? '')
+        if (!COORD.test(at) || !id || !time(dep) || !to) return fail(400, 'bad_request', 'Zug fehlt')
+        return ok(await alike(backend, { center: at, id, dep: time(dep)!, to, number: q.get('number') ?? undefined, name: q.get('name') ?? undefined, lang }), 60)
       }
       case 'photo': {
         const title = q.get('title')?.slice(0, 120)
@@ -231,6 +262,11 @@ async function board(b: Backend, q: URLSearchParams, lang: string) {
       }
     }
   }
+  if (!arrivals && center) {
+    const far = b.demo || !unique.some((r) => /^(highspeed|longdistance|night)$/.test(r.line.mode)) ? [] : await Promise.race([farRows(b, center, when, lang).catch(() => []), new Promise<BoardRow[]>((go) => setTimeout(() => go([]), 3500).unref?.())])
+    markBoard(unique, rows, far)
+  }
+  for (const r of unique) delete r.path
   if (!b.demo) await throughTrains(b, unique, arrivals, lang)
   if (!when && !q.get('cursor') && !b.demo) unique = unique.filter((r) => Date.parse(r.at.live ?? r.at.plan) > now - 90_000)
   out.rows = unique.sort((x, y) => (x.at.live ?? x.at.plan).localeCompare(y.at.live ?? y.at.plan))

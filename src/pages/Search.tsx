@@ -8,6 +8,7 @@ import { fromLocalInput, shortName, toLocalInput } from '../lib/format.ts'
 import { useT } from '../lib/i18n.ts'
 import { go, href } from '../lib/router.ts'
 import { draft, NO_OPTIONS, type Options, type Recent, recents, remember, revisit, settings } from '../lib/store.ts'
+import { LiveHome } from './Live.tsx'
 import { UpcomingTrips } from './Saved.tsx'
 
 const spot = (s: Station) => (s.lat || s.lon ? `${s.lat.toFixed(4)},${s.lon.toFixed(4)}` : undefined)
@@ -69,7 +70,7 @@ export function SearchPage({ wide }: { wide: boolean }) {
         {wide ? null : (
           <header className="masthead">
             <Logo /><h1>RailMatrix</h1>
-            <a className="icon-button" href="#/daten" aria-label={t('settings')}><Icon name="gear" /></a>
+            <a className="icon-button" href="#/einstellungen" aria-label={t('settings')}><Icon name="gear" /></a>
           </header>
         )}
         <form onSubmit={(e) => { e.preventDefault(); search() }}>
@@ -94,6 +95,8 @@ export function SearchPage({ wide }: { wide: boolean }) {
       </section>
 
       <div className="gutter">
+        <LiveHome />
+        <a className="ideas-door" href="#/ideen"><span><b>{t('idTitle')}</b><small>{t('idText')}</small></span><Icon name="spark" size={34} /></a>
         <button type="button" className="rescue" onClick={() => setStranded('from')}><Icon name="here" size={26} /><span><b>{t('stranded')}</b><small>{t('strandedText')}</small></span><Icon name="next" size={18} /></button>
         <UpcomingTrips />
         <section>
@@ -110,7 +113,7 @@ export function SearchPage({ wide }: { wide: boolean }) {
             ))}
           </ul>
         </section>
-        {s.demo ? null : <p className="quiet-link"><a href="#/daten">{t('dataTitle')}</a></p>}
+        <p className="quiet-link"><a href="#/hilfe">{t('stHelp')}</a>{s.demo ? null : <> <a href="#/daten">{t('dataTitle')}</a></>}</p>
       </div>
 
       {pick ? <StationPicker key={pick} title={t(pick)} hint={t(pick === 'from' ? 'fromHint' : pick === 'to' ? 'toHint' : 'viaHint')} stopsOnly={pick === 'via'} onPick={picked} onClose={() => setPick(null)} /> : null}

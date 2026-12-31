@@ -5,11 +5,15 @@ import { isList, type Route, useListRoute, useRoute, useTrail } from './lib/rout
 import { settings } from './lib/store.ts'
 import { BoardPage } from './pages/BoardPage.tsx'
 import { DataPage } from './pages/DataPage.tsx'
+import { HelpPage } from './pages/Help.tsx'
+import { IdeasPage } from './pages/Ideas.tsx'
 import { JourneyPage } from './pages/JourneyPage.tsx'
+import { LivePage } from './pages/Live.tsx'
 import { MapPage } from './pages/MapPage.tsx'
 import { ResultsPage } from './pages/Results.tsx'
 import { SavedPage } from './pages/Saved.tsx'
 import { SearchPage } from './pages/Search.tsx'
+import { SettingsPage } from './pages/Settings.tsx'
 import { TrainPage } from './pages/Train.tsx'
 
 const wideQuery = matchMedia('(min-width: 1000px)')
@@ -17,7 +21,7 @@ const useWide = () => useSyncExternalStore((fn) => { wideQuery.addEventListener(
 
 const TABS: [path: string, icon: IconName, label: Key][] = [['/', 'search', 'search'], ['/bahnhof', 'board', 'station'], ['/karte', 'map', 'map'], ['/gemerkt', 'save', 'saved']]
 const tabOf = (r: Route, list: Route) => {
-  const p = isList(r.path) || r.path === '/karte' ? r.path : r.path === '/daten' ? '' : list.path
+  const p = isList(r.path) || r.path === '/karte' ? r.path : /^\/(daten|einstellungen|hilfe)$/.test(r.path) ? '' : list.path
   return p === '/verbindungen' ? '/' : p
 }
 
@@ -36,6 +40,10 @@ function Detail({ route }: { route: Route }) {
   switch (route.path) {
     case '/reise': return <JourneyPage key={route.params.get('id')} route={route} />
     case '/zug': return <TrainPage key={route.params.get('id')} route={route} />
+    case '/live': return <LivePage route={route} />
+    case '/ideen': return <IdeasPage route={route} />
+    case '/einstellungen': return <SettingsPage />
+    case '/hilfe': return <HelpPage />
     case '/daten': return <DataPage />
     case '/karte': return <MapPage key={mapKey(route)} route={route} />
     default: return <Lost />
@@ -84,7 +92,7 @@ export function App() {
   if (wide)
     return (
       <div className={`shell is-wide${route.path === '/karte' ? ' is-map' : ''}`}>
-        <header className="topbar"><a className="brand" href="#/"><Logo size={30} /><b>RailMatrix</b></a>{nav}<a className="icon-button" href="#/daten" aria-label={t('settings')} aria-current={route.path === '/daten' ? 'page' : undefined}><Icon name="gear" /></a></header>
+        <header className="topbar"><a className="brand" href="#/"><Logo size={30} /><b>RailMatrix</b></a>{nav}<a className="icon-button" href="#/einstellungen" aria-label={t('settings')} aria-current={route.path === '/einstellungen' ? 'page' : undefined}><Icon name="gear" /></a></header>
         {demo}
         {route.path === '/karte' ? <main className="pane is-full"><MapPage key={mapKey(route)} route={route} /></main> : (
           <>

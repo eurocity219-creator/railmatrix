@@ -5,6 +5,7 @@ import { trouble } from '../components/Matrix.tsx'
 import { Delay, Empty, IconButton, Segmented, Time, useNow } from '../components/ui.tsx'
 import { useApi } from '../lib/api.ts'
 import { best, clock, day, late, shortName } from '../lib/format.ts'
+import { upNext } from '../lib/follow.ts'
 import { useT } from '../lib/i18n.ts'
 import { href } from '../lib/router.ts'
 import { type SavedJourney, savedJourneys, savedStations, savedTrains, settings } from '../lib/store.ts'
@@ -49,7 +50,9 @@ export function UpcomingTrips() {
   const all = useSyncExternalStore(savedJourneys.subscribe, savedJourneys.get)
   const now = useNow(60_000)
   const { demo } = useSyncExternalStore(settings.subscribe, settings.get)
-  const next = all.filter((s) => !over(s, now) && !!s.demo === demo).sort((a, b) => a.journey.dep.plan.localeCompare(b.journey.dep.plan)).slice(0, 2)
+  // Die allernächste steht schon als Bordkarte darüber
+  const first = upNext(all, savedTrains.get(), now, demo)
+  const next = all.filter((s) => !over(s, now) && !!s.demo === demo && !(first?.kind === 'reise' && first.s.id === s.id)).sort((a, b) => a.journey.dep.plan.localeCompare(b.journey.dep.plan)).slice(0, 2)
   return next.length ? <section><h2 className="list-title">{t('saved')}</h2><ul className="saved-list">{next.map((s) => <Trip key={s.id} s={s} />)}</ul></section> : null
 }
 
@@ -75,7 +78,7 @@ export function SavedPage() {
         {sorted.length > past.length ? <section><h2 className="list-title">{t('journeys')}</h2><ul className="saved-list">{sorted.filter((s) => !over(s, now)).map((s) => <Trip key={s.id} s={s} onRemove={() => drop(s.id)} />)}</ul></section> : null}
         {trains.length ? (
           <section><h2 className="list-title">{t('trains')}</h2><ul className="saved-list">
-            {trains.map((x) => <li key={x.id} className="saved-trip"><a href={href('/zug', { id: x.id })}><span className="saved-when">{x.name}</span><span className="route-ends"><b>{shortName(x.from)}</b><b>{shortName(x.to)}</b></span>{x.dep ? <small>{day(x.dep, t, false, x.tz)}, {t('plannedAt', { t: clock(x.dep, x.tz) })}</small> : null}</a><IconButton icon="trash" label={t('remove')} onClick={() => savedTrains.set((o) => o.filter((y) => y.id !== x.id))} /></li>)}
+            {trains.map((x) => <li key={x.id} className="saved-trip"><a href={href(x.ab ? '/live' : '/zug', x.ab ? { zug: x.id, ab: x.ab, an: x.an } : { id: x.id })}><span className="saved-when">{x.name}</span><span className="route-ends"><b>{shortName(x.from)}</b><b>{shortName(x.to)}</b></span>{x.dep ? <small>{day(x.dep, t, false, x.tz)}, {t('plannedAt', { t: clock(x.dep, x.tz) })}</small> : null}</a><IconButton icon="trash" label={t('remove')} onClick={() => savedTrains.set((o) => o.filter((y) => y.id !== x.id))} /></li>)}
           </ul></section>
         ) : null}
         {stations.length ? (

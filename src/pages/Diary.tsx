@@ -6,13 +6,12 @@ import { Icon } from '../components/icons.tsx'
 import { addJourney, isRidden } from '../components/RideButton.tsx'
 import { Empty, IconButton, TrainName } from '../components/ui.tsx'
 import { clock, day, shortName, span } from '../lib/format.ts'
-import { useT } from '../lib/i18n.ts'
+import { locale, useT } from '../lib/i18n.ts'
 import { href } from '../lib/router.ts'
 import { drop, flag, landName, lateOf, minutesOf, type Ride, ridePath, rides, riding, settleRides, sums } from '../lib/ride.ts'
 import { type SavedJourney, savedJourneys, settings } from '../lib/store.ts'
 
-const lang = () => settings.get().lang
-const number = (n: number, digits = 0) => new Intl.NumberFormat(lang() === 'en' ? 'en-GB' : 'de-AT', { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(n)
+const number = (n: number, digits = 0) => new Intl.NumberFormat(locale(), { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(n)
 const kms = (n: number) => number(n, n < 100 ? 1 : 0)
 export const yearOf = (r: Ride) => r.dep.slice(0, 4)
 
@@ -58,7 +57,7 @@ export function Diary() {
             {years.length > 1 ? <div className="year-row" role="group" aria-label={t('date')}>{['', ...years].map((y) => <button key={y} type="button" aria-pressed={y === year} onClick={() => setYear(y)}>{y || t('rideAll')}</button>)}</div> : null}
             <p className="diary-km"><b>{kms(s.km)}</b><span>km</span></p>
             <p className="diary-line">{span(s.minutes, t)} {t('rideTime')}, {s.count === 1 ? t('rideCount1') : t('rideCount', { n: s.count })}</p>
-            {s.lands.length ? <ul className="flags" aria-label={t('rideLands')}>{s.lands.map(([c, km]) => <li key={c} title={`${landName(c, lang())}: ${kms(km)} km`}><span aria-hidden="true">{flag(c)}</span><b>{landName(c, lang())}</b><small>{kms(km)} km</small></li>)}</ul> : null}
+            {s.lands.length ? <ul className="flags" aria-label={t('rideLands')}>{s.lands.map(([c, km]) => <li key={c} title={`${landName(c)}: ${kms(km)} km`}><span aria-hidden="true">{flag(c)}</span><b>{landName(c)}</b><small>{kms(km)} km</small></li>)}</ul> : null}
           </section>
           <dl className="diary-facts">
             <div><dt>{t('rideStations')}</dt><dd>{s.stations}</dd></div>
@@ -73,7 +72,7 @@ export function Diary() {
           </section> : null}
           {[...months].map(([m, part]) => (
             <section key={m}>
-              <h2 className="list-title">{new Intl.DateTimeFormat(lang() === 'en' ? 'en-GB' : 'de-AT', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${m}-15T12:00:00Z`))}<small>{kms(part.reduce((n, r) => n + r.km, 0))} km</small></h2>
+              <h2 className="list-title">{new Intl.DateTimeFormat(locale(), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${m}-15T12:00:00Z`))}<small>{kms(part.reduce((n, r) => n + r.km, 0))} km</small></h2>
               <ul className="ride-list">{part.map((r) => <Row key={r.id} r={r} />)}</ul>
             </section>
           ))}
@@ -99,7 +98,7 @@ function Row({ r }: { r: Ride }) {
         </summary>
         <div className="ride-more">
           <p>{clock(r.depLive ?? r.dep, r.from.tz)} {r.from.name}<br />{clock(r.arrLive ?? r.arr, r.to.tz)} {r.to.name}</p>
-          <p>{Object.entries(r.lands).map(([c, km]) => `${flag(c)} ${landName(c, lang())}${km ? `: ${kms(km)} km` : ''}`).join(', ')}</p>
+          <p>{Object.entries(r.lands).map(([c, km]) => `${flag(c)} ${landName(c)}${km ? `: ${kms(km)} km` : ''}`).join(', ')}</p>
           <p>{[r.operator, m >= 5 && t('rideSpeed', { n: number(r.km / (m / 60)) }), t(r.exact ? 'rideExact' : 'rideRough')].filter(Boolean).join(', ')}</p>
           <div className="row-gap">{r.tripId ? <a className="button is-quiet" href={href('/zug', { id: r.tripId, ab: r.from.name, an: r.to.name })}>{t('openTrain')}</a> : null}<IconButton icon="trash" label={t('rideRemove')} onClick={() => drop(r.id)} /></div>
         </div>

@@ -1,17 +1,20 @@
 import { useMemo, useState, useSyncExternalStore } from 'react'
 import type { Call, Journey, TripLeg, WalkLeg } from '../../shared/types.ts'
+import { AlikeNote } from '../components/Alike.tsx'
 import { AlongLine } from '../components/AlongLine.tsx'
+import { Bell } from '../components/Bell.tsx'
+import { Facts, InfoDot, NameTag } from '../components/Facts.tsx'
 import { Icon } from '../components/icons.tsx'
 import { AxisHead, axisFor, Strip, trouble } from '../components/Matrix.tsx'
 import { RailMap } from '../components/RailMap.tsx'
 import { RideJourney } from '../components/RideButton.tsx'
 import { Stops } from '../components/Stops.tsx'
-import { BackButton, Delay, IconButton, Problem, ShareButton, Skeleton, Stale, Time, Track, TrainName, useNow } from '../components/ui.tsx'
+import { BackButton, Delay, IconButton, Problem, ShareButton, Sheet, Skeleton, Stale, Time, Track, TrainName, useNow } from '../components/ui.tsx'
 import { needsSeat, outsidePass } from '../../shared/pass.ts'
 import { RequestError, useApi } from '../lib/api.ts'
 import { best, changes, day, late, sameStop, shortName, span, transfer } from '../lib/format.ts'
 import { type T, useT } from '../lib/i18n.ts'
-import { knownJourney } from '../lib/known.ts'
+import { keepJourney, knownJourney } from '../lib/known.ts'
 import { href, type Route } from '../lib/router.ts'
 import { savedJourneys, settings } from '../lib/store.ts'
 import { resultsLink } from './Search.tsx'
@@ -52,6 +55,7 @@ export function JourneyPage({ route }: { route: Route }) {
       <header className="bar is-blue">
         <BackButton />
         <h1 className="bar-title"><b>{shortName(from?.name ?? '')}</b><b>{shortName(to?.name ?? '')}</b><small>{day(j.dep.plan, t, true, tz)}</small></h1>
+        <Bell list={trips.filter((l) => !l.cancelled && Date.parse(best(l.calls.at(-1)!.arr!)) > Date.now()).map((l) => ({ leg: l, ab: l.calls[0].name, an: l.calls.at(-1)!.name, url: href('/live', { reise: id }) }))} />
         <IconButton icon="save" fill={!!mine} pressed={!!mine} label={t(mine ? 'unsave' : 'save')} onClick={toggle} />
         <ShareButton title={`${from?.name}, ${to?.name}`} />
       </header>
@@ -64,6 +68,7 @@ export function JourneyPage({ route }: { route: Route }) {
           <div className="matrix is-single"><AxisHead axis={axis} /><Strip j={j} axis={axis} /></div>
           {(arrDelay ?? 0) >= 60 ? <p className="hint"><Icon name="info" size={18} />{t('compensation')}</p> : null}
         </section>
+        {trips.length && Date.parse(best(j.arr)) > Date.now() - 20 * 60_000 ? <div className="train-actions"><a className="button is-main" href={href('/live', { reise: id })} onClick={() => keepJourney(j)}><Icon name="train" size={20} />{t('liveOpen')}</a></div> : null}
         <ol className="legs">
           {j.legs.map((l, i) => {
             if (l.type === 'walk') {
@@ -75,6 +80,7 @@ export function JourneyPage({ route }: { route: Route }) {
             return (
               <li key={i} className="leg">
                 <Leg l={l} />
+                <AlikeNote leg={l} />
                 {after?.type === 'trip' ? <Change a={l} b={after} walk={next.type === 'walk' ? next : undefined} dest={to!} t={t} /> : null}
               </li>
             )
@@ -97,6 +103,7 @@ function Walk({ l, t }: { l: WalkLeg; t: T }) {
 function Leg({ l }: { l: TripLeg }) {
   const t = useT()
   const [open, setOpen] = useState(false)
+  const [facts, setFacts] = useState(false)
   const { pass } = useSyncExternalStore(settings.subscribe, settings.get)
   const a = l.calls[0]
   const b = l.calls.at(-1)!
@@ -120,6 +127,8 @@ function Leg({ l }: { l: TripLeg }) {
         </span>
         <Icon name="next" size={18} />
       </a>
+      <p className="leg-extra"><NameTag title={l.line.title} />{/^(bus|coach|tram|subway|cable)$/.test(l.line.mode) ? null : <><span>{t('lvInfo')}</span><InfoDot label={`${l.line.name}: ${t('lvInfo')}`} onClick={() => setFacts(true)} /></>}</p>
+      {facts ? <Sheet title={l.line.name} onClose={() => setFacts(false)}><Facts leg={l} title={false} /></Sheet> : null}
       {mid > 0 ? (
         <button type="button" className="leg-more" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name={open ? 'up' : 'down'} size={16} />{mid === 1 ? t('stops1') : t('stopsN', { n: mid })}, {span(minutes, t)}</button>
       ) : <p className="leg-more is-plain">{t('nonstop')}, {span(minutes, t)}</p>}

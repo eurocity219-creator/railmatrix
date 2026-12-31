@@ -12,10 +12,11 @@ const limit = () => remember('reach-limit', 86_400, async () => {
   return c.serverConfig?.maxOneToAllTravelTimeLimit ?? 90
 })
 
-export async function reach(at: string, time: string, minutes: number): Promise<Reach> {
+/** arrive: Von wo komme ich bis zu dieser Zeit hierher? */
+export async function reach(at: string, time: string, minutes: number, arrive = false): Promise<Reach> {
   const max = await limit().catch(() => 90)
   const ask = Math.min(minutes, max)
-  const raw = await load<Raw>(`${BASE}/api/v1/one-to-all?${query({ one: at, time, maxTravelTime: ask, transitModes: RAIL, arriveBy: false, maxPreTransitTime: 900, minTransferTime: 5 })}`, { ttl: 3600, timeout: 25_000 })
+  const raw = await load<Raw>(`${BASE}/api/v1/one-to-all?${query({ one: at, time, maxTravelTime: ask, transitModes: RAIL, arriveBy: arrive, maxPreTransitTime: 900, minTransferTime: 5 })}`, { ttl: 3600, timeout: 25_000 })
   if (!raw.all?.length) throw new UpstreamError('not_found', 'Von hier ist nichts erreichbar')
   return { limit: ask, max, spots: thin(raw.all.flatMap((r): ReachSpot[] => (r.place && r.duration !== undefined ? [{ name: tidy(r.place.name), lat: r.place.lat, lon: r.place.lon, minutes: r.duration, trains: r.k ?? 1 }] : []))), time }
 }

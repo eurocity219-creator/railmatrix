@@ -2,6 +2,7 @@
 import { decodePolyline } from '../../server/polyline.ts'
 import type { Call, Insight, Mode, TripLeg } from '../../shared/types.ts'
 import { request } from './api.ts'
+import { locale } from './i18n.ts'
 import { store } from './store.ts'
 
 export interface Spot { name: string; lat: number; lon: number; country?: string; tz?: string }
@@ -76,8 +77,8 @@ export function sums(list: Ride[]): Sums {
 }
 export const flag = (cc: string) => (/^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map((c) => 0x1f1a5 + c.charCodeAt(0))) : '')
 const names = new Map<string, Intl.DisplayNames>()
-export const landName = (cc: string, lang: string) => {
+export const landName = (cc: string, lang = locale()) => {
   let n = names.get(lang)
-  if (!n) names.set(lang, (n = new Intl.DisplayNames([lang === 'en' ? 'en-GB' : 'de-AT'], { type: 'region' })))
+  if (!n) names.set(lang, (n = new Intl.DisplayNames([lang, 'en'], { type: 'region' })))
   try { return n.of(cc) ?? cc } catch { return cc }
 }

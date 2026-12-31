@@ -64,7 +64,7 @@ export async function insight(backend: Backend, id: string, lang?: string): Prom
     const t = n.cause && GTFS_CAUSE[n.cause]
     if (t && n.cause !== 'OTHER_CAUSE' && isDelayNotice(n)) {
       const short = n.title.length <= 60 && n.effect === 'SIGNIFICANT_DELAYS'
-      reasons.push({ text: short ? n.title : t[0], textEn: short && lang === 'en' ? n.title : t[1], src: base.id, kind: 'delay', detail: n.text ?? (short ? undefined : n.title), notice: n.title })
+      reasons.push({ text: short ? n.title : t[0], textEn: short && lang !== 'de' ? n.title : t[1], src: base.id, kind: 'delay', detail: n.text ?? (short ? undefined : n.title), notice: n.title })
     }
   }
 

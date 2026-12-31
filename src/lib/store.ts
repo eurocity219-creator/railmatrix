@@ -1,5 +1,6 @@
 /** Kleine, beobachtbare Speicher. Alles bleibt auf dem Gerät. */
 import { sameStop } from '../../shared/names.ts'
+import { guess } from '../lang/list.ts'
 import type { Journey, Station } from '../../shared/types.ts'
 
 export interface Store<V> { get(): V; set(next: V | ((old: V) => V)): void; subscribe(fn: () => void): () => void }
@@ -26,9 +27,8 @@ export function store<V>(key: string, initial: V): Store<V> {
   }
 }
 
-export interface Settings { lang: 'de' | 'en'; theme: 'auto' | 'light' | 'dark'; demo: boolean; pass?: boolean; /** Tippgefühl abgeschaltet */ still?: boolean }
-const wantsEnglish = typeof navigator !== 'undefined' && !/^de/i.test(navigator.language ?? 'de')
-export const settings = store<Settings>('rm.settings', { lang: wantsEnglish ? 'en' : 'de', theme: 'auto', demo: import.meta.env.VITE_DEMO_ONLY === '1' })
+export interface Settings { lang: string; theme: 'auto' | 'light' | 'dark'; demo: boolean; pass?: boolean; /** Tippgefühl abgeschaltet */ still?: boolean }
+export const settings = store<Settings>('rm.settings', { lang: typeof navigator === 'undefined' ? 'de' : guess(navigator.languages ?? [navigator.language]), theme: 'auto', demo: import.meta.env.VITE_DEMO_ONLY === '1' })
 
 export interface Options { modes: string[]; max?: number; buffer: number; wheelchair: boolean; bike: boolean; nores: boolean }
 export const NO_OPTIONS: Options = { modes: [], buffer: 0, wheelchair: false, bike: false, nores: false }
@@ -42,7 +42,7 @@ export const recents = store<Recent[]>('rm.recents', [])
 export const recentStations = store<Station[]>('rm.stations', [])
 
 export interface SavedJourney { id: string; from: string; to: string; journey: Journey; at: string; demo?: boolean }
-export interface SavedTrain { id: string; name: string; from: string; to: string; dep: string; tz?: string; demo?: boolean }
+export interface SavedTrain { id: string; name: string; from: string; to: string; dep: string; /** Planmäßiges Ende der eigenen Fahrt */ arr?: string; /** Ein- und Ausstieg */ ab?: string; an?: string; tz?: string; demo?: boolean }
 export const savedJourneys = store<SavedJourney[]>('rm.journeys', [])
 export const savedTrains = store<SavedTrain[]>('rm.trains', [])
 export const savedStations = store<Station[]>('rm.favourites', [])

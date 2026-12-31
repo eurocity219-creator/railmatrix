@@ -16,6 +16,16 @@ cpSync(dist, join(out, 'static'), { recursive: true })
 await build({ entryPoints: [join(root, 'server/node.ts')], bundle: true, minify: true, platform: 'node', format: 'esm', target: 'node22', banner: { js: "import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);" }, outfile: join(fn, 'index.mjs') })
 const json = (path, data) => writeFileSync(path, JSON.stringify(data, null, 2))
 json(join(fn, '.vc-config.json'), { runtime: 'nodejs22.x', handler: 'index.mjs', launcherType: 'Nodejs', shouldAddHelpers: false, maxDuration: 30, regions: ['fra1'] })
+// Zweite Funktion: prüft Fahrten mit Benachrichtigung. Nur die Warteschlange kann sie aufrufen, sie hat keine Adresse.
+if (process.env.APP !== 'split') {
+  const watch = join(out, 'functions/watch.func')
+  mkdirSync(watch, { recursive: true })
+  await build({ entryPoints: [join(root, 'server/watch.ts')], bundle: true, minify: true, platform: 'node', format: 'esm', target: 'node22', banner: { js: "import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);" }, outfile: join(watch, 'index.mjs') })
+  json(join(watch, '.vc-config.json'), {
+    runtime: 'nodejs22.x', handler: 'index.mjs', launcherType: 'Nodejs', shouldAddHelpers: false, maxDuration: 60, regions: ['fra1'],
+    experimentalTriggers: [{ type: 'queue/v2beta', topic: 'fahrten', consumer: 'watch', retryAfterSeconds: 60 }],
+  })
+}
 // Nur das eine eingebettete Skript darf laufen, erkannt an seinem Fingerabdruck
 const inline = [...readFileSync(join(dist, 'index.html'), 'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, code]) => `'sha256-${createHash('sha256').update(code).digest('base64')}'`).join(' ')
 // Kartendaten und Luftbilder kommen direkt von diesen offenen Diensten

@@ -2,11 +2,9 @@ import type { Call, Moment, TripLeg } from '../../shared/types.ts'
 import { currentDelay, late } from '../../server/delays.ts'
 import { localDate, localTime, localToUtc } from '../../server/time.ts'
 import { sameStop } from '../../shared/names.ts'
-import { settings } from './store.ts'
-import type { T } from './i18n.ts'
+import { locale, type T } from './i18n.ts'
 
 export { currentDelay, late, sameStop }
-const locale = () => (settings.get().lang === 'en' ? 'en-GB' : 'de-AT')
 const cache = new Map<string, Intl.DateTimeFormat>()
 const fmt = (opts: Intl.DateTimeFormatOptions) => {
   const k = locale() + JSON.stringify(opts)

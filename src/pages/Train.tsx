@@ -1,7 +1,9 @@
 import { useMemo, useSyncExternalStore } from 'react'
-import type { Check, Insight, Notice, Reason, SourceId, SourceReport, Trip, Turnaround } from '../../shared/types.ts'
-import { needsSeat } from '../../shared/pass.ts'
+import type { Check, Insight, Notice, Reason, SourceReport, Trip, Turnaround } from '../../shared/types.ts'
+import { AlikeNote } from '../components/Alike.tsx'
 import { AlongLine } from '../components/AlongLine.tsx'
+import { CrowdBox } from '../components/Crowd.tsx'
+import { Facts, NameTag } from '../components/Facts.tsx'
 import { pathOf } from '../lib/track.ts'
 import { Icon } from '../components/icons.tsx'
 import { RailMap, type RouteOnMap } from '../components/RailMap.tsx'
@@ -12,14 +14,12 @@ import { BackButton, IconButton, Problem, ShareButton, Skeleton, Stale, TrainNam
 import { RequestError, useApi } from '../lib/api.ts'
 import { best, clock, currentDelay, day, late, shortName, span } from '../lib/format.ts'
 import { along, type Point, project } from '../lib/geo.ts'
-import { type Key, type T, useT } from '../lib/i18n.ts'
+import { german, type Key, type T, useT } from '../lib/i18n.ts'
 import { href, type Route, useTrail } from '../lib/router.ts'
-import { savedTrains, settings } from '../lib/store.ts'
+import { SOURCE_NAME } from '../lib/sources.ts'
+import { savedTrains } from '../lib/store.ts'
 import { resultsLink } from './Search.tsx'
 
-export const SOURCE_NAME: Record<SourceId, string> = {
-  transitous: 'Transitous', dbf: 'DBF (DB IRIS)', db: 'Deutsche Bahn', ch: 'opendata.ch', fi: 'Digitraffic', no: 'Entur', be: 'iRail', ie: 'Irish Rail', gb: 'National Rail Darwin', se: 'Trafikverket', at: 'Verkehrsauskunft Österreich', own: 'RailMatrix', demo: 'Demo',
-}
 
 function position(trip: Trip, now: number, t: T): { text: string; next?: string } {
   const calls = trip.calls.filter((c) => !c.cancelled).map((c) => ({ ...c, arr: c.arrCancelled ? undefined : c.arr, dep: c.depCancelled ? undefined : c.dep }))
@@ -49,16 +49,16 @@ export function TrainPage({ route }: { route: Route }) {
       </div>
     )
   const { trip } = x
-  const delay = currentDelay(trip.calls, now)
-  const pos = position(trip, now, t)
-  const isSaved = saved.some((s) => s.id === id)
-  const toggle = () => savedTrains.set((old) => isSaved ? old.filter((s) => s.id !== id) : [{ id, name: trip.line.name, from: trip.origin?.name ?? '', to: trip.destination?.name ?? '', dep: trip.calls[0].dep?.plan ?? '', tz: trip.calls[0].tz, demo: trip.demo }, ...old])
   const lead = trip.calls[0]
-  const partly = !trip.cancelled && trip.calls.some((c) => c.cancelled || c.arrCancelled || c.depCancelled)
-  const skipped = trip.calls.filter((c) => c.cancelled).map((c) => shortName(c.name))
   // Wer den Zug aus einer Reise öffnet, will dort weiter, wo er einsteigen wollte
   const start = trip.calls.find((c) => c.name === route.params.get('ab')) ?? lead
   const goal = trip.calls.findLast((c) => c.name === route.params.get('an')) ?? trip.calls.at(-1)!
+  const delay = currentDelay(trip.calls, now)
+  const pos = position(trip, now, t)
+  const isSaved = saved.some((s) => s.id === id)
+  const toggle = () => savedTrains.set((old) => isSaved ? old.filter((s) => s.id !== id) : [{ id, name: trip.line.name, from: start.name, to: goal.name, ab: start.name, an: goal.name, dep: start.dep?.plan ?? '', arr: goal.arr?.plan, tz: start.tz, demo: trip.demo }, ...old])
+  const partly = !trip.cancelled && trip.calls.some((c) => c.cancelled || c.arrCancelled || c.depCancelled)
+  const skipped = trip.calls.filter((c) => c.cancelled).map((c) => shortName(c.name))
   const stuck = trip.cancelled || start.cancelled || start.depCancelled || goal.cancelled || goal.arrCancelled
   const used = new Set(x.reasons.map((r) => r.notice))
   return (
@@ -71,6 +71,7 @@ export function TrainPage({ route }: { route: Route }) {
           <ShareButton title={`${trip.line.name}, ${trip.destination?.name}`} />
         </div>
         <h1>{trip.line.name}{trip.line.number && !trip.line.name.includes(trip.line.number) ? <small>{trip.line.number}</small> : null}</h1>
+        <NameTag title={trip.line.title} />
         <p className="display-route"><b>{shortName(trip.origin?.name ?? '')}</b><b>{shortName(trip.destination?.name ?? '')}</b></p>
         <div className="display-state">
           <strong className={trip.cancelled || partly ? 'is-bad' : delay === undefined ? 'is-none' : delay >= 1 ? 'is-bad' : 'is-good'}>
@@ -83,6 +84,8 @@ export function TrainPage({ route }: { route: Route }) {
       </header>
       <Stale q={q} />
       <div className="train-body">
+        <div className="train-actions"><a className="button is-main" href={href('/live', { zug: id, ab: route.params.get('ab'), an: route.params.get('an') })}><Icon name="train" size={20} />{t('liveOpen')}</a></div>
+        <AlikeNote leg={trip} ab={start.name} an={goal.name} />
         <RideTrain key={id} leg={trip} from={route.params.get('ab') ?? undefined} to={route.params.get('an') ?? undefined} />
         <Why x={x} delay={delay} partly={partly} t={t} />
         <section className="block is-route">
@@ -90,11 +93,12 @@ export function TrainPage({ route }: { route: Route }) {
           <p className="block-sub">{lead.dep ? day(lead.dep.plan, t, true, lead.tz) : null}{trip.line.operator ? `, ${trip.line.operator}` : ''}</p>
           <Stops calls={trip.calls} mode={trip.line.mode} from={route.params.get('ab') ?? undefined} to={route.params.get('an') ?? undefined} live={trip.live} gone={trip.cancelled} />
           <ul className="facts">
-            {needsSeat(trip) ? <li><Icon name="info" size={18} />{t('reservationNeeded')}</li> : null}
             {trip.bikes ? <li><Icon name="bike" size={18} />{t('bikesOk')}</li> : null}
             {x.vehicles?.length ? <li><Icon name="train" size={18} />{t('vehicles')}: {x.vehicles.slice(0, 6).join(', ')}</li> : null}
           </ul>
         </section>
+        <Facts leg={trip} />
+        <CrowdBox leg={trip} x={x} ab={route.params.get('ab') ?? undefined} />
         <Circulation x={x} t={t} />
         <TrainLook trip={trip} formation={x.formation} />
         <TripMap trip={trip} now={now} t={t} />
@@ -107,7 +111,7 @@ export function TrainPage({ route }: { route: Route }) {
 }
 
 function Why({ x, delay, partly, t }: { x: Insight; delay?: number; partly: boolean; t: T }) {
-  const en = settings.get().lang === 'en'
+  const en = !german()
   const reasons = x.reasons.filter((r) => r.kind === 'delay')
   const quality = x.reasons.filter((r) => r.kind === 'quality')
   const steps = x.trip.cancelled ? [] : x.steps

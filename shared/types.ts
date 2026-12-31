@@ -72,7 +72,17 @@ export interface Line {
   operatorUrl?: string
   color?: string
   textColor?: string
+  /** Name des Zuges, wenn er einen hat: "Kálmán Imre" */
+  title?: string
 }
+
+/** Ein Teil eines Zuges, der unterwegs geteilt wird */
+export interface Portion { tripId: string; line: string; to: string; via: string[]; /** Ab diesem Halt fahren die Teile getrennt */ splitAt: string; title?: string }
+/** Ein anderer Zug bringt einen deutlich früher ans selbe Ziel */
+export interface Detour { to: string; /** So viele Minuten dauert dieser Zug länger */ longer: number; /** Darüber fährt nur der langsame */ via: string[]; faster?: { tripId: string; name: string; at: string; tz?: string; track?: string; arr: string } }
+/** Leicht zu verwechseln: gleiches Ziel, gleicher Bahnhof, falscher Zug */
+export interface Lookalike { /** slow: gleiches Ziel, viel länger. skips: hält dort nicht. before: steht kurz vorher am selben Gleis */ kind: 'slow' | 'skips' | 'before'; tripId: string; name: string; at: string; tz?: string; track?: string; direction: string; via: string[]; /** Kommt so viel später an, oder gar nicht dort */ longer?: number }
+export interface Alike { detour?: Detour; portions?: Portion[]; wrong: Lookalike[]; updatedAt: string }
 
 export interface TripLeg {
   type: 'trip'
@@ -141,6 +151,10 @@ export interface BoardRow {
   reasons?: Reason[]
   live: boolean
   src?: SourceId
+  portions?: Portion[]
+  detour?: Detour
+  /** Weg des Zuges mit Ankunftszeiten. Bleibt auf dem Server. */
+  path?: { n: string; t: string }[]
 }
 
 export interface Board {
@@ -210,9 +224,22 @@ export interface Turnaround {
 
 export interface ReachSpot { name: string; lat: number; lon: number; minutes: number; /** Zahl der Züge, 1 heißt direkt */ trains: number }
 export interface Reach { spots: ReachSpot[]; limit: number; /** Obergrenze der Quelle in Minuten */ max: number; time: string }
+/** Vorschläge auf die Frage „Worauf hast du heute Lust?“ */
+export interface Idea {
+  id: string; name: string; land: string; lat: number; lon: number; wiki: string; tags: string[]
+  /** Fahrzeit ab Start, Zahl der Züge */
+  minutes: number; trains: number
+  why: string; tip?: string
+  /** Als Zwischenstopp: so weit ist es danach noch ans Ziel, und so viel länger wird die Reise insgesamt */
+  onward?: number; extra?: number
+}
+export interface Ideas { ideas: Idea[]; /** Einleitung der KI */ say?: string; ai: boolean; /** Was wir aus dem Wunsch herausgelesen haben */ tags: string[]; limit: number; time: string }
+/** Was Reisende im Zug selbst melden: wie voll, welcher Wagen, wohin er fährt */
+export interface CrowdReport { level?: 1 | 2 | 3; coach?: string; sector?: string; to?: string; at: string }
+export interface Crowd { count: number; level?: number; coaches: { coach: string; level?: number; sector?: string; to?: string; n: number }[]; at?: string }
 /** Ein Bild aus Wikimedia Commons, nie ohne Lizenz */
 export interface Shot { image: string; width?: number; height?: number; author?: string; license: string; licenseUrl?: string; file?: string }
-export interface Photo { title: string; page?: string; text?: string; /** Zu jeder angefragten Datei ein Bild oder null, sonst das Titelbild des Artikels */ shots: (Shot | null)[] }
+export interface Photo { /** Sprache des Textes */ lang?: string; title: string; page?: string; text?: string; /** Zu jeder angefragten Datei ein Bild oder null, sonst das Titelbild des Artikels */ shots: (Shot | null)[] }
 
 export interface Coach {
   number?: string

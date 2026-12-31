@@ -8,7 +8,7 @@ import { build } from 'esbuild'
 const root = fileURLToPath(new URL('..', import.meta.url))
 const port = Number(process.env.PORT ?? 4173)
 const dist = resolve(root, process.env.DIST ?? 'dist')
-await build({ entryPoints: [join(root, 'server/node.ts')], bundle: true, platform: 'node', format: 'esm', target: 'node22', outfile: join(root, 'dist-server/index.mjs'), logLevel: 'warning' })
+await build({ entryPoints: [join(root, 'server/node.ts')], bundle: true, platform: 'node', format: 'esm', target: 'node22', banner: { js: "import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);" }, outfile: join(root, 'dist-server/index.mjs'), logLevel: 'warning' })
 const { default: api } = await import(join(root, 'dist-server/index.mjs'))
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' }
 createServer((req, res) => {

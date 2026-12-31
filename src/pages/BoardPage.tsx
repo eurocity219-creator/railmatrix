@@ -4,11 +4,12 @@ import { Icon } from '../components/icons.tsx'
 import { StationPicker, StationRow } from '../components/StationPicker.tsx'
 import { BackButton, Empty, IconButton, Problem, Segmented, Skeleton, Stale, Track, TrainName } from '../components/ui.tsx'
 import { type Params, request, RequestError, useApi } from '../lib/api.ts'
-import { best, clock, day, fromLocalInput, late, shortName, toLocalInput } from '../lib/format.ts'
-import { type T, useT } from '../lib/i18n.ts'
+import { best, clock, day, fromLocalInput, late, shortName, span, toLocalInput } from '../lib/format.ts'
+import { german, type T, useT } from '../lib/i18n.ts'
 import { go, href, type Route } from '../lib/router.ts'
-import { recentStations, rememberStation, sameStation, savedStations, settings } from '../lib/store.ts'
-import { Notices, SOURCE_NAME } from './Train.tsx'
+import { recentStations, rememberStation, sameStation, savedStations } from '../lib/store.ts'
+import { SOURCE_NAME } from '../lib/sources.ts'
+import { Notices } from './Train.tsx'
 
 export const boardLink = (s: Pick<Station, 'id' | 'name' | 'lat' | 'lon'>, more: Params = {}) =>
   href('/bahnhof', { id: s.id, name: s.name, ort: s.lat || s.lon ? `${s.lat.toFixed(4)},${s.lon.toFixed(4)}` : undefined, ...more } as Record<string, string>)
@@ -167,7 +168,7 @@ function BoardView({ route, active }: { route: Route; active?: string }) {
 function Row({ r, head, active, here, arrivals }: { r: BoardRow; head?: string; active: boolean; here: string; arrivals: boolean }) {
   const t = useT()
   const l = late(r.at)
-  const en = settings.get().lang === 'en'
+  const en = !german()
   const reason = r.reasons?.find((x) => x.kind === 'delay')
   const show = reason && (r.cancelled || (l ?? 0) >= 3)
   const inner = (
@@ -179,6 +180,9 @@ function Row({ r, head, active, here, arrivals }: { r: BoardRow; head?: string; 
       <span className="board-main">
         <span className="board-dest">{r.direction}</span>
         <span className="board-sub"><TrainName line={r.line} size="small" />{r.via?.length ? <span className="board-via">{r.via.map(shortName).join(', ')}</span> : null}</span>
+        {r.detour ? <span className="board-flag is-detour"><Icon name="warn" size={16} />{t('dtShort', { n: span(r.detour.longer, t) })}: {shortName(r.detour.to)}</span> : null}
+        {r.portions && r.portions.length > 1 ? <span className="board-flag is-split"><Icon name="split" size={16} />{r.portions.map((x) => shortName(x.to)).join(' / ')} ({t('ptShort')})</span> : null}
+        {r.line.title ? <span className="board-name">{r.line.title}</span> : null}
         {show ? <span className="board-reason">{en ? reason.textEn ?? reason.text : reason.text}</span> : null}
       </span>
       {r.cancelled ? <span className="board-gone">{t('cancelled')}</span> : <Track now={r.track} plan={r.planTrack} />}

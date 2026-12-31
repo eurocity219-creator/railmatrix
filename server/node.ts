@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { account, MAX_DATA } from './account.ts'
+import { report } from './crowd.ts'
+import { pushApi } from './push.ts'
+import { enqueue, lookup } from './watch.ts'
 import { handle } from './api.ts'
 import { type Shared, useShared } from './http.ts'
 
@@ -40,11 +43,13 @@ async function body(req: IncomingMessage): Promise<unknown> {
 
 /** Einstieg für Vercel und den lokalen Server. */
 export default async function (req: IncomingMessage, res: ServerResponse): Promise<void> {
-  if (req.method === 'POST' && /^\/api\/konto\/?(\?|$)/.test(req.url ?? '')) {
+  const door = req.method === 'POST' ? req.url?.match(/^\/api\/(konto|push|crowd)\/?(?:\?|$)/)?.[1] : undefined
+  if (door) {
+    const run = { konto: account, push: (x: unknown) => pushApi(x, lookup, enqueue), crowd: report }[door]!
     // Nur die eigene Seite darf hierher schreiben, denn fremde Seiten dürfen keinen JSON-Typ setzen
     const json = /^application\/json/.test(String(req.headers['content-type'] ?? ''))
-    const out = tooMany(req, 4) ? { status: 429, body: { state: 'busy' } } : !json ? { status: 415, body: { state: 'bad' } } : await account(await body(req)).catch((e) => {
-      console.error('[konto]', e instanceof Error ? e.message : e)
+    const out = tooMany(req, 4) ? { status: 429, body: { state: 'busy' } } : !json ? { status: 415, body: { state: 'bad' } } : await run(await body(req)).catch((e: unknown) => {
+      console.error(`[${door}]`, e instanceof Error ? e.message : e)
       return { status: 502, body: { state: 'busy' } }
     })
     res.statusCode = out.status

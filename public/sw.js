@@ -54,3 +54,28 @@ self.addEventListener('fetch', (e) => {
     )
   }
 })
+
+/* ---------- Benachrichtigungen ---------- */
+self.addEventListener('push', (e) => {
+  let n = {}
+  try { n = e.data?.json() ?? {} } catch { /* leer */ }
+  if (!n.title) n = { title: 'RailMatrix', body: '', tag: 'info', url: '/' }
+  e.waitUntil(self.registration.showNotification(n.title, {
+    body: typeof n.progress === 'number' ? `${bar(n.progress)}\n${n.body}` : n.body,
+    tag: n.tag, renotify: !n.quiet && !!n.tag, silent: !!n.quiet, icon: '/icon-192.png', badge: '/badge.png', data: { url: n.url }, requireInteraction: !!n.quiet,
+  }))
+})
+/** Fortschritt aus Zeichen, denn eine echte Leiste gibt es in Web-Benachrichtigungen nicht */
+const bar = (p) => { const n = Math.max(0, Math.min(14, Math.round((p / 100) * 14))); return `${'━'.repeat(n)}●${'┄'.repeat(14 - n)} ${p} %` }
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close()
+  const url = new URL(e.notification.data?.url ?? '/', self.location.origin)
+  // Nur in die eigene App
+  if (url.origin !== self.location.origin) return
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (list) => {
+    const open = list.find((c) => new URL(c.url).origin === url.origin)
+    if (!open) return self.clients.openWindow(url.href)
+    await open.focus()
+    return open.navigate ? open.navigate(url.href).catch(() => undefined) : undefined
+  }))
+})

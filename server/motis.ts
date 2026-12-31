@@ -6,6 +6,7 @@ import { sameStop } from '../shared/names.ts'
 import { countryAt, countryOf } from './country.ts'
 import { lineName } from './lines.ts'
 import { load, query } from './http.ts'
+import { trainTitle } from './titles.ts'
 import { decodePolyline, encodePolyline, simplify } from './polyline.ts'
 export { simplify }
 
@@ -26,7 +27,7 @@ export interface MLeg {
   mode: string; from: MPlace; to: MPlace; duration: number; startTime: string; endTime: string
   realTime?: boolean; distance?: number; headsign?: string; tripFrom?: MPlace; tripTo?: MPlace
   routeColor?: string; routeTextColor?: string; agencyName?: string; agencyUrl?: string
-  tripId?: string; routeShortName?: string; tripShortName?: string; displayName?: string
+  tripId?: string; routeShortName?: string; routeLongName?: string; tripShortName?: string; displayName?: string
   cancelled?: boolean; source?: string; intermediateStops?: MPlace[]; alerts?: MAlert[]
   interlineWithPreviousLeg?: boolean; bikesAllowed?: boolean; wheelchairAccessible?: string; reservation?: string
   legGeometry?: { points: string; precision?: number; length: number }
@@ -37,7 +38,7 @@ export interface MItinerary {
 export interface MStopTime {
   place: MPlace; mode: string; realTime?: boolean; headsign?: string; tripFrom?: MPlace; tripTo?: MPlace
   agencyName?: string; agencyUrl?: string; routeColor?: string; routeTextColor?: string; tripId: string
-  routeShortName?: string; tripShortName?: string; displayName?: string; cancelled?: boolean; tripCancelled?: boolean
+  routeShortName?: string; routeLongName?: string; tripShortName?: string; displayName?: string; cancelled?: boolean; tripCancelled?: boolean
   source?: string; previousStops?: MPlace[]; nextStops?: MPlace[]
 }
 export interface MMatch {
@@ -154,7 +155,7 @@ const TRUE_MODE: Record<string, Mode> = {
   IC: 'longdistance', EC: 'longdistance', WB: 'longdistance', D: 'longdistance', FLX: 'longdistance', NJ: 'night', EN: 'night',
 }
 
-export function toLine(x: Pick<MLeg, 'mode' | 'displayName' | 'routeShortName' | 'tripShortName' | 'agencyName' | 'agencyUrl' | 'routeColor' | 'routeTextColor' | 'tripId'>): Line {
+export function toLine(x: Pick<MLeg, 'mode' | 'displayName' | 'routeShortName' | 'routeLongName' | 'tripShortName' | 'agencyName' | 'agencyUrl' | 'routeColor' | 'routeTextColor' | 'tripId'>): Line {
   let mode = toMode(x.mode)
   const short = x.routeShortName?.trim() ?? ''
   let own = x.tripShortName?.trim() ?? ''
@@ -191,7 +192,7 @@ export function toLine(x: Pick<MLeg, 'mode' | 'displayName' | 'routeShortName' |
   return {
     name: name || 'Zug', category, number: digits ?? fromName, mode,
     operator: operatorName(x.agencyName), operatorUrl: x.agencyUrl || undefined,
-    color: hex(x.routeColor), textColor: hex(x.routeTextColor),
+    color: hex(x.routeColor), textColor: hex(x.routeTextColor), title: isRail(mode) ? trainTitle(x) : undefined,
   }
 }
 const hex = (c?: string) => (c && /^#?[0-9a-f]{6}$/i.test(c) ? `#${c.replace('#', '')}` : undefined)
@@ -387,10 +388,11 @@ export function toRow(s: MStopTime, arrivals: boolean): BoardRow | undefined {
     origin: s.tripFrom && tidy(s.tripFrom.name), at, tz: c.tz, track: c.track, planTrack: c.planTrack,
     cancelled: !!(s.cancelled || s.tripCancelled || s.place.cancelled), stopName: c.name, live: rt,
     via: via && highlights(arrivals ? via.slice(1) : via.slice(0, -1)),
+    path: arrivals ? undefined : s.nextStops?.flatMap((p) => (p.cancelled || !(p.arrival ?? p.scheduledArrival) ? [] : [{ n: tidy(p.name), t: (p.arrival ?? p.scheduledArrival)! }])),
   }
 }
 /** Drei Zwischenhalte, bevorzugt große Bahnhöfe. */
-function highlights(names: string[]): string[] {
+export function highlights(names: string[]): string[] {
   if (names.length <= 3) return names
   const big = names.map((n, i) => ({ n, i, s: /\b(Hbf|HB|Hauptbahnhof|Centrale?|Centraal|hl\.\s?n)/i.test(n) ? 2 : /\b(Bahnhof|Bf|Flughafen|Airport|Gare)\b/i.test(n) ? 1 : 0 }))
   const top = big.sort((a, b) => b.s - a.s || a.i - b.i).slice(0, 3)
@@ -461,7 +463,8 @@ export function mergeTwins(rows: BoardRow[]): BoardRow[] {
     out[i] = {
       ...best, direction: far.direction, origin: far.origin ?? best.origin, track: best.track ?? other.track, planTrack: best.planTrack ?? other.planTrack, cancelled: best.cancelled,
       via: best.via && best.via.length >= (other.via?.length ?? 0) ? best.via : other.via,
-      line: { ...better(best.line, other.line), number: best.line.number ?? other.line.number, operator: best.line.operator ?? other.line.operator },
+      path: (best.path?.length ?? 0) >= (other.path?.length ?? 0) ? best.path : other.path,
+      line: { ...better(best.line, other.line), title: best.line.title ?? other.line.title, number: best.line.number ?? other.line.number, operator: best.line.operator ?? other.line.operator },
     }
   }
   // Kurswagen haben eigene, fünfstellige Nummern, hängen aber am selben Zug. Was sie über die Echtzeit wissen, bleibt.

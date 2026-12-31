@@ -17,6 +17,8 @@
     { "src": "/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
+    { "name": "Live", "url": "/#/live" },
+    { "name": "Ideen", "url": "/#/ideen" },
     { "name": "Bahnhof", "url": "/#/bahnhof" },
     { "name": "Gemerkt", "url": "/#/gemerkt" }
   ]
