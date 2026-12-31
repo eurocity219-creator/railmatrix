@@ -34,8 +34,8 @@ function End({ c, m, side, t }: { c: Call; m?: Moment; side: 'from' | 'to'; t: T
   return (
     <div className={`live-end is-${side}`}>
       <b>{shortName(c.name)}</b>
-      {m ? <span className={`live-clock${moved ? (later ? ' is-late' : ' is-early') : ''}`}>{clock(best(m), c.tz)}</span> : null}
-      {m && moved ? <small>{t('lvPlan', { t: '' })}<s>{clock(m.plan, c.tz)}</s></small> : null}
+      <span className={`live-clock${moved ? (later ? ' is-late' : ' is-early') : ''}`}>{m ? clock(best(m), c.tz) : ''}</span>
+      <small>{m && moved ? <>{t('lvPlan', { t: '' })}<s>{clock(m.plan, c.tz)}</s></> : null}</small>
     </div>
   )
 }
@@ -47,15 +47,16 @@ function Pill({ leg, v, t }: { leg: TripLeg; v: LiveView; t: T }) {
 }
 
 /** Gleis und Sektor auf einem Schild, so wie es am Bahnsteig hängt */
-export function Sign({ now, plan, sector, label }: { now?: string; plan?: string; sector?: string; label: string }) {
+export function Sign({ now, plan, sector, place }: { now?: string; plan?: string; sector?: string; /** Steht darunter, wenn es nicht um den Einstieg geht */ place?: string }) {
   const t = useT()
   const track = now ?? plan
   const changed = !!(now && plan && now !== plan)
   return (
     <span className={`sign${changed ? ' is-changed' : ''}${track ? '' : ' is-open'}${track && track.length > 3 ? ' is-long' : ''}`}>
-      <small>{label}</small>
+      <small>{t('lvPlatform')}</small>
       <strong>{track ?? '?'}</strong>
       {changed ? <small className="sign-was">{t('lvWas', { a: plan! })}</small> : sector ? <small>{t('lvSector')} {sector}</small> : null}
+      {place ? <small>{place}</small> : null}
     </span>
   )
 }
@@ -68,7 +69,7 @@ export function LivePanel({ leg, ab, an, compact, tools, sector, name }: { leg: 
   const riding = v.phase === 'ride' || v.phase === 'halt' || v.phase === 'done'
   const side = riding ? v.to : v.from
   return (
-    <section className={`live is-${v.phase}${compact ? ' is-compact' : ''}`}>
+    <section className={`bcard is-${v.phase}${compact ? ' is-compact' : ''}`}>
       {tools}
       <p className="live-top"><TrainName line={leg.line} />{name ?? (leg.line.title ? <span className="live-name">{leg.line.title}</span> : null)}<Pill leg={leg} v={v} t={t} /></p>
       <div className="live-ends"><End c={v.from} m={v.from.dep ?? v.from.arr} side="from" t={t} /><End c={v.to} m={v.to.arr ?? v.to.dep} side="to" t={t} /></div>
@@ -80,10 +81,10 @@ export function LivePanel({ leg, ab, an, compact, tools, sector, name }: { leg: 
       <p className="live-way">
         {v.phase === 'cancelled' ? null : riding
           ? <><span><b>{t('lvKmDone', { n: km(v.kmDone) })}</b>{t('lvGone', { t: span(v.phase === 'done' ? Math.max(0, v.gone) : v.gone, t) })}</span>{v.phase === 'done' ? null : <span><b>{t('lvKmLeft', { n: km(v.km - v.kmDone) })}</b>{t('lvLeft', { t: span(v.toArr, t) })}</span>}</>
-          : <><span><b>{km(v.km)} km</b>{span(Math.max(0, v.toArr - v.toDep), t)}</span><span><b>{t('lvIn', { t: span(v.toDep, t) })}</b>{v.stopsLeft > 1 ? t('lvStopsLeft', { n: v.stopsLeft }) : t('nonstop')}</span></>}
+          : <><span><b>{km(v.km)} km</b>{span(Math.max(0, v.toArr - v.toDep), t)}</span><span><b>{t('lvIn', { t: span(v.toDep, t) })}</b>{v.stops.length > 1 ? t('stopsN', { n: v.stops.length }) : v.stops.length ? t('stops1') : t('nonstop')}</span></>}
       </p>
       <div className="live-now" aria-live="polite">
-        {v.phase === 'cancelled' || v.phase === 'done' ? <span className="sign is-mark"><Icon name={v.phase === 'done' ? 'check' : 'warn'} size={compact ? 26 : 34} /></span> : <Sign now={side.track} plan={side.planTrack} sector={riding ? undefined : sector} label={riding ? shortName(v.to.name).split(/[\s-]/)[0] : t('lvPlatform')} />}
+        {v.phase === 'cancelled' || v.phase === 'done' ? <span className="sign is-mark"><Icon name={v.phase === 'done' ? 'check' : 'warn'} size={compact ? 26 : 34} /></span> : <Sign now={side.track} plan={side.planTrack} sector={riding ? undefined : sector} place={riding ? shortName(v.to.name).split(/[\s-]/)[0] : undefined} />}
         <p><strong>{go.head}</strong>{go.text ? <span>{go.text}</span> : null}{!compact && v.speed && v.phase === 'ride' ? <small>{t('lvSpeed', { n: v.speed })}</small> : null}</p>
       </div>
     </section>

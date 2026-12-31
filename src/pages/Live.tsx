@@ -104,7 +104,7 @@ function Ride({ trip, x, ab, an, j, at, reise, stale, free }: { trip: TripLeg; x
             <p className="quiet-link"><a href="#/hilfe">{t('stHelp')}</a></p>
           </section>
         ) : null}
-        <section className="block">
+        <section className="block is-route">
           <h2>{t(v.stopsLeft === 1 ? 'lvStopsLeft1' : 'route')}</h2>
           <Stops calls={rest} mode={trip.line.mode} from={v.from.name} to={v.to.name} live={trip.live} gone={trip.cancelled} />
         </section>
@@ -113,7 +113,7 @@ function Ride({ trip, x, ab, an, j, at, reise, stale, free }: { trip: TripLeg; x
         <CrowdBox leg={trip} x={x} ab={v.from.name} />
         <AlongLine legs={own} range={range} done={v.phase === 'ride' || v.phase === 'halt' ? v.kmDone : v.phase === 'done' ? Infinity : undefined} />
         <section className="block is-map"><h2>{t('map')}</h2><MapLink to={settings.get().demo ? undefined : href('/karte', { zug: trip.tripId })} t={t}><RailMap route={r} label={t('map')} /></MapLink></section>
-        <div className="gutter"><Awake /><a className="ext-link" href={href('/zug', { id: trip.tripId, ab: v.from.name, an: v.to.name })}><span><b>{t('lvAll')}</b><small>{t('why')}, {t('circulation')}, {t('wagons')}</small></span><Icon name="next" size={20} /></a></div>
+        <div className="gutter"><Awake /><a className="ext-link" href={href('/zug', { id: trip.tripId, ab: v.from.name, an: v.to.name })}><span><b>{t('lvAll')}</b><small>{t('lvAllText')}</small></span><Icon name="next" size={20} /></a></div>
       </div>
     </div>
   )
@@ -124,8 +124,8 @@ function Ends({ trip, from, to }: { trip: TripLeg; from: number; to: number }) {
   const set = (a: number, b: number) => go(liveLink({ zug: trip.tripId, ab: trip.calls[a].name, an: trip.calls[b].name }), true)
   return (
     <div className="live-pick">
-      <label><span>{t('rideFrom')}</span><select value={from} onChange={(e) => set(+e.target.value, Math.max(to, +e.target.value + 1))}>{trip.calls.slice(0, -1).map((c, i) => <option key={i} value={i}>{shortName(c.name)}</option>)}</select></label>
-      <label><span>{t('rideTo')}</span><select value={to} onChange={(e) => set(from, +e.target.value)}>{trip.calls.map((c, i) => (i > from ? <option key={i} value={i}>{shortName(c.name)}</option> : null))}</select></label>
+      <label><span>{t('lvFrom')}</span><select value={from} onChange={(e) => set(+e.target.value, Math.max(to, +e.target.value + 1))}>{trip.calls.slice(0, -1).map((c, i) => <option key={i} value={i}>{shortName(c.name)}</option>)}</select></label>
+      <label><span>{t('lvTo')}</span><select value={to} onChange={(e) => set(from, +e.target.value)}>{trip.calls.map((c, i) => (i > from ? <option key={i} value={i}>{shortName(c.name)}</option> : null))}</select></label>
     </div>
   )
 }
