@@ -6,7 +6,7 @@ import { type ExpressionSpecification, type GeoJSONSource, type LngLatBoundsLike
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react'
 import { type Landmark, LANDMARKS } from '../../shared/landmarks.ts'
 import type { MapTrain } from '../../shared/types.ts'
-import { along, type Point, type RailFile } from '../lib/geo.ts'
+import { along, geoFile, type Point, type RailFile } from '../lib/geo.ts'
 import { COLORS, type Ground, mapStyle } from './style.ts'
 
 setWorkerUrl(workerUrl)
@@ -41,12 +41,12 @@ const unpack = (a: number[], grid = 1000) => {
   return out
 }
 let net: Promise<{ lines: GeoJSON.FeatureCollection; tunnels: GeoJSON.FeatureCollection }> | undefined
-const loadNet = () => (net ??= fetch('/geo/rail.json').then((r) => r.json()).then((d: RailFile) => ({
+const loadNet = () => (net ??= fetch(geoFile('rail')).then((r) => r.json()).then((d: RailFile) => ({
   lines: collection((['0', '1', '2', '3'] as const).map((k) => ({ type: 'Feature', properties: { k: +k }, geometry: { type: 'MultiLineString', coordinates: (d[k] ?? []).map((a) => unpack(a)) } }))),
   tunnels: collection(d.t.map((t) => ({ type: 'Feature', properties: { id: t.id, name: t.name, km: t.km, sign: LANDMARKS.some((m) => m.id === t.id) }, geometry: { type: 'LineString', coordinates: unpack(t.l, 10_000) } }))),
 })).catch((e) => { net = undefined; throw e }))
 let stations: Promise<GeoJSON.FeatureCollection> | undefined
-const loadStations = () => (stations ??= fetch('/geo/stations.json').then((r) => r.json()).then((d: [string, number, number, number][]) =>
+const loadStations = () => (stations ??= fetch(geoFile('stations')).then((r) => r.json()).then((d: [string, number, number, number][]) =>
   collection(d.map(([name, lo, la, rank]) => point([lo, la], { name, rank })))).catch((e) => { stations = undefined; throw e }))
 const middle = (m: Landmark): [number, number] => (m.b ? [(m.a[0] + m.b[0]) / 2, (m.a[1] + m.b[1]) / 2] : m.a)
 const MAIN = new Set(LANDMARKS.filter((m) => m.kind === 'tunnel' && !m.building && (m.km ?? 0) >= 25).map((m) => m.id))

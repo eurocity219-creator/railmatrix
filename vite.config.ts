@@ -35,7 +35,11 @@ function offline(): Plugin {
   }
 }
 
+/** Fingerabdruck der Kartendateien. Ohne ihn zeigt ein Handy nach einem Update noch tagelang das alte Netz oder gar keines. */
+const geo = createHash('sha256').update(readFileSync('public/geo/rail.json')).update(readFileSync('public/geo/stations.json')).digest('hex').slice(0, 10)
+
 export default defineConfig({
+  define: { 'import.meta.env.VITE_GEO': JSON.stringify(geo) },
   plugins: [react(), api(), offline()],
   build: { target: 'es2022', assetsInlineLimit: 0, chunkSizeWarningLimit: 1100, rolldownOptions: { output: { assetFileNames: (a) => (a.names[0]?.endsWith('.mjs') ? 'assets/[name]-[hash].js' : 'assets/[name]-[hash][extname]') } } },
   server: { port: 5173, host: '127.0.0.1' },

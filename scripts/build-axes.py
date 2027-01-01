@@ -131,7 +131,7 @@ def load(folder):
 
 def main(folder):
     trains = load(folder)
-    rail = json.load(open(os.path.join(GEO, 'rail.json')))
+    rail = json.load(open(os.path.join(ROOT, 'scripts/geo/rail-base.json')))
     old = {k: [dec(a) for a in rail.get(k, [])] for k in ('1', '2', '3')}
     fast = sorted((t for t in trains if t['mode'] in ('highspeed', 'longdistance', 'night')), key=lambda t: -length(t['path']))
     print(len(trains), 'Züge,', len(fast), 'davon Fernverkehr')

@@ -29,5 +29,5 @@ for f in load('ne_10m_populated_places_simple.geojson')['features']:
 cities.sort(key=lambda c:(c[3],-c[4]))
 cities=[c[:4] for c in cities]
 json.dump({'countries':c,'lakes':lakes,'cities':cities},open(out+'/public/geo/base.json','w'),separators=(',',':'),ensure_ascii=False)
-json.dump(rail,open(out+'/public/geo/rail.json','w'),separators=(',',':'))
-print(len(cities),'Städte')
+json.dump(rail,open(out+'/scripts/geo/rail-base.json','w'),separators=(',',':'))
+print(len(cities),'Städte. Danach scripts/build-axes.py aufrufen, es schreibt public/geo/rail.json')

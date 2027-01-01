@@ -24,10 +24,11 @@ function trace(path: Path2D, a: number[], close: boolean, grid = 1000) {
   }
   if (close) path.closePath()
 }
-const file = (n: string) => `${import.meta.env.BASE_URL}geo/${n}.json`
+/** base.json erneuert der Service Worker selbst, die anderen Dateien tragen ihren Fingerabdruck in der Adresse */
+export const geoFile = (n: 'base' | 'rail' | 'stations') => `${import.meta.env.BASE_URL}geo/${n}.json${n === 'base' ? '' : `?v=${import.meta.env.VITE_GEO ?? '0'}`}`
 let base: Promise<Base> | undefined
 export const loadBase = () =>
-  (base ??= fetch(file('base')).then((r) => r.json()).then((d: { countries: { r: number[][] }[]; lakes: number[][]; cities: [string, number, number, number][] }) => {
+  (base ??= fetch(geoFile('base')).then((r) => r.json()).then((d: { countries: { r: number[][] }[]; lakes: number[][]; cities: [string, number, number, number][] }) => {
     const land = new Path2D()
     for (const c of d.countries) for (const r of c.r) trace(land, r, true)
     const lakes = new Path2D()
@@ -38,7 +39,7 @@ export const loadBase = () =>
 export type RailFile = Record<'0' | '1' | '2' | '3', number[][]> & { t: { id: string; name: string; km: number; l: number[] }[] }
 let rail: Promise<{ lines: Path2D[]; /** Erst die ab 12 Kilometern, dann die kürzeren */ tunnels: [Path2D, Path2D] }> | undefined
 export const loadRail = () =>
-  (rail ??= fetch(file('rail')).then((r) => r.json()).then((d: RailFile) => {
+  (rail ??= fetch(geoFile('rail')).then((r) => r.json()).then((d: RailFile) => {
     const tunnels: [Path2D, Path2D] = [new Path2D(), new Path2D()]
     for (const k of d.t) trace(tunnels[k.km >= 12 ? 0 : 1], k.l, false, 10_000)
     return {
