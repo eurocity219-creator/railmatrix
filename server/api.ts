@@ -11,6 +11,7 @@ import { crowdOf } from './crowd.ts'
 import { ideas } from './ideas.ts'
 import { liveCard } from '../shared/live.ts'
 import { photo } from './photo.ts'
+import { proof } from './proof.ts'
 import { reach } from './reach.ts'
 import {
   type Backend, mergeTwins, modesFor, notices, RAIL, tidy, toJourney, toLine, toMapTrain, toRow, toStation, toTrip, transitous,
@@ -101,6 +102,12 @@ export async function handle(url: URL, demo: () => Promise<Backend>): Promise<Ap
       case 'photo': {
         const title = q.get('title')?.slice(0, 120)
         return title ? ok(await photo(title, (q.get('files') ?? '').slice(0, 1200).split('|').filter(Boolean).slice(0, 8), lang), 86_400) : fail(400, 'bad_request', 'Titel fehlt')
+      }
+      case 'proof': {
+        // Prüfbericht zu unseren eigenen Texten, siehe shared/checked.ts
+        const what = q.get('what') === 'marks' ? 'marks' : 'places'
+        const from = num(q.get('from'), 0, 2000) ?? 0
+        return ok(await remember(`proof:${what}:${from}`, 21_600, () => proof(what, from, 60)), 21_600)
       }
       case 'reach': {
         const at = q.get('at') ?? ''
