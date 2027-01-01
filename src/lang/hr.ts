@@ -95,5 +95,6 @@ const hr: Record<Key, string> = {
   mkHint: 'Dodirni i za fotografije i priče.', mkAhead: 'za {n} km', mkPassed: 'prošli smo',
   privacy4: "Uz uključene obavijesti naš poslužitelj čuva putovanje i adresu dostave tvog uređaja i briše oboje nakon dolaska. Dojave iz vlaka spremamo bez imena. Ono što napišeš u idejama može čitati AI u EU-u.",
   znLoud: "Ako je bučno",
+  mkLeft: "Lijevo u smjeru vožnje", mkRight: "Desno u smjeru vožnje",
 }
 export default hr

@@ -95,5 +95,6 @@ const hu: Record<Key, string> = {
   mkHint: 'Koppints az i betűre fotókért és történetekért.', mkAhead: '{n} km múlva', mkPassed: 'elhagytuk',
   privacy4: "Bekapcsolt értesítésnél a szerverünk megőrzi az utat és a készüléked kézbesítési címét, majd érkezés után mindkettőt törli. A vonatról küldött jelzéseket név nélkül tároljuk. Amit az ötleteknél írsz, azt egy MI olvashatja az EU-ban.",
   znLoud: "Ha hangos",
+  mkLeft: "Balra a menetirány szerint", mkRight: "Jobbra a menetirány szerint",
 }
 export default hu

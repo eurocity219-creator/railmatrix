@@ -95,5 +95,6 @@ const sv: Record<Key, string> = {
   mkHint: 'Tryck på i för foton och berättelser.', mkAhead: 'om {n} km', mkPassed: 'passerat',
   privacy4: "Med aviseringar på sparar vår server resan och din enhets leveransadress och raderar båda efter ankomst. Rapporter från tåget sparas utan namn. Det du skriver under idéer kan läsas av en AI i EU.",
   znLoud: "Om det är högljutt",
+  mkLeft: "Till vänster i färdriktningen", mkRight: "Till höger i färdriktningen",
 }
 export default sv

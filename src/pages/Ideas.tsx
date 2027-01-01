@@ -5,6 +5,7 @@ import { Icon } from '../components/icons.tsx'
 import { Slider, Switch } from '../components/Slider.tsx'
 import { StationPicker } from '../components/StationPicker.tsx'
 import { BackButton, Empty, Problem, Segmented, Sheet } from '../components/ui.tsx'
+import { WikiText } from '../components/AlongLine.tsx'
 import { Picture } from '../components/TrainLook.tsx'
 import { type Params, request, RequestError, useApi } from '../lib/api.ts'
 import { changes, shortName, span } from '../lib/format.ts'
@@ -70,7 +71,7 @@ export function IdeasPage({ route }: { route: Route }) {
         {state instanceof RequestError ? (state.code === 'not_found' ? <Empty icon="spark" title={t('idNone')} /> : <Problem error={state} retry={() => ask()} />) : null}
         {show && !(state instanceof RequestError) ? <>
           {show.r.say ? <p className="ideas-say">{show.r.say}</p> : null}
-          <ul className="ideas" aria-busy={state === 'busy'}>{show.r.ideas.map((x) => <Card key={x.id} x={x} from={from!} to={p.kind === 'way' ? p.to : undefined} />)}</ul>
+          <ul className="ideas" aria-busy={state === 'busy'}>{show.r.ideas.map((x) => <Card key={x.id} x={x} ai={show.r.ai} from={from!} to={p.kind === 'way' ? p.to : undefined} />)}</ul>
           <button type="button" className="button" disabled={state === 'busy'} onClick={() => ask(show.skip)}><Icon name="reload" size={20} />{t(state === 'busy' ? 'idBusy' : 'idMore')}</button>
           <p className="block-sub">{show.r.ai ? t('idAi') : t('idNoAi')} {p.kind === 'day' ? t('idBack') : ''}</p>
         </> : null}
@@ -83,12 +84,15 @@ export function IdeasPage({ route }: { route: Route }) {
 /** Auf fünf Minuten gerundet, denn je nach Abfahrt sind es ein paar Minuten mehr oder weniger */
 const about = (n: number, t: T) => `≈ ${span(Math.max(5, Math.round(n / 5) * 5), t)}`
 
-function Card({ x, from, to }: { x: Idea; from: Station; to?: Station }) {
+function Card({ x, ai, from, to }: { x: Idea; ai: boolean; from: Station; to?: Station }) {
   const t = useT()
+  const { lang } = settings.get()
   const [open, setOpen] = useState(false)
   const [bad, setBad] = useState(false)
   const q = useApi<Photo>(settings.get().demo ? null : 'photo', { title: x.wiki })
   const shot = q.data?.shots[0]
+  // Unsere Sätze gibt es nur auf Deutsch und Englisch. Wer anders liest, bekommt den Artikel in seiner Sprache.
+  const own = x.why && (ai || ['de', 'en'].includes(lang) || q.data?.lang !== lang) ? x.why : undefined
   const here: Station = { id: `stop:${x.lat.toFixed(5)},${x.lon.toFixed(5)}`, name: x.name, lat: x.lat, lon: x.lon, country: x.land, kind: 'stop' }
   // Beim Zwischenstopp führt die Suche über den Ort zum Ziel, sonst nur bis dorthin
   const link = to ? resultsLink(from, to, { via: here }) : resultsLink(from, here)
@@ -98,11 +102,11 @@ function Card({ x, from, to }: { x: Idea; from: Station; to?: Station }) {
       <div className="idea-text">
         <h3>{x.name}<abbr className="country">{x.land}</abbr></h3>
         <p className="idea-ride"><b>{t('idRide', { t: about(x.minutes, t) })}</b><span>{x.trains <= 1 ? t('idDirect') : changes(x.trains - 1, t)}</span>{x.onward !== undefined && to ? <span>{t('idThen', { t: about(x.onward, t), s: shortName(to.name) })}</span> : null}{x.extra ? <span>{t('idExtra', { n: about(x.extra, t) })}</span> : null}</p>
-        <p>{x.why}</p>
+        {own ? <p>{own}</p> : q.data?.text ? <p className="idea-wiki" lang={q.data.lang}>{q.data.text} <span>Wikipedia</span></p> : null}
         {x.tip ? <p className="idea-tip"><Icon name="info" size={18} />{x.tip}</p> : null}
         <a className="button is-main" href={link}>{t('idShow')}</a>
       </div>
-      {open ? <Sheet title={x.name} onClose={() => setOpen(false)}><Picture shot={shot} alt={x.name} /><p>{x.why}</p>{q.data?.text ? <p>{q.data.text}</p> : null}{q.data?.page ? <p className="quiet-link"><a href={q.data.page} target="_blank" rel="noreferrer">Wikipedia</a></p> : null}</Sheet> : null}
+      {open ? <Sheet title={x.name} onClose={() => setOpen(false)}><Picture shot={shot} alt={x.name} />{own ? <p>{own}</p> : null}<WikiText q={q.data} /></Sheet> : null}
     </li>
   )
 }

@@ -2,7 +2,7 @@
  * Textprüfung: Steht das, was wir über einen Ort oder ein Wahrzeichen schreiben, auch in dessen Wikipedia-Artikel?
  * Geprüft werden Namen, Zahlen und Superlative. Was fehlt, kommt als Liste zurück und wird in shared/checked.ts nicht freigegeben.
  */
-import { LANDMARKS, distance } from '../shared/landmarks.ts'
+import { ALL_MARKS as LANDMARKS, distance } from '../shared/landmarks.ts'
 import { PLACES } from '../shared/places.ts'
 import { load, query } from './http.ts'
 
@@ -82,29 +82,4 @@ export async function proof(what: 'places' | 'marks', from: number, n: number): 
       }
     }),
   }
-}
-
-/** Vorschläge für einen treffenderen Artikel: nach Namen und nach Lage */
-export async function hints(list: { id: string; say: string; at?: [number, number] }[]) {
-  const ask = (p: Parameters<typeof query>[0]) => load<{ query?: { search?: { title: string }[]; geosearch?: { title: string; dist: number }[] } }>(`https://de.wikipedia.org/w/api.php?${query({ action: 'query', format: 'json', formatversion: 2, ...p })}`, { ttl: 600 }).catch(() => undefined)
-  const out = []
-  for (const x of list) {
-    const [s, g] = await Promise.all([ask({ list: 'search', srsearch: x.say, srlimit: 4, srprop: '' }), x.at ? ask({ list: 'geosearch', gscoord: `${x.at[1]}|${x.at[0]}`, gsradius: 3000, gslimit: 6 }) : undefined])
-    out.push({ id: x.id, search: s?.query?.search?.map((y) => y.title), near: g?.query?.geosearch?.map((y) => `${y.title} ${Math.round(y.dist)}`) })
-  }
-  return out
-}
-const ASK: Record<string, string> = {
-  narva: 'Narva Stadt Estland', feldkirch: 'Feldkirch Vorarlberg', zellersee: 'Zeller See Zell am See', schlossberg: 'Schloßberg Graz', solis: 'Solis Viadukt Albulabahn', ravenna: 'Ravennabrücke Höllentalbahn', assisi: 'Basilika San Francesco Assisi',
-  garraf: 'Garraf Naturpark Massiv Barcelona', almourol: 'Burg Almourol', killiney: 'Killiney Dublin', moerdijk: 'Moerdijkbrug Eisenbahnbrücke Hollands Diep', arsta: 'Årstabron Eisenbahnbrücke Stockholm', eger: 'Eger Ungarn Stadt', bohinj: 'Wocheiner See Bohinj', mostnasoci: 'Most na Soči Tolmin',
-  sitter: 'Sitterviadukt SOB', solkan: 'Salcanobrücke Solkan', leiden: 'Leiden Stadt Niederlande', gouda: 'Gouda Stadt Niederlande', oban: 'Oban Schottland Stadt', conwy: 'Conwy Stadt Wales', prien: 'Schloss Herrenchiemsee', leon: 'León Stadt Spanien', aveiro: 'Aveiro Portugal Stadt', faro: 'Faro Portugal Stadt', bergen: 'Bergen Norwegen Stadt', flam: 'Flåmsbana', iskar: 'Iskar Fluss Bulgarien',
-  esterel: 'Esterel-Massiv', boyne: 'Boyne-Viadukt Drogheda', enzviadukt: 'Enzviadukt Bietigheim', lillebaelt: 'Alte Kleiner-Belt-Brücke', limfjord: 'Limfjord Eisenbahnbrücke Aalborg', lyduvenai: 'Eisenbahnbrücke Lyduvėnai', varda: 'Varda-Viadukt Hacıkırı', drumochter: 'Drumochter Pass Highland Main Line', brenner: 'Brennerpass', brusio: 'Kreisviadukt Brusio',
-  barmouth: 'Barmouth Bridge', culemborg: 'Kuilenburger Brücke Eisenbahnbrücke Culemborg', daugava: 'Eisenbahnbrücke Riga Daugava', carcassonne: 'Cité von Carcassonne', cilli: 'Burg Celje Obercilli', karstburg: '', cize: 'Viadukt Cize-Bolozon', negrelli: 'Negrelliviadukt Prag', worochta: 'Viadukt Worochta', znaim: 'Viadukt Znojmo Thaya', bietschtal: 'Bietschtalviadukt', orvieto: 'Dom von Orvieto', cefalu: 'Kathedrale von Cefalù', malarijeka: 'Mala-Rijeka-Viadukt', knin: 'Festung Knin', avila: 'Stadtmauer von Ávila',
-}
-export async function findBetter(from: number, n: number) {
-  const ids = Object.keys(ASK).filter((k) => ASK[k]).slice(from, from + n)
-  return hints(ids.map((id) => {
-    const m = LANDMARKS.find((x) => x.id === id), p = PLACES.find((x) => x.id === id)
-    return { id, say: ASK[id], at: m?.a ?? (p ? [p.at[1], p.at[0]] : undefined) }
-  }))
 }

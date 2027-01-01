@@ -95,5 +95,6 @@ const sl: Record<Key, string> = {
   mkHint: 'Tapni i za fotografije in zgodbe.', mkAhead: 'čez {n} km', mkPassed: 'mimo',
   privacy4: "Pri vklopljenih obvestilih naš strežnik hrani vožnjo in dostavni naslov tvoje naprave ter oboje po prihodu izbriše. Prijave z vlaka shranimo brez imena. Kar napišeš pri idejah, lahko bere UI v EU.",
   znLoud: "Če je hrupno",
+  mkLeft: "Levo v smeri vožnje", mkRight: "Desno v smeri vožnje",
 }
 export default sl

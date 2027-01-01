@@ -233,7 +233,8 @@ export interface Idea {
   id: string; name: string; land: string; lat: number; lon: number; wiki: string; tags: string[]
   /** Fahrzeit ab Start, Zahl der Züge */
   minutes: number; trains: number
-  why: string; tip?: string
+  /** Fehlt, wenn unser Satz nicht belegt ist. Dann zeigt die App den Anfang des Wikipedia-Artikels. */
+  why?: string; tip?: string
   /** Als Zwischenstopp: so weit ist es danach noch ans Ziel, und so viel länger wird die Reise insgesamt */
   onward?: number; extra?: number
 }

@@ -95,5 +95,6 @@ const et: Record<Key, string> = {
   mkHint: 'Puuduta i-tähte, et näha fotosid ja lugusid.', mkAhead: '{n} km pärast', mkPassed: 'möödas',
   privacy4: "Kui teavitused on sees, hoiab meie server alles reisi ja sinu seadme edastusaadressi ning kustutab mõlemad pärast kohalejõudmist. Rongist saadetud teated salvestame ilma nimeta. Seda, mida kirjutad ideede alla, võib lugeda tehisaru ELis.",
   znLoud: "Kui seal on lärm",
+  mkLeft: "Vasakul sõidusuunas", mkRight: "Paremal sõidusuunas",
 }
 export default et

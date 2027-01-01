@@ -1,4 +1,5 @@
-/** Berühmte Strecken, Tunnel und Brücken. Längen und Jahre sind allgemein bekannte Eckdaten, Bilder kommen aus der Wikipedia. */
+/** Berühmte Strecken, Tunnel und Brücken. Was davon belegt ist, steht in checked.ts. Bilder und Texte kommen aus der Wikipedia. */
+import { KM_OPEN, MARK_OK, NO_SOURCE, SPOT, YEAR_OPEN } from './checked.ts'
 import { MORE } from './landmarks-more.ts'
 
 export type LandmarkKind = 'tunnel' | 'bridge' | 'line' | 'pass' | 'view'
@@ -6,7 +7,9 @@ export interface Landmark {
   id: string; name: string; kind: LandmarkKind
   /** [lon, lat]. Tunnel und Strecken haben zwei Enden. */
   a: [number, number]; b?: [number, number]
-  km?: number; year?: number; note: string; noteEn: string
+  km?: number; year?: number; /** Leer, wenn der Satz nicht belegt ist. Dann spricht nur die Wikipedia. */ note: string; noteEn: string
+  /** Länge dient nur der Rechnung, der Artikel bestätigt sie nicht */
+  kmOpen?: boolean
   /** Artikel in der deutschen Wikipedia, für Bild und Text */
   wiki: string
   building?: boolean
@@ -81,7 +84,29 @@ const FAMOUS: Landmark[] = [
 ]
 
 /** Dazu Höhepunkte aus ganz Europa: Seen, Burgen, Viadukte */
-export const LANDMARKS: Landmark[] = [...FAMOUS, ...MORE.filter((m) => !FAMOUS.some((f) => f.id === m.id))]
+export const ALL_MARKS: Landmark[] = [...FAMOUS, ...MORE.filter((m) => !FAMOUS.some((f) => f.id === m.id))]
+/** In der App steht nur, was ein Artikel belegt: Satz, Länge, Baujahr. Brücken liegen dort, wo der Artikel sie verortet. */
+export const LANDMARKS: Landmark[] = ALL_MARKS.filter((m) => !NO_SOURCE.has(m.id)).map((m) => ({
+  ...m, ...(m.kind === 'bridge' && SPOT[m.id] ? { a: SPOT[m.id] } : {}), ...(MARK_OK.has(m.id) ? {} : { note: '', noteEn: '' }), ...(YEAR_OPEN.has(m.id) ? { year: undefined } : {}), ...(KM_OPEN.has(m.id) ? { kmOpen: true } : {}),
+}))
+
+export type Side = 'left' | 'right'
+/** Auf welcher Seite liegt das Ziel, wenn der Zug bei `at` Kilometern in Pfadrichtung fährt? Voraus, dahinter oder direkt am Gleis: keine Angabe. */
+export function sideOf(path: [number, number][], run: number[], at: number, to: [number, number]): Side | undefined {
+  // Eine Spur von gut einem Kilometer, damit ein einzelner Knick in der Linie nichts verdreht
+  const where = (km: number): [number, number] => {
+    const i = Math.max(1, run.findIndex((r) => r >= km) === -1 ? run.length - 1 : run.findIndex((r) => r >= km))
+    const f = run[i] > run[i - 1] ? Math.max(0, Math.min(1, (km - run[i - 1]) / (run[i] - run[i - 1]))) : 0
+    return [path[i - 1][0] + f * (path[i][0] - path[i - 1][0]), path[i - 1][1] + f * (path[i][1] - path[i - 1][1])]
+  }
+  const [from, here, next] = [where(at - 0.6), where(at), where(at + 0.6)]
+  if (distance(here, to) < 0.15) return undefined
+  const k = Math.cos(here[1] * rad)
+  const way = [(next[0] - from[0]) * k, next[1] - from[1]]
+  const aim = [(to[0] - here[0]) * k, to[1] - here[1]]
+  const angle = (Math.atan2(way[0] * aim[1] - way[1] * aim[0], way[0] * aim[0] + way[1] * aim[1]) / rad)
+  return Math.abs(angle) < 30 || Math.abs(angle) > 150 ? undefined : angle > 0 ? 'left' : 'right'
+}
 
 const RIVALS = [['loetschberg-basis', 'loetschberg'], ['gotthard-basis', 'gotthard']]
 const R = 6371
@@ -93,7 +118,7 @@ export const distance = (a: [number, number], b: [number, number]) => {
 }
 
 /** Welche Wahrzeichen liegen an diesem Weg? Tunnel nur, wenn beide Portale passen und auch die Länge dazwischen stimmt. */
-export function passing(path: [number, number][]): { mark: Landmark; at: number }[] {
+export function passing(path: [number, number][]): { mark: Landmark; at: number; side?: Side }[] {
   if (path.length < 2) return []
   const run = [0]
   for (let i = 1; i < path.length; i++) run.push(run[i - 1] + distance(path[i - 1], path[i]))
@@ -125,5 +150,5 @@ export function passing(path: [number, number][]): { mark: Landmark; at: number 
     const both = pair.map((id) => hits.find((h) => h.mark.id === id)).filter((h) => h !== undefined)
     return both.length < 2 ? [] : [both.sort((x, y) => y.fit - x.fit)[0].mark.id]
   }))
-  return hits.filter((h) => !loser.has(h.mark.id)).sort((x, y) => x.at - y.at).map(({ mark, at }) => ({ mark, at }))
+  return hits.filter((h) => !loser.has(h.mark.id)).sort((x, y) => x.at - y.at).map(({ mark, at }) => ({ mark, at, ...(mark.kind === 'view' && SPOT[mark.id] ? { side: sideOf(path, run, at, SPOT[mark.id]) } : {}) }))
 }

@@ -95,5 +95,6 @@ const mt: Record<Key, string> = {
   mkHint: 'Agħfas l-i għal ritratti u stejjer.', mkAhead: 'fi {n} km', mkPassed: 'għaddejna',
   privacy4: "Bin-notifiki mixgħula, is-server tagħna jżomm il-vjaġġ u l-indirizz tal-konsenja tal-apparat tiegħek u jħassarhom it-tnejn wara li tasal. Ir-rapporti mill-ferrovija jinħażnu mingħajr isem. Dak li tikteb fl-ideat jista' jinqara minn IA fl-UE.",
   znLoud: "Jekk ikun hemm storbju",
+  mkLeft: "Fuq ix-xellug, fid-direzzjoni tal-vjaġġ", mkRight: "Fuq il-lemin, fid-direzzjoni tal-vjaġġ",
 }
 export default mt

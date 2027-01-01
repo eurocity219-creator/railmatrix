@@ -95,5 +95,6 @@ const cs: Record<Key, string> = {
   mkHint: 'Klepni na i a uvidíš fotky a příběhy.', mkAhead: 'za {n} km', mkPassed: 'za námi',
   privacy4: "Se zapnutými oznámeními si náš server pamatuje jízdu a doručovací adresu tvého zařízení a po příjezdu obojí smaže. Hlášení z vlaku ukládáme bez jména. Co napíšeš do nápadů, může číst AI v EU.",
   znLoud: "Když je tam hluk",
+  mkLeft: "Vlevo ve směru jízdy", mkRight: "Vpravo ve směru jízdy",
 }
 export default cs

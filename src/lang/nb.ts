@@ -95,5 +95,6 @@ const nb: Record<Key, string> = {
   mkHint: 'Trykk på i for bilder og historier.', mkAhead: 'om {n} km', mkPassed: 'passert',
   privacy4: "Med varsler på lagrer serveren vår reisen og enhetens leveringsadresse og sletter begge etter ankomst. Meldinger fra toget lagres uten navn. Det du skriver under ideer, kan leses av en KI i EU.",
   znLoud: "Hvis det er bråk",
+  mkLeft: "Til venstre i kjøreretningen", mkRight: "Til høyre i kjøreretningen",
 }
 export default nb

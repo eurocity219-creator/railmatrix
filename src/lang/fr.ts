@@ -95,5 +95,6 @@ const fr: Record<Key, string> = {
   mkHint: 'Touche le i pour les photos et les histoires.', mkAhead: 'dans {n} km', mkPassed: 'dépassé',
   privacy4: "Avec les notifications, notre serveur garde le trajet et l'adresse de livraison de ton appareil, puis efface les deux après l'arrivée. Les signalements depuis le train sont enregistrés sans nom. Ce que tu écris dans les idées peut être lu par une IA dans l'UE.",
   znLoud: "S'il y a du bruit",
+  mkLeft: "À gauche, dans le sens de la marche", mkRight: "À droite, dans le sens de la marche",
 }
 export default fr

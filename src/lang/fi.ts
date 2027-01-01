@@ -95,5 +95,6 @@ const fi: Record<Key, string> = {
   mkHint: 'Napauta i-kirjainta, niin näet kuvat ja tarinat.', mkAhead: '{n} km päästä', mkPassed: 'ohitettu',
   privacy4: "Kun ilmoitukset ovat päällä, palvelimemme säilyttää matkan ja laitteesi toimitusosoitteen ja poistaa molemmat saapumisen jälkeen. Junasta lähetetyt ilmoitukset tallennetaan ilman nimeä. Ideoihin kirjoittamasi tekstin voi lukea tekoäly EU:ssa.",
   znLoud: "Jos siellä on melua",
+  mkLeft: "Vasemmalla menosuuntaan", mkRight: "Oikealla menosuuntaan",
 }
 export default fi

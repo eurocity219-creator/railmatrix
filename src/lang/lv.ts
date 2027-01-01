@@ -95,5 +95,6 @@ const lv: Record<Key, string> = {
   mkHint: 'Pieskaries i, lai redzētu foto un stāstus.', mkAhead: 'pēc {n} km', mkPassed: 'garām',
   privacy4: "Ja paziņojumi ir ieslēgti, mūsu serveris glabā braucienu un tavas ierīces piegādes adresi un pēc ierašanās dzēš abus. Ziņas no vilciena glabājam bez vārda. To, ko raksti pie idejām, var lasīt MI Eiropas Savienībā.",
   znLoud: "Ja ir troksnis",
+  mkLeft: "Pa kreisi braukšanas virzienā", mkRight: "Pa labi braukšanas virzienā",
 }
 export default lv

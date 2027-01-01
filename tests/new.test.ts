@@ -106,7 +106,11 @@ describe('Kilometer und Strecken', () => {
   })
   it('hat für jedes Wahrzeichen einen Text in beiden Sprachen und eine eigene Kennung', () => {
     expect(new Set(LANDMARKS.map((m) => m.id)).size).toBe(LANDMARKS.length)
-    for (const m of LANDMARKS) expect([m.note, m.noteEn, m.wiki].every((x) => x.length > 2)).toBe(true)
+    // Ohne Beleg fehlt unser Satz, dann in beiden Sprachen. Der Artikel ist immer da.
+    for (const m of LANDMARKS) {
+      expect(m.wiki.length, m.id).toBeGreaterThan(2)
+      expect(Boolean(m.note), m.id).toBe(Boolean(m.noteEn))
+    }
   })
   it('behält je Ort den schnellsten Eintrag', () => expect(thin([{ name: 'A', lat: 48, lon: 16, minutes: 50, trains: 2 }, { name: 'A Gleis 2', lat: 48.0001, lon: 16.0001, minutes: 40, trains: 1 }])).toHaveLength(1))
 })

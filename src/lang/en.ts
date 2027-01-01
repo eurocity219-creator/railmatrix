@@ -94,5 +94,6 @@ const en: Record<Key, string> = {
   mkHint: 'Tap the i for photos and stories.', mkAhead: 'in {n} km', mkPassed: 'passed',
   privacy4: "With notifications on, our server keeps the trip and your device's delivery address and deletes both after you arrive. Reports from the train are stored without a name. What you write under Ideas may be read by an AI in the EU.",
   znLoud: "If it is noisy",
+  mkLeft: "On the left, facing forward", mkRight: "On the right, facing forward",
 }
 export default en

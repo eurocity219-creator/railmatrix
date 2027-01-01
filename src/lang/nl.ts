@@ -95,5 +95,6 @@ const nl: Record<Key, string> = {
   mkHint: "Tik op de i voor foto's en verhalen.", mkAhead: 'over {n} km', mkPassed: 'voorbij',
   privacy4: "Met meldingen aan bewaart onze server de reis en het bezorgadres van je apparaat en wist beide na aankomst. Meldingen vanuit de trein slaan we op zonder naam. Wat je bij ideeën schrijft, kan een AI in de EU lezen.",
   znLoud: "Als er lawaai is",
+  mkLeft: "Links in de rijrichting", mkRight: "Rechts in de rijrichting",
 }
 export default nl

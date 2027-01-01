@@ -93,6 +93,7 @@ const de = {
   mkHint: 'Tippe auf das i für Fotos und Geschichten.', mkAhead: 'in {n} km', mkPassed: 'vorbei',
   privacy4: "Mit Benachrichtigung merkt sich unser Server die Fahrt und die Zustelladresse deines Geräts und löscht beides nach der Ankunft. Meldungen aus dem Zug speichern wir ohne Namen. Was du bei den Ideen schreibst, kann eine KI in der EU lesen.",
   znLoud: "Wenn es dort laut ist",
+  mkLeft: "Links in Fahrtrichtung", mkRight: "Rechts in Fahrtrichtung",
 }
 export default de
 export type Key = keyof typeof de

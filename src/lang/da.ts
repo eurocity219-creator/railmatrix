@@ -95,5 +95,6 @@ const da: Record<Key, string> = {
   mkHint: 'Tryk på i for fotos og historier.', mkAhead: 'om {n} km', mkPassed: 'passeret',
   privacy4: "Med notifikationer gemmer vores server rejsen og din enheds leveringsadresse og sletter begge efter ankomst. Meldinger fra toget gemmes uden navn. Det, du skriver under idéer, kan læses af en AI i EU.",
   znLoud: "Hvis der er larm",
+  mkLeft: "Til venstre i køreretningen", mkRight: "Til højre i køreretningen",
 }
 export default da

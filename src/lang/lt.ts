@@ -95,5 +95,6 @@ const lt: Record<Key, string> = {
   mkHint: 'Paliesk i, kad pamatytum nuotraukas ir istorijas.', mkAhead: 'po {n} km', mkPassed: 'pravažiuota',
   privacy4: "Kai pranešimai įjungti, mūsų serveris saugo kelionę ir tavo įrenginio pristatymo adresą, o atvykus abu ištrina. Pranešimus iš traukinio saugome be vardo. Tai, ką parašai prie idėjų, gali skaityti DI Europos Sąjungoje.",
   znLoud: "Jei triukšminga",
+  mkLeft: "Kairėje važiavimo kryptimi", mkRight: "Dešinėje važiavimo kryptimi",
 }
 export default lt

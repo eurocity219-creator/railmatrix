@@ -95,5 +95,6 @@ const ga: Record<Key, string> = {
   mkHint: 'Tapáil an i le haghaidh grianghraf agus scéalta.', mkAhead: 'i gceann {n} km', mkPassed: 'thart',
   privacy4: "Agus fógraí ar siúl, coinníonn ár bhfreastalaí an turas agus seoladh seachadta do ghléis agus scriosann sé an dá rud tar éis duit teacht. Stóráiltear tuairiscí ón traein gan ainm. D'fhéadfadh IS san AE an méid a scríobhann tú faoi smaointe a léamh.",
   znLoud: "Má tá sé glórach",
+  mkLeft: "Ar chlé, i dtreo an taistil", mkRight: "Ar dheis, i dtreo an taistil",
 }
 export default ga

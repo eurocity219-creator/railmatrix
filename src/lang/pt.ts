@@ -95,5 +95,6 @@ const pt: Record<Key, string> = {
   mkHint: 'Toca no i para ver fotos e histórias.', mkAhead: 'daqui a {n} km', mkPassed: 'já passou',
   privacy4: "Com as notificações ligadas, o nosso servidor guarda a viagem e o endereço de entrega do teu dispositivo e apaga ambos após a chegada. Os avisos a partir do comboio são guardados sem nome. O que escreves nas ideias pode ser lido por uma IA na UE.",
   znLoud: "Se houver barulho",
+  mkLeft: "À esquerda, no sentido da marcha", mkRight: "À direita, no sentido da marcha",
 }
 export default pt

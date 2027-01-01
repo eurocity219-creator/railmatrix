@@ -95,5 +95,6 @@ const ro: Record<Key, string> = {
   mkHint: 'Atinge i pentru fotografii și povești.', mkAhead: 'în {n} km', mkPassed: 'trecut',
   privacy4: "Cu notificările pornite, serverul nostru păstrează călătoria și adresa de livrare a dispozitivului tău și le șterge după sosire. Semnalările din tren sunt salvate fără nume. Ce scrii la idei poate fi citit de o IA din UE.",
   znLoud: "Dacă este gălăgie",
+  mkLeft: "Pe stânga, în sensul de mers", mkRight: "Pe dreapta, în sensul de mers",
 }
 export default ro

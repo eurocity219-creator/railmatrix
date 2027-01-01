@@ -48,7 +48,7 @@ const loadNet = () => (net ??= fetch('/geo/rail.json').then((r) => r.json()).the
 let stations: Promise<GeoJSON.FeatureCollection> | undefined
 const loadStations = () => (stations ??= fetch('/geo/stations.json').then((r) => r.json()).then((d: [string, number, number, number][]) =>
   collection(d.map(([name, lo, la, rank]) => point([lo, la], { name, rank })))).catch((e) => { stations = undefined; throw e }))
-const MARKS = collection(LANDMARKS.map((m) => point(m.b ? [(m.a[0] + m.b[0]) / 2, (m.a[1] + m.b[1]) / 2] : m.a, { id: m.id, kind: m.building ? 'building' : m.kind, name: m.name, sub: m.km ? `${String(m.km).replace('.', ',')} km` : m.year ? String(m.year) : '', z: m.z ?? 7 })))
+const MARKS = collection(LANDMARKS.map((m) => point(m.b ? [(m.a[0] + m.b[0]) / 2, (m.a[1] + m.b[1]) / 2] : m.a, { id: m.id, kind: m.building ? 'building' : m.kind, name: m.name, sub: m.km && !m.kmOpen ? `${String(m.km).replace('.', ',')} km` : m.year ? String(m.year) : '', z: m.z ?? 7 })))
 
 /** Kleine Zeichen für Wahrzeichen, auf dem Gerät gemalt. So braucht es keine Bilddateien. */
 const GLYPH: Record<string, string> = {
