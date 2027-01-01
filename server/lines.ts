@@ -57,6 +57,8 @@ export function lineName(line: Line, from?: string, to?: string, trip?: string):
     if (line.mode === 'suburban') return { ...line, name: `S${line.name}`, category: 'S' }
     if (SWISS_IR.has(line.name)) return { ...line, name: `IR ${line.name}`, category: 'IR' }
   }
+  // In den deutschen Daten stehen S-Bahnen aus Österreich und der Schweiz nur als Zahl: "3" ist die S3 in Salzburg
+  if (line.mode === 'suburban' && /^\d{1,2}$/.test(line.name) && /DELFI|_at-|_ch-/.test(trip ?? '')) return { ...line, name: `S${line.name}`, category: 'S' }
   // Die Raaberbahn nennt ihre REX in Österreich ungarisch "SZ"
   const sz = line.name.match(/^SZ (7\d{3})$/)
   if (sz) {

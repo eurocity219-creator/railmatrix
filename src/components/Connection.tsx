@@ -68,11 +68,13 @@ export function awards(list: Journey[], t: T): Map<Journey, Award[]> {
     const low = Math.min(...ok.map(value))
     const hits = ok.filter((j) => value(j) === low)
     // Sind viele gleich gut, sagt das Schild nichts
-    if (hits.length <= Math.max(1, ok.length / 4)) for (const j of hits) out.set(j, [...(out.get(j) ?? []), a])
+    if (low < Infinity && hits.length <= Math.max(1, ok.length / 4)) for (const j of hits) out.set(j, [...(out.get(j) ?? []), a])
   }
+  // Ein direkter Zug, der doppelt so lange braucht, ist kein Gewinn
+  const quick = Math.min(...ok.map((j) => j.minutes))
   win('first', (j) => Date.parse(best(j.arr)))
   win('fastest', (j) => j.minutes)
-  win('fewest', (j) => j.transfers)
+  win('fewest', (j) => (j.minutes <= quick * 1.5 ? j.transfers : Infinity))
   return out
 }
 

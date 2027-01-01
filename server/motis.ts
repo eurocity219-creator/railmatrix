@@ -183,6 +183,8 @@ export function toLine(x: Pick<MLeg, 'mode' | 'displayName' | 'routeShortName' |
   }
   if (/^(rail|train|zug)$/i.test(name) && isRail(mode)) name = [OPERATOR_TAG.find(([r]) => r.test(x.agencyName ?? ''))?.[1] ?? 'Zug', own.match(/\d{1,6}/)?.[0]?.replace(/^0+(?=\d)/, '')].filter(Boolean).join(' ')
   if (/ouigo/i.test(x.agencyName ?? '')) name = name.replace(/^TGV\b/, 'OUIGO')
+  // Deutsche Daten führen die WESTbahn als "DRF 968". Am Zug und am Bahnsteig steht WB.
+  if (/westbahn/i.test(x.agencyName ?? '') || /DELFI/.test(x.tripId ?? '')) name = name.replace(/^DRF(?= 9\d\d$)/, 'WB')
   const category = (name.match(/^[\p{L}]+/u)?.[0] ?? short.match(/^[\p{L}]+/u)?.[0] ?? '').slice(0, 14)
   // Betriebliche Kürzel wie "PITO68" sind keine Zugnummern
   if (isRail(mode)) mode = TRUE_MODE[category] ?? mode

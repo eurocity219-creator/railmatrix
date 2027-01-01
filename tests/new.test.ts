@@ -6,6 +6,7 @@ import { crsFor, gbReason, gbStops, gbUpdates } from '../server/enrich/gb.ts'
 import { seReasons, seStops, signature } from '../server/enrich/se.ts'
 import { fiFormation } from '../server/enrich/fi.ts'
 import { lineName } from '../server/lines.ts'
+import { toLine } from '../server/motis.ts'
 import { decodePolyline, encodePolyline } from '../server/polyline.ts'
 import { brief } from '../server/photo.ts'
 import { thin } from '../server/reach.ts'
@@ -28,6 +29,11 @@ describe('Liniennamen', () => {
     expect(lineName(line('CJX 22912'), 'Payerbach-Reichenau', 'Wien Hbf').name).toBe('CJX 9')
     expect(lineName(line('REX 2623'), 'Wien Hbf', 'Eisenstadt').name).toBe('REX 64')
     expect(lineName(line('REX 7810'), 'Wien Hbf', 'Eisenstadt').name).toBe('REX 65')
+  })
+  it('kennt S-Bahnen und WESTbahn auch in deutschen Daten', () => {
+    expect(lineName(line('3', { mode: 'suburban', operator: 'Salzburg AG' }), undefined, undefined, '20270101_20:31_de-DELFI_3517831263').name).toBe('S3')
+    expect(toLine({ mode: 'REGIONAL_RAIL', displayName: 'DRF 968', agencyName: 'WESTbahn', tripId: '20270101_18:08_de-DELFI_3532840726' })).toMatchObject({ name: 'WB 968', mode: 'longdistance' })
+    expect(toLine({ mode: 'REGIONAL_RAIL', displayName: 'DRF 28919', agencyName: 'DB Fernverkehr', tripId: 'x_de-DELFI_1' }).name).toBe('DRF 28919')
   })
   it('rät nicht: Ohne Beleg bleibt nur die Gattung', () => expect(lineName(line('REX 3905'), 'Linz Hbf', 'Selzthal')).toMatchObject({ name: 'REX', number: '3905' }))
   it('lässt echte Linien und Fernzüge in Ruhe', () => {
