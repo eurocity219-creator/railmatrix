@@ -6,7 +6,7 @@ import { type ExpressionSpecification, type GeoJSONSource, type LngLatBoundsLike
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react'
 import { type Landmark, LANDMARKS } from '../../shared/landmarks.ts'
 import type { MapTrain } from '../../shared/types.ts'
-import { along, type Point } from '../lib/geo.ts'
+import { along, type Point, type RailFile } from '../lib/geo.ts'
 import { COLORS, type Ground, mapStyle } from './style.ts'
 
 setWorkerUrl(workerUrl)
@@ -33,22 +33,24 @@ interface Props {
 
 const collection = (features: GeoJSON.Feature[]): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', features })
 const point = (at: [number, number], properties: Record<string, unknown>, id?: string): GeoJSON.Feature => ({ type: 'Feature', id, geometry: { type: 'Point', coordinates: at }, properties })
-let net: Promise<GeoJSON.FeatureCollection> | undefined
-const loadNet = () => (net ??= fetch('/geo/rail.json').then((r) => r.json()).then((d: Record<string, number[][]>) => collection(['1', '2', '3'].map((k) => ({
-  type: 'Feature', properties: { k: +k }, geometry: {
-    type: 'MultiLineString', coordinates: (d[k] ?? []).map((a) => {
-      let x = 0
-      let y = 0
-      const out: [number, number][] = []
-      for (let i = 0; i < a.length; i += 2) out.push([(x += a[i]) / 1000, (y += a[i + 1]) / 1000])
-      return out
-    }),
-  },
-})))).catch((e) => { net = undefined; throw e }))
+const unpack = (a: number[]) => {
+  let x = 0
+  let y = 0
+  const out: [number, number][] = []
+  for (let i = 0; i < a.length; i += 2) out.push([(x += a[i]) / 1000, (y += a[i + 1]) / 1000])
+  return out
+}
+let net: Promise<{ lines: GeoJSON.FeatureCollection; tunnels: GeoJSON.FeatureCollection }> | undefined
+const loadNet = () => (net ??= fetch('/geo/rail.json').then((r) => r.json()).then((d: RailFile) => ({
+  lines: collection((['0', '1', '2', '3'] as const).map((k) => ({ type: 'Feature', properties: { k: +k }, geometry: { type: 'MultiLineString', coordinates: (d[k] ?? []).map(unpack) } }))),
+  tunnels: collection(d.t.map((t) => ({ type: 'Feature', properties: { id: t.id, name: t.name, km: t.km, sign: LANDMARKS.some((m) => m.id === t.id) }, geometry: { type: 'LineString', coordinates: unpack(t.l) } }))),
+})).catch((e) => { net = undefined; throw e }))
 let stations: Promise<GeoJSON.FeatureCollection> | undefined
 const loadStations = () => (stations ??= fetch('/geo/stations.json').then((r) => r.json()).then((d: [string, number, number, number][]) =>
   collection(d.map(([name, lo, la, rank]) => point([lo, la], { name, rank })))).catch((e) => { stations = undefined; throw e }))
-const MARKS = collection(LANDMARKS.map((m) => point(m.b ? [(m.a[0] + m.b[0]) / 2, (m.a[1] + m.b[1]) / 2] : m.a, { id: m.id, kind: m.building ? 'building' : m.kind, name: m.name, sub: m.km && !m.kmOpen ? `${String(m.km).replace('.', ',')} km` : m.year ? String(m.year) : '', z: m.z ?? 7 })))
+const middle = (m: Landmark): [number, number] => (m.b ? [(m.a[0] + m.b[0]) / 2, (m.a[1] + m.b[1]) / 2] : m.a)
+const MAIN = new Set(LANDMARKS.filter((m) => m.kind === 'tunnel' && !m.building && (m.km ?? 0) >= 25).map((m) => m.id))
+const marksAt = (at: (m: Landmark) => [number, number]) => collection(LANDMARKS.map((m) => point(at(m), { main: MAIN.has(m.id), id: m.id, kind: m.building ? 'building' : m.kind, name: m.name, sub: m.km && !m.kmOpen ? `${String(m.km).replace('.', ',')} km` : m.year ? String(m.year) : '', z: m.z ?? 7 })))
 
 /** Kleine Zeichen für Wahrzeichen, auf dem Gerät gemalt. So braucht es keine Bilddateien. */
 const GLYPH: Record<string, string> = {
@@ -118,7 +120,7 @@ export default function BigMap(props: Props) {
     const layers = () => {
       const empty = { type: 'geojson' as const, data: collection([]) }
       for (const id of ['route', 'stops', 'stations', 'trains', 'me', 'reach', 'path']) if (!m.getSource(id)) m.addSource(id, empty)
-      if (!m.getSource('marks')) m.addSource('marks', { type: 'geojson', data: MARKS })
+      if (!m.getSource('marks')) m.addSource('marks', { type: 'geojson', data: marksAt(middle) })
       for (const k of Object.keys(GLYPH)) if (!m.hasImage(k)) m.addImage(k, glyph(k), { pixelRatio: 2 })
       const dark = night()
       const sat = p.current.ground === 'sat'
@@ -141,10 +143,15 @@ export default function BigMap(props: Props) {
         'circle-color': dark ? '#0e1c47' : '#ffffff', 'circle-stroke-color': dark ? '#dfe7ff' : '#0b1f55', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 4, 1.2, 12, 2.4],
       } })
       m.addLayer({ id: 'station-names', type: 'symbol', source: 'stations', minzoom: 9, filter: ['any', ['all', ['<=', ['get', 'rank'], 2], ['>=', ['zoom'], 9]], ['all', ['==', ['get', 'rank'], 3], ['>=', ['zoom'], 10]], ['>=', ['zoom'], 11.6]], layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 9, 11, 15, 14], 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 0.8, 'text-justify': 'auto', 'text-max-width': 10, 'symbol-sort-key': ['get', 'rank'] }, paint: { 'text-color': ink, 'text-halo-color': halo, 'text-halo-width': 1.6 } })
-      m.addLayer({ id: 'marks', type: 'symbol', source: 'marks', filter: ['>=', ['zoom'], ['get', 'z']], layout: {
-        'icon-image': ['get', 'kind'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 4, 0.62, 10, 0.95], 'icon-allow-overlap': false, 'text-optional': true, 'text-field': ['format', ['get', 'name'], { 'font-scale': 1 }, '\n', {}, ['get', 'sub'], { 'font-scale': 0.86 }], 'text-font': ['Noto Sans Bold'], 'text-size': 12,
+      // Die längsten Tunnel tragen ihr Zeichen schon auf der Europakarte, alles andere erst beim Näherkommen
+      const big: ExpressionSpecification = ['==', ['get', 'main'], true]
+      const signs = (id: string, filter: ExpressionSpecification, always: boolean) => m.addLayer({ id, type: 'symbol', source: 'marks', filter, layout: {
+        'icon-image': ['get', 'kind'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 4, 0.62, 10, 0.95], 'icon-allow-overlap': always, 'icon-offset': always ? [0, -20] : [0, 0], 'text-optional': true, 'text-font': ['Noto Sans Bold'], 'text-size': 12,
+        'text-field': ['step', ['zoom'], '', 4.4, ['format', ['get', 'name'], { 'font-scale': 1 }, '\n', {}, ['get', 'sub'], { 'font-scale': 0.86 }]],
         'text-variable-anchor': ['top', 'left', 'right', 'bottom'], 'text-radial-offset': 1.35, 'text-justify': 'auto', 'text-max-width': 9,
       }, paint: { 'text-color': dark || sat ? '#ffe27a' : '#0a5c45', 'text-halo-color': halo, 'text-halo-width': 1.6 } })
+      signs('marks', ['all', ['!', big], ['>=', ['zoom'], ['get', 'z']]], false)
+      signs('marks-main', big, true)
       m.addLayer({ id: 'stops', type: 'circle', source: 'stops', paint: { 'circle-radius': ['case', ['get', 'major'], 6.5, 4], 'circle-color': dark ? '#0e1c47' : '#ffffff', 'circle-stroke-color': route, 'circle-stroke-width': ['case', ['get', 'major'], 3.2, 2] } })
       m.addLayer({ id: 'stop-names', type: 'symbol', source: 'stops', layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': ['case', ['get', 'major'], 14, 12], 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 0.9, 'text-justify': 'auto', 'symbol-sort-key': ['case', ['get', 'major'], 0, 1] }, paint: { 'text-color': ink, 'text-halo-color': halo, 'text-halo-width': 2 } })
       m.addLayer({ id: 'trains', type: 'circle', source: 'trains', paint: {
@@ -164,7 +171,7 @@ export default function BigMap(props: Props) {
       set('me', collection(train ? [point(train, {})] : reach ? [point(reach.from, {})] : []))
       set('reach', collection((reach?.spots ?? []).filter((s) => s.minutes <= reach!.limit).sort((a, b) => b.minutes - a.minutes).map((s) => point(s.at, { m: s.minutes, name: s.name, c: s.change }))))
       show(['stations', 'station-names'], lay.stations && !reach)
-      show(['marks'], lay.marks && !reach)
+      show(['marks', 'marks-main'], lay.marks && !reach)
       show(['trains', 'train-names', 'path'], lay.trains && !route && !reach)
       if (m.getLayer('marks') && mark) m.setLayoutProperty('marks', 'icon-allow-overlap', true)
     }
@@ -187,7 +194,14 @@ export default function BigMap(props: Props) {
     const ready = () => {
       if (!alive || m.getLayer('trains')) return
       layers()
-      loadNet().then((d) => { if (alive) set('net', d) }, () => {})
+      loadNet().then((d) => { 
+        if (!alive) return
+        set('net', d.lines)
+        set('tunnels', d.tunnels)
+        // Das Zeichen sitzt auf der Strecke, nicht auf der Luftlinie zwischen den Portalen
+        const paths = new Map(d.tunnels.features.map((f) => [f.properties!.id as string, (f.geometry as GeoJSON.LineString).coordinates as [number, number][]]))
+        set('marks', marksAt((m) => (paths.has(m.id) ? along(paths.get(m.id)!, 0.5) as [number, number] : middle(m))))
+       }, () => {})
       loadStations().then((d) => { if (alive) set('stations', d) }, () => {})
       sync()
       tick()
@@ -214,7 +228,7 @@ export default function BigMap(props: Props) {
       if (spot) return onSpot?.(reach!.spots.find((s) => s.name === spot.properties.name && s.minutes === spot.properties.m)!)
       const train = hit(['trains'])
       if (train) return onTrain?.(trains?.find((t) => t.id === train.properties.id))
-      const mark = hit(['marks'])
+      const mark = hit(['marks-main', 'marks'])
       if (mark) return onMark?.(LANDMARKS.find((x) => x.id === mark.properties.id)!)
       const st = hit(['stations', 'station-names'])
       if (st && st.geometry.type === 'Point') return onStation?.({ name: String(st.properties.name), at: st.geometry.coordinates as [number, number] })

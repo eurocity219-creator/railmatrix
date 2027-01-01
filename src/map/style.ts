@@ -12,6 +12,8 @@ const DARK: typeof LIGHT = {
 }
 const NAME: ExpressionSpecification = ['coalesce', ['get', 'name:de'], ['get', 'name:latin'], ['get', 'name']]
 const by = (...stops: number[]): ExpressionSpecification => ['interpolate', ['exponential', 1.5], ['zoom'], ...stops] as unknown as ExpressionSpecification
+/** Ab 12 Kilometern steht ein Tunnel schon auf der Europakarte, kürzere kommen dazu, sobald sie mehr als ein Punkt sind */
+const LONG: ExpressionSpecification = ['any', ['>=', ['get', 'km'], 12], ['>=', ['zoom'], 7]]
 const REG = ['Noto Sans Regular']
 const BOLD = ['Noto Sans Bold']
 export const COLORS = { route: '#003399', routeDark: '#ffcc00', late: '#d5112d', good: '#0a7f4d', plan: '#5a6a99' }
@@ -53,12 +55,20 @@ export function mapStyle(dark: boolean, ground: Ground, relief: boolean): StyleS
   layers.push(
     { id: 'border', type: 'line', ...OMT, 'source-layer': 'boundary', filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]], layout: { 'line-join': 'round' }, paint: { 'line-color': sat ? '#ffffff' : c.border, 'line-opacity': sat ? 0.55 : 1, 'line-width': by(3, 0.7, 10, 2), 'line-dasharray': [3, 1.6] } },
     // Bis Zoom 8 zeichnet das eigene, leichte Netz, danach die genauen Gleise
-    { id: 'net', type: 'line', source: 'net', maxzoom: 8.4, layout: { 'line-join': 'round' }, paint: { 'line-color': rail, 'line-width': by(3, ['match', ['get', 'k'], 1, 0.9, 2, 0.5, 0.25] as unknown as number, 8, ['match', ['get', 'k'], 1, 2.4, 2, 1.7, 1.2] as unknown as number), 'line-opacity': ['interpolate', ['linear'], ['zoom'], 7.6, sat ? 0.8 : 0.85, 8.4, 0] } },
+    { id: 'net', type: 'line', source: 'net', maxzoom: 8.4, filter: ['>', ['get', 'k'], 0], layout: { 'line-join': 'round' }, paint: { 'line-color': rail, 'line-width': by(3, ['match', ['get', 'k'], 1, 0.9, 2, 0.5, 0.25] as unknown as number, 8, ['match', ['get', 'k'], 1, 2.4, 2, 1.7, 1.2] as unknown as number), 'line-opacity': ['interpolate', ['linear'], ['zoom'], 7.6, sat ? 0.8 : 0.85, 8.4, 0] } },
+    // Hauptachsen aus echten Laufwegen: Koralmbahn, LGV und andere Neubaustrecken. Etwas länger sichtbar, bis die genauen Gleise vollständig sind
+    { id: 'axes', type: 'line', source: 'net', maxzoom: 9.4, filter: ['==', ['get', 'k'], 0], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': rail, 'line-width': by(3, 1.2, 8, 2.6), 'line-opacity': ['interpolate', ['linear'], ['zoom'], 8.6, sat ? 0.9 : 0.95, 9.4, 0] } },
     { id: 'tram', type: 'line', ...OMT, 'source-layer': 'transportation', minzoom: 12, filter: ['==', ['get', 'class'], 'transit'], paint: { 'line-color': sat ? '#d7def5' : c.local, 'line-width': by(12, 0.8, 16, 2) } },
     { id: 'rail-side', type: 'line', ...OMT, 'source-layer': 'transportation', minzoom: 12, filter: ['all', isRail, isSide], paint: { 'line-color': sat ? '#c5cfea' : c.railSide, 'line-width': by(12, 0.5, 17, 2) } },
-    { id: 'rail-tunnel', type: 'line', ...OMT, 'source-layer': 'transportation', minzoom: 7.6, filter: ['all', isRail, ['!', isSide], inTunnel], paint: { 'line-color': sat ? '#ffe27a' : c.tunnel, 'line-width': by(8, 1.4, 14, 3.4), 'line-dasharray': [1.6, 1.2] } },
+    { id: 'rail-tunnel', type: 'line', ...OMT, 'source-layer': 'transportation', minzoom: 9.6, filter: ['all', isRail, ['!', isSide], inTunnel], paint: { 'line-color': sat ? '#ffe27a' : rail, 'line-width': by(9, 1.8, 14, 3.4), 'line-dasharray': [1.8, 1] } },
+    // Weiter draußen läuft die Strecke im Tunnel ohne Lücke durch
+    { id: 'rail-tunnel-far', type: 'line', ...OMT, 'source-layer': 'transportation', minzoom: 7.6, maxzoom: 9.6, filter: ['all', isRail, ['!', isSide], inTunnel], paint: { 'line-color': rail, 'line-width': by(8, 1.3, 11, 2.2) } },
     { id: 'rail-case', type: 'line', ...OMT, 'source-layer': 'transportation', minzoom: 9, filter: ['all', isRail, ['!', isSide], ['!', inTunnel]], paint: { 'line-color': sat ? 'rgba(6,14,38,.65)' : c.railCase, 'line-width': by(9, 2.6, 14, 6.5, 18, 11) } },
     { id: 'rail', type: 'line', ...OMT, 'source-layer': 'transportation', minzoom: 7.6, filter: ['all', isRail, ['!', isSide], ['!', inTunnel]], layout: { 'line-join': 'round' }, paint: { 'line-color': rail, 'line-width': by(8, 1.3, 11, 2.2, 14, 3.2, 18, 5) } },
+    // Lange Tunnel sind Hauptachsen und in jeder Zoomstufe zu sehen: dunkles Band mit hellen Strichen
+    { id: 'tunnel', type: 'line', source: 'tunnels', filter: LONG, layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': sat ? '#0b1f55' : c.stationEdge, 'line-width': by(3, 3.2, 6, 4.6, 10, 7, 14, 9), 'line-opacity': ['interpolate', ['linear'], ['zoom'], 12, 1, 13.2, 0] } },
+    { id: 'tunnel-dash', type: 'line', source: 'tunnels', filter: LONG, paint: { 'line-color': sat ? '#ffe27a' : c.station, 'line-width': by(3, 1.4, 6, 2.2, 10, 3.6, 14, 5), 'line-dasharray': [1.6, 1.1], 'line-opacity': ['interpolate', ['linear'], ['zoom'], 12, 1, 13.2, 0] } },
+    { id: 'tunnel-name', type: 'symbol', source: 'tunnels', minzoom: 8, filter: ['!', ['get', 'sign']], layout: { 'symbol-placement': 'line', 'symbol-spacing': 600, 'text-field': ['get', 'name'], 'text-font': BOLD, 'text-size': by(8, 11, 13, 14), 'text-offset': [0, 1.1] }, paint: { 'text-color': label, 'text-halo-color': halo, 'text-halo-width': 1.6 } },
     { id: 'water-name', type: 'symbol', ...OMT, 'source-layer': 'water_name', layout: { 'text-field': NAME, 'text-font': ['Noto Sans Italic'], 'text-size': by(4, 11, 10, 14), 'text-max-width': 6 }, paint: { 'text-color': sat ? '#cfe3ff' : c.waterText, 'text-halo-color': halo, 'text-halo-width': 1 } },
     { id: 'peak', type: 'symbol', ...OMT, 'source-layer': 'mountain_peak', minzoom: 10, filter: ['<=', ['get', 'rank'], 2], layout: { 'text-field': ['concat', '▲\n', NAME, '\n', ['to-string', ['get', 'ele']], ' m'] as ExpressionSpecification, 'text-font': REG, 'text-size': 11, 'text-max-width': 8 }, paint: { 'text-color': label, 'text-halo-color': halo, 'text-halo-width': 1.2, 'text-opacity': 0.85 } },
     { id: 'place-small', type: 'symbol', ...OMT, 'source-layer': 'place', minzoom: 10, filter: ['match', ['get', 'class'], ['village', 'suburb'], true, false], layout: { 'text-field': NAME, 'text-font': REG, 'text-size': by(10, 11, 14, 14), 'text-max-width': 8 }, paint: { 'text-color': label, 'text-opacity': 0.8, 'text-halo-color': halo, 'text-halo-width': 1.3 } },
@@ -72,6 +82,7 @@ export function mapStyle(dark: boolean, ground: Ground, relief: boolean): StyleS
     sources: {
       omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
       net: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+      tunnels: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
       dem: { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 13, attribution: '<a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a>' },
       ...(sat ? {
         sat: { type: 'raster', tiles: ['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg'], tileSize: 256, maxzoom: 14, attribution: EOX },

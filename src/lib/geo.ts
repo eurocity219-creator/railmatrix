@@ -34,14 +34,21 @@ export const loadBase = () =>
     for (const r of d.lakes) trace(lakes, r, true)
     return { land, borders: land, lakes, cities: d.cities.map(([name, lon, lat, rank]) => ({ name, x: project(lon, lat)[0], y: project(lon, lat)[1], rank })) }
   }).catch((e) => { base = undefined; throw e }))
-let rail: Promise<Path2D[]> | undefined
+/** 0 sind die Hauptachsen aus echten Laufwegen, 1 bis 3 das übrige Netz, t die langen Tunnel. Siehe scripts/build-axes.py */
+export type RailFile = Record<'0' | '1' | '2' | '3', number[][]> & { t: { id: string; name: string; km: number; l: number[] }[] }
+let rail: Promise<{ lines: Path2D[]; /** Erst die ab 12 Kilometern, dann die kürzeren */ tunnels: [Path2D, Path2D] }> | undefined
 export const loadRail = () =>
-  (rail ??= fetch(file('rail')).then((r) => r.json()).then((d: Record<string, number[][]>) =>
-    ['1', '2', '3'].map((k) => {
-      const p = new Path2D()
-      for (const l of d[k] ?? []) trace(p, l, false)
-      return p
-    })).catch((e) => { rail = undefined; throw e }))
+  (rail ??= fetch(file('rail')).then((r) => r.json()).then((d: RailFile) => {
+    const tunnels: [Path2D, Path2D] = [new Path2D(), new Path2D()]
+    for (const k of d.t) trace(tunnels[k.km >= 12 ? 0 : 1], k.l, false)
+    return {
+      tunnels, lines: (['0', '1', '2', '3'] as const).map((k) => {
+        const p = new Path2D()
+        for (const l of d[k] ?? []) trace(p, l, false)
+        return p
+      }),
+    }
+  }).catch((e) => { rail = undefined; throw e }))
 
 /** Punkt auf einem Linienzug bei Anteil f seiner Länge */
 export function along(path: Point[], f: number): Point {

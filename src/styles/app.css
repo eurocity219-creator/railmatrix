@@ -6,7 +6,7 @@
   --poster: var(--blue); --on-poster: #ffffff; --field: #ffffff; --on-field: #0b1b4d;
   --display: var(--blue); --on-display: #ffffff; --main-bg: var(--blue); --main-fg: #ffffff; --accent: var(--blue);
   --m-highspeed: #003399; --m-longdistance: #2e6bd6; --m-night: #64308f; --m-regional: #0d6e7a; --m-suburban: #2c7a4b; --m-local: #66708f; --on-mode: #ffffff;
-  --map-sea: #dce6f8; --map-land: #ffffff; --map-border: #d0daf0; --map-rail: #7e93cb; --map-label: #515d86; --map-route: #003399;
+  --map-sea: #dce6f8; --map-land: #ffffff; --map-border: #d0daf0; --map-rail: #7e93cb; --map-tunnel: #0b1f55; --map-label: #515d86; --map-route: #003399;
   --logo-bg: #003399; --logo-fg: #ffcc00; --shadow: 0 8px 30px rgb(0 32 96 / 22%);
   --text: 'Sofia Sans Variable', 'Helvetica Neue', Arial, sans-serif; --narrow: 'Sofia Sans Condensed Variable', 'Arial Narrow', Arial, sans-serif;
   --gutter: 16px; --tabs: calc(58px + env(safe-area-inset-bottom)); --top: env(safe-area-inset-top);
@@ -18,7 +18,7 @@
   --poster: #0a2c86; --on-poster: #ffffff; --field: #071440; --on-field: #ffffff;
   --display: #0a2c86; --main-bg: #ffcc00; --main-fg: #071440; --accent: #ffcc00;
   --m-highspeed: #ffffff; --m-longdistance: #a5bfff; --m-night: #d9b3ff; --m-regional: #74dbe4; --m-suburban: #8fe3ae; --m-local: #b3bcd9; --on-mode: #071440;
-  --map-sea: #050d2e; --map-land: #10245f; --map-border: #1f3a86; --map-rail: #5f7bd0; --map-label: #adbbe6; --map-route: #ffcc00;
+  --map-sea: #050d2e; --map-land: #10245f; --map-border: #1f3a86; --map-rail: #5f7bd0; --map-tunnel: #dfe7ff; --map-label: #adbbe6; --map-route: #ffcc00;
   --logo-bg: #ffcc00; --logo-fg: #003399; --shadow: 0 8px 30px rgb(0 0 0 / 50%);
   color-scheme: dark;
 }

@@ -42,7 +42,7 @@ export function RailMap({ trains, selected, onSelect, onView, route, start, labe
     const view = interactive && remembered ? { ...remembered } : { x: c0[0], y: c0[1], k: start?.scale ?? 4 }
     let drawn = { ...view, W: 0, H: 0 }
     let base: Base | undefined
-    let rail: Path2D[] | undefined
+    let rail: Awaited<ReturnType<typeof loadRail>> | undefined
     let frame = 0
     let settle = 0
     let list: Prepared[] = []
@@ -58,7 +58,7 @@ export function RailMap({ trains, selected, onSelect, onView, route, start, labe
     }
     const color = {} as Record<string, string>
     const readColors = () => {
-      for (const n of ['map-sea', 'map-land', 'map-border', 'map-rail', 'map-label', 'map-route', 'bad', 'good', 'ink', 'paper', 'yellow', 'm-highspeed', 'm-longdistance', 'm-night', 'm-regional', 'm-suburban', 'm-local']) color[n] = css(el, `--${n}`)
+      for (const n of ['map-sea', 'map-land', 'map-border', 'map-rail', 'map-tunnel', 'map-label', 'map-route', 'bad', 'good', 'ink', 'paper', 'yellow', 'm-highspeed', 'm-longdistance', 'm-night', 'm-regional', 'm-suburban', 'm-local']) color[n] = css(el, `--${n}`)
     }
     /** Land, Gleise und Orte ändern sich nur mit dem Ausschnitt und werden als Bild gehalten. */
     const paintStill = () => {
@@ -88,13 +88,26 @@ export function RailMap({ trains, selected, onSelect, onView, route, start, labe
         world()
         g.strokeStyle = color['map-rail']
         g.lineJoin = 'round'
-        const show = view.k < 3 ? 1 : view.k < 7 ? 2 : 3
+        const show = view.k < 3 ? 2 : view.k < 7 ? 3 : 4
         for (let i = show - 1; i >= 0; i--) {
-          g.globalAlpha = [0.95, 0.6, 0.4][i]
-          g.lineWidth = [1.3, 0.9, 0.7][i] / view.k
-          g.stroke(rail[i])
+          g.globalAlpha = [1, 0.75, 0.55, 0.4][i]
+          g.lineWidth = [1.7, 1.2, 0.9, 0.7][i] / view.k
+          g.stroke(rail.lines[i])
         }
         g.globalAlpha = 1
+        // Lange Tunnel sind Hauptachsen und deshalb in jeder Größe zu sehen: dunkles Band, helle Striche
+        const w = Math.min(6, 3.4 + view.k * 0.12)
+        for (const long of view.k < 9 ? rail.tunnels.slice(0, 1) : rail.tunnels) {
+          g.setLineDash([])
+          g.lineWidth = w / view.k
+          g.strokeStyle = color['map-tunnel']
+          g.stroke(long)
+          g.lineWidth = (w - 2.2) / view.k
+          g.strokeStyle = color['map-land']
+          g.setLineDash([3 / view.k, 2.4 / view.k])
+          g.stroke(long)
+        }
+        g.setLineDash([])
       }
       if (base) {
         g.setTransform(dpr, 0, 0, dpr, 0, 0)
