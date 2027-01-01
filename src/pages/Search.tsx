@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import type { Station } from '../../shared/types.ts'
 import { Icon, Logo } from '../components/icons.tsx'
+import { Scene } from '../components/Scene.tsx'
 import { StationPicker } from '../components/StationPicker.tsx'
 import { IconButton, Segmented } from '../components/ui.tsx'
 import { OptionsSheet, countOptions } from '../components/Options.tsx'
@@ -66,33 +67,35 @@ export function SearchPage({ wide }: { wide: boolean }) {
   )
   return (
     <div className="page search-page">
-      <section className="poster">
+      <section className="hero">
+        <Scene />
         {wide ? null : (
           <header className="masthead">
-            <Logo /><h1>RailMatrix</h1>
+            <Logo /><b>RailMatrix</b>
             <a className="icon-button" href="#/einstellungen" aria-label={t('settings')}><Icon name="gear" /></a>
           </header>
         )}
-        <form onSubmit={(e) => { e.preventDefault(); search() }}>
-          <div className="route-box">
-            {field('from', t('from'), t('fromHint'))}
-            {field('to', t('to'), t('toHint'))}
-            <span className="swap"><IconButton icon="swap" label={t('swap')} onClick={() => draft.set((o) => ({ ...o, from: o.to, to: o.from }))} /></span>
-          </div>
-          <div className="when">
-            <Segmented label={t('time')} value={when} onChange={(v) => { setWhen(v); if (v !== 'now' && when === 'now') setClock(toLocalInput(Date.now())) }} options={[['now', t('now')], ['depart', t('depart')], ['arrive', t('arrive')]]} />
-            <button type="button" className="options-button" onClick={() => showOptions(true)}><Icon name="options" size={20} /><span>{count ? t('optionsOn', { n: count }) : t('options')}</span></button>
-          </div>
-          {when !== 'now' ? (
-            <div className="when-fields">
-              <input type="date" aria-label={t('date')} value={clock.date} onChange={(e) => e.target.value && setClock((c) => ({ ...c, date: e.target.value }))} />
-              <input type="time" aria-label={t('time')} value={clock.time} onChange={(e) => e.target.value && setClock((c) => ({ ...c, time: e.target.value }))} />
-            </div>
-          ) : null}
-          {d.via ? <p className="via-note">{t('via')} <b>{d.via.name}</b><button type="button" onClick={() => draft.set((o) => ({ ...o, via: undefined }))} aria-label={`${t('via')}: ${t('remove')}`}><Icon name="close" size={16} /></button></p> : null}
-          <button type="submit" className="button is-main">{t('find')}</button>
-        </form>
+        <h1>{t('toHint')}</h1>
       </section>
+      <form className="finder" onSubmit={(e) => { e.preventDefault(); search() }}>
+        <div className="route-box">
+          {field('from', t('from'), t('fromHint'))}
+          {field('to', t('to'), t('toHint'))}
+          <span className="swap"><IconButton icon="swap" label={t('swap')} onClick={() => draft.set((o) => ({ ...o, from: o.to, to: o.from }))} /></span>
+        </div>
+        {d.via ? <p className="via-note"><span>{t('via')}</span> <b>{d.via.name}</b><button type="button" onClick={() => draft.set((o) => ({ ...o, via: undefined }))} aria-label={`${t('via')}: ${t('remove')}`}><Icon name="close" size={16} /></button></p> : null}
+        <div className="when">
+          <Segmented label={t('time')} value={when} onChange={(v) => { setWhen(v); if (v !== 'now' && when === 'now') setClock(toLocalInput(Date.now())) }} options={[['now', t('now')], ['depart', t('depart')], ['arrive', t('arrive')]]} />
+          <button type="button" className={`options-button${count ? ' is-on' : ''}`} onClick={() => showOptions(true)}><Icon name="options" size={20} /><span>{count ? t('optionsOn', { n: count }) : t('options')}</span></button>
+        </div>
+        {when !== 'now' ? (
+          <div className="when-fields">
+            <input type="date" aria-label={t('date')} value={clock.date} onChange={(e) => e.target.value && setClock((c) => ({ ...c, date: e.target.value }))} />
+            <input type="time" aria-label={t('time')} value={clock.time} onChange={(e) => e.target.value && setClock((c) => ({ ...c, time: e.target.value }))} />
+          </div>
+        ) : null}
+        <button type="submit" className="button is-main">{t('find')}</button>
+      </form>
 
       <div className="gutter">
         <LiveHome />

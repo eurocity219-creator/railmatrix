@@ -92,7 +92,7 @@ const de = {
   hp8t: 'Zehn Minuten reichen meist. Die App sagt dir das nächste Gleis. Wird es knapp, frag das Zugpersonal.', hp9: 'Zu spät?', hp9t: 'Kommst du mindestens 60 Minuten zu spät an, bekommst du in der EU meist Geld zurück. Heb dein Ticket auf.', mkAll: 'Höhepunkte der Strecke',
   mkHint: 'Tippe auf das i für Fotos und Geschichten.', mkAhead: 'in {n} km', mkPassed: 'vorbei',
   privacy4: "Mit Benachrichtigung merkt sich unser Server die Fahrt und die Zustelladresse deines Geräts und löscht beides nach der Ankunft. Meldungen aus dem Zug speichern wir ohne Namen. Was du bei den Ideen schreibst, kann eine KI in der EU lesen.",
-  znLoud: "Wenn es dort laut ist",
+  znDrawn: 'Zeichnung. Ein frei verwendbares Foto gibt es noch nicht.', znLoud: "Wenn es dort laut ist",
   mkLeft: "Links in Fahrtrichtung", mkRight: "Rechts in Fahrtrichtung",
 }
 export default de

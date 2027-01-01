@@ -94,7 +94,7 @@ const pl: Record<Key, string> = {
   hp8t: 'Zwykle wystarczy dziesięć minut. Aplikacja podaje następny peron. Gdy czasu jest mało, zapytaj obsługę pociągu.', hp9: 'Spóźnienie?', hp9t: 'Gdy przyjedziesz co najmniej 60 minut po czasie, w UE zwykle dostaniesz zwrot części pieniędzy. Zachowaj bilet.', mkAll: 'Atrakcje po drodze',
   mkHint: 'Stuknij i, aby zobaczyć zdjęcia i historie.', mkAhead: 'za {n} km', mkPassed: 'za nami',
   privacy4: "Przy włączonych powiadomieniach nasz serwer przechowuje przejazd i adres doręczenia twojego urządzenia, a po przyjeździe usuwa jedno i drugie. Zgłoszenia z pociągu zapisujemy bez nazwiska. To, co wpiszesz w pomysłach, może przeczytać AI w UE.",
-  znLoud: "Gdy jest głośno",
+  znDrawn: 'Rysunek. Nie ma jeszcze zdjęcia do swobodnego użytku.', znLoud: "Gdy jest głośno",
   mkLeft: "Po lewej w kierunku jazdy", mkRight: "Po prawej w kierunku jazdy",
 }
 export default pl

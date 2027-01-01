@@ -94,7 +94,7 @@ const nb: Record<Key, string> = {
   hp8t: 'Ti minutter er vanligvis nok. Appen sier hvilket spor du skal til. Blir det knapt, spør togpersonalet.', hp9: 'Forsinket?', hp9t: 'Kommer du minst 60 minutter for sent frem, får du vanligvis penger tilbake i EU. Ta vare på billetten.', mkAll: 'Høydepunkter underveis',
   mkHint: 'Trykk på i for bilder og historier.', mkAhead: 'om {n} km', mkPassed: 'passert',
   privacy4: "Med varsler på lagrer serveren vår reisen og enhetens leveringsadresse og sletter begge etter ankomst. Meldinger fra toget lagres uten navn. Det du skriver under ideer, kan leses av en KI i EU.",
-  znLoud: "Hvis det er bråk",
+  znDrawn: 'Tegning. Det finnes ennå ikke et bilde til fri bruk.', znLoud: "Hvis det er bråk",
   mkLeft: "Til venstre i kjøreretningen", mkRight: "Til høyre i kjøreretningen",
 }
 export default nb

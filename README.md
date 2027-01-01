@@ -13,7 +13,7 @@ Zugauskunft für ganz Europa: Verbindungen auf einer gemeinsamen Zeitachse, Echt
 - Reservierung, Gepäck, Interrail und Betreiber je Zug, dazu Zugname und Höhepunkte der Strecke mit Foto
 - Auslastung laut Bahn, wo es sie gibt, und Meldungen von Reisenden je Wagen
 - Verbindungen suchen, auch mit Zwischenhalt, Rollstuhl, Fahrrad oder ohne Reservierungspflicht
-- Matrix-Ansicht: alle Verbindungen auf derselben Zeitachse
+- Verbindungen als klare Karten: Abfahrt, Ankunft, Zug und Gleis auf einen Blick, Fernverkehr rot, Nahverkehr blau
 - Anschlussprüfung mit Ersatzsuche
 - Zuglauf mit Soll- und Ist-Zeiten, Verspätungslinie und Verspätungsgrund
 - Wende: aus welchem Zug ein Zug entsteht, mit Angabe, wie sicher das ist
@@ -107,6 +107,6 @@ Ohne Netz: in den Einstellungen „Demodaten zeigen“ einschalten.
 
 ## Lizenz und Dank
 
-Code: MIT. Kleine Karten: Natural Earth (gemeinfrei), große Karte und Bilder: siehe oben. Schrift: Sofia Sans (OFL). Die Klartexte der DB-Meldungscodes und die Bahnhofsliste stammen aus [Travel::Status::DE::IRIS](https://github.com/derf/Travel-Status-DE-IRIS). Fahrplandaten: siehe [Quellen von Transitous](https://transitous.org/sources/), Adressen © OpenStreetMap-Mitwirkende.
+Code: MIT. Kleine Karten: Natural Earth (gemeinfrei), Hauptachsen und lange Tunnel aus Laufwegen von Transitous auf Basis von © OpenStreetMap (ODbL), gebaut mit `scripts/build-axes.py`, große Karte und Bilder: siehe oben. Schrift: Sofia Sans (OFL). Die Klartexte der DB-Meldungscodes und die Bahnhofsliste stammen aus [Travel::Status::DE::IRIS](https://github.com/derf/Travel-Status-DE-IRIS). Fahrplandaten: siehe [Quellen von Transitous](https://transitous.org/sources/), Adressen © OpenStreetMap-Mitwirkende.
 
 RailMatrix gehört zu keiner Bahn. Alle Angaben ohne Gewähr.

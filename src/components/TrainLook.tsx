@@ -1,14 +1,16 @@
 import { useRef, useState } from 'react'
 import type { Coach, Formation, Photo, Shot, Trip } from '../../shared/types.ts'
 import { type Rolling, rolling, vagonweb, type View, viewOf } from '../../shared/rolling.ts'
-import { hasZone, newRailjet } from '../../shared/zones.ts'
+import { hasZone, newRailjet, type Zones, zonesOf } from '../../shared/zones.ts'
 import { useApi } from '../lib/api.ts'
 import { type Key, type T, useT } from '../lib/i18n.ts'
 import { tap } from '../lib/touch.ts'
+import { ASK, ZoneText } from './Facts.tsx'
 import { Icon } from './icons.tsx'
 import { Sheet } from './ui.tsx'
+import { ZoneArt } from './ZoneArt.tsx'
 
-const VIEW: Record<View, Key> = { out: 'vOut', second: 'class2', first: 'class1', business: 'oBusiness', bistro: 'oRestaurant', bike: 'oBike', family: 'oFamily', couchette: 'vCouchette', cabin: 'vCabin' }
+const VIEW: Record<View, Key> = { out: 'vOut', second: 'class2', first: 'class1', business: 'oBusiness', bistro: 'oRestaurant', bike: 'oBike', family: 'oFamily', quiet: 'oQuiet', couchette: 'vCouchette', cabin: 'vCabin' }
 
 function Credit({ shot }: { shot: Shot }) {
   const t = useT()
@@ -96,20 +98,23 @@ export function TrainLook({ trip, formation }: { trip: Trip; formation?: Formati
         </ol>
       </> : null}
       {link ? <a className="ext-link" href={link} target="_blank" rel="noreferrer"><span><b>{t('vagonweb')}</b><small>{t('vagonwebHint')}</small></span><Icon name="out" size={20} /></a> : null}
-      {open !== undefined && coaches?.[open] ? <CoachSheet c={coaches[open]} n={open + 1} typical={typical} shot={shots.find((x) => x.view === viewOf(coaches[open], r?.pics))?.shot} name={r?.name ?? trip.line.name} onClose={() => setOpen(undefined)} t={t} /> : null}
+      {open !== undefined && coaches?.[open] ? <CoachSheet c={coaches[open]} n={open + 1} typical={typical} zones={zonesOf(trip, formation)} zoneShot={shots.find((x) => marks(coaches[open]).some((m) => m === x.view))?.shot} shot={shots.find((x) => x.view === viewOf(coaches[open], r?.pics))?.shot} name={r?.name ?? trip.line.name} onClose={() => setOpen(undefined)} t={t} /> : null}
     </section>
   )
 }
 
-function CoachSheet({ c, n, typical, shot, name, onClose, t }: { c: Coach; n: number; typical: boolean; shot?: Shot; name: string; onClose(): void; t: T }) {
+function CoachSheet({ c, n, typical, zones, zoneShot, shot, name, onClose, t }: { c: Coach; n: number; typical: boolean; zones: Zones; zoneShot?: Shot; shot?: Shot; name: string; onClose(): void; t: T }) {
   const list = offers(c, t)
+  const zone = marks(c)[0]
   const facts = [c.classes.map((k) => t(k === 1 ? 'class1' : 'class2')).join(', '), c.sector && `${t('sector')} ${c.sector}`, c.model, c.length && t('meter', { n: c.length }), c.id && t('vehicleId', { s: c.id })].filter(Boolean)
   return (
-    <Sheet title={isLoco(c) ? t('wagonLoco') : c.number ? t('wagon', { n: c.number }) : c.classes.map((k) => t(k === 1 ? 'class1' : 'class2')).join(', ') || t('wagon', { n })} onClose={onClose}>
-      {shot ? <Picture shot={shot} alt={name} /> : null}
+    <Sheet title={isLoco(c) ? t('wagonLoco') : c.number ? `${t('wagon', { n: c.number })}${zone ? `, ${t(zone === 'quiet' ? 'oQuiet' : 'oFamily')}` : ''}` : c.classes.map((k) => t(k === 1 ? 'class1' : 'class2')).join(', ') || t('wagon', { n })} onClose={onClose}>
+      {/* In der Ruhezone zeigt das Bild auch die Ruhezone. Gibt es kein freies Foto, steht eine Zeichnung da und danach der normale Wagen. */}
+      {zone ? <>{zoneShot ? <Picture shot={zoneShot} alt={`${name}, ${t(zone === 'quiet' ? 'oQuiet' : 'oFamily')}`} /> : <ZoneArt kind={zone} />}{zones[zone] ? <ZoneText zone={zones[zone]} loud={zone === 'quiet' ? zones.loud ?? ASK : undefined} t={t} /> : null}</> : shot ? <Picture shot={shot} alt={name} /> : null}
       <p className="coach-facts">{facts.join(', ')}{c.closed ? <b className="is-bad"> {t('closed')}</b> : null}</p>
       {typical ? <p className="block-sub">{t('wagonTypical')}</p> : null}
       {list.length ? <ul className="offer-chips">{list.map((o) => <li key={o}>{o}</li>)}</ul> : null}
+      {zone && !zoneShot && shot ? <Picture shot={shot} alt={name} /> : null}
       {c.seats ? <SeatPlan c={c} t={t} /> : null}
     </Sheet>
   )

@@ -93,7 +93,7 @@ const en: Record<Key, string> = {
   hp8t: 'Ten minutes are usually enough. The app tells you the next platform. If it gets tight, ask the train staff.', hp9: 'Running late?', hp9t: 'If you arrive at least 60 minutes late, you usually get money back in the EU. Keep your ticket.', mkAll: 'Highlights along the way',
   mkHint: 'Tap the i for photos and stories.', mkAhead: 'in {n} km', mkPassed: 'passed',
   privacy4: "With notifications on, our server keeps the trip and your device's delivery address and deletes both after you arrive. Reports from the train are stored without a name. What you write under Ideas may be read by an AI in the EU.",
-  znLoud: "If it is noisy",
+  znDrawn: 'Drawing. There is no freely usable photo yet.', znLoud: "If it is noisy",
   mkLeft: "On the left, facing forward", mkRight: "On the right, facing forward",
 }
 export default en

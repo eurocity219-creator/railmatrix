@@ -94,7 +94,7 @@ const hr: Record<Key, string> = {
   hp8t: 'Deset minuta obično je dovoljno. Aplikacija ti kaže sljedeći kolosijek. Ako je tijesno, pitaj osoblje vlaka.', hp9: 'Kasniš?', hp9t: 'Ako stigneš s barem 60 minuta kašnjenja, u EU-u obično dobivaš novac natrag. Sačuvaj kartu.', mkAll: 'Zanimljivosti na putu',
   mkHint: 'Dodirni i za fotografije i priče.', mkAhead: 'za {n} km', mkPassed: 'prošli smo',
   privacy4: "Uz uključene obavijesti naš poslužitelj čuva putovanje i adresu dostave tvog uređaja i briše oboje nakon dolaska. Dojave iz vlaka spremamo bez imena. Ono što napišeš u idejama može čitati AI u EU-u.",
-  znLoud: "Ako je bučno",
+  znDrawn: 'Crtež. Slobodno upotrebljiva fotografija još ne postoji.', znLoud: "Ako je bučno",
   mkLeft: "Lijevo u smjeru vožnje", mkRight: "Desno u smjeru vožnje",
 }
 export default hr

@@ -94,7 +94,7 @@ const nl: Record<Key, string> = {
   hp8t: 'Tien minuten is meestal genoeg. De app zegt naar welk spoor je moet. Wordt het krap, vraag dan het treinpersoneel.', hp9: 'Te laat?', hp9t: 'Kom je minstens 60 minuten te laat aan, dan krijg je in de EU meestal geld terug. Bewaar je kaartje.', mkAll: 'Hoogtepunten onderweg',
   mkHint: "Tik op de i voor foto's en verhalen.", mkAhead: 'over {n} km', mkPassed: 'voorbij',
   privacy4: "Met meldingen aan bewaart onze server de reis en het bezorgadres van je apparaat en wist beide na aankomst. Meldingen vanuit de trein slaan we op zonder naam. Wat je bij ideeën schrijft, kan een AI in de EU lezen.",
-  znLoud: "Als er lawaai is",
+  znDrawn: 'Tekening. Er is nog geen vrij te gebruiken foto.', znLoud: "Als er lawaai is",
   mkLeft: "Links in de rijrichting", mkRight: "Rechts in de rijrichting",
 }
 export default nl

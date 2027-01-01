@@ -60,3 +60,10 @@
 - Neu: „Links in Fahrtrichtung“, aus Strecke und Koordinate berechnet. An drei Zügen mit der Landkarte verglichen.
 - Grenze der Prüfung: Sie findet falsche Namen und Zahlen, aber keinen falschen Zusammenhang zwischen richtigen Wörtern.
 
+**Neues Aussehen und Karte, 1. Jänner 2027.** Rückmeldung nach dem ersten Testen: Die Matrix mit Zeitachse ist nicht verständlich, die Koralmbahn fehlt auf der Karte.
+- Matrix, Zeitachse und Balken sind weg. Jede Verbindung ist jetzt eine Karte: große Abfahrt, Dauer und Umstiege, große Ankunft, darunter Zug, Richtung und Gleis. Rot fährt weit, Blau fährt nah, S-Bahnen sind rund, Nachtzüge dunkel.
+- Tage zum Durchwischen über der Liste. Reise, Zug und Live-Ansicht teilen sich dieselbe blaue Kopfkarte. Die angetippte Karte wächst beim Öffnen zu dieser Kopfkarte, Zurück führt an dieselbe Stelle.
+- Neue Startseite mit gezeichnetem Plakat (`Scene.tsx`), bei Nacht mit Mond und leuchtenden Fenstern. Alle übrigen Seiten auf weißen Blättern.
+- Kartennetz: Natural Earth endet um 2010. Es fehlten fast alle Neubaustrecken Europas, nicht nur die Koralmbahn. Die Hauptachsen kommen jetzt aus den Laufwegen von 2312 echten Fernzügen.
+- 42 lange Tunnel liegen als eigenes Band auf der Karte, die ab 12 km in jeder Zoomstufe. Der Koralmtunnel stammt aus dem Laufweg des RJX 137 und misst 32,7 km (wirklich 32,9). Seine Portale lagen vorher bis zu 3 km falsch, ebenso bei Wienerwald, Guadarrama und Tauern.
+- Ruhezone: Auf Wikimedia Commons gibt es kein Foto der Ruhezone im Railjet. Wagen 23 und 27 zeigen darum eine Zeichnung mit den Regeln, erst danach das Foto der normalen Klasse. Sobald ein freies Foto da ist, genügt `quiet: '<Datei>'` in `shared/rolling.ts`.

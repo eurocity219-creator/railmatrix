@@ -1,8 +1,10 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import type { Check, Insight, Notice, Reason, SourceReport, Trip, Turnaround } from '../../shared/types.ts'
+import { liveView } from '../../shared/live.ts'
 import { AlikeNote } from '../components/Alike.tsx'
 import { AlongLine } from '../components/AlongLine.tsx'
 import { CrowdBox } from '../components/Crowd.tsx'
+import { End } from '../components/Live.tsx'
 import { Facts, NameTag } from '../components/Facts.tsx'
 import { pathOf } from '../lib/track.ts'
 import { Icon } from '../components/icons.tsx'
@@ -44,7 +46,7 @@ export function TrainPage({ route }: { route: Route }) {
   const legs = useMemo(() => (x ? [x.trip] : []), [x])
   if (!x)
     return (
-      <div className="page"><header className="bar is-ink"><BackButton /><span className="bar-title"><b>{t('route')}</b></span></header>
+      <div className="page train-page"><header className="bar is-blue"><BackButton /><span className="bar-title"><b>{t('route')}</b></span></header>
         {q.error || !id ? <Problem error={q.error ?? new RequestError('not_found')} retry={q.reload} /> : <Skeleton rows={9} kind="stops" />}
       </div>
     )
@@ -53,6 +55,8 @@ export function TrainPage({ route }: { route: Route }) {
   // Wer den Zug aus einer Reise öffnet, will dort weiter, wo er einsteigen wollte
   const start = trip.calls.find((c) => c.name === route.params.get('ab')) ?? lead
   const goal = trip.calls.findLast((c) => c.name === route.params.get('an')) ?? trip.calls.at(-1)!
+  const last = trip.calls.at(-1)!
+  const way = liveView(trip, now)
   const delay = currentDelay(trip.calls, now)
   const pos = position(trip, now, t)
   const isSaved = saved.some((s) => s.id === id)
@@ -63,28 +67,36 @@ export function TrainPage({ route }: { route: Route }) {
   const used = new Set(x.reasons.map((r) => r.notice))
   return (
     <div className="page train-page">
-      <header className="display">
+      <header className={`bcard is-train${trip.cancelled ? ' is-cancelled' : ''}`}>
         <div className="display-tools">
           <span className={trail ? 'is-trail' : undefined}><BackButton /></span>
           <span className="grow" />
           <IconButton icon="save" fill={isSaved} pressed={isSaved} label={t(isSaved ? 'unsave' : 'save')} onClick={toggle} />
           <ShareButton title={`${trip.line.name}, ${trip.destination?.name}`} />
         </div>
-        <h1>{trip.line.name}{trip.line.number && !trip.line.name.includes(trip.line.number) ? <small>{trip.line.number}</small> : null}</h1>
-        <NameTag title={trip.line.title} />
-        <p className="display-route"><b>{shortName(trip.origin?.name ?? '')}</b><b>{shortName(trip.destination?.name ?? '')}</b></p>
-        <div className="display-state">
-          <strong className={trip.cancelled || partly ? 'is-bad' : delay === undefined ? 'is-none' : delay >= 1 ? 'is-bad' : 'is-good'}>
-            {trip.cancelled ? t('cancelled') : partly ? t('partCancelled') : delay === undefined ? t('planOnly') : delay >= 1 ? `+${delay} min` : delay <= -1 ? `${delay} min` : t('onTime')}
-          </strong>
-          {trip.cancelled ? null : <span>{pos.text}{pos.next ? <small>{pos.next}{partly && (delay ?? 0) >= 1 ? `, +${delay} min` : ''}</small> : null}</span>}
+        <div className="live-top">
+          <h1><TrainName line={trip.line} size="large" />{trip.line.number && !trip.line.name.includes(trip.line.number) ? <small>{trip.line.number}</small> : null}</h1>
+          <NameTag title={trip.line.title} />
+          <span className={`live-pill is-${trip.cancelled || partly || (delay ?? 0) >= 1 ? 'bad' : delay === undefined ? 'none' : 'good'}`}>
+            {trip.cancelled ? t('cancelled') : partly ? t('partCancelled') : delay === undefined ? t('planOnly') : delay >= 1 ? t('lateBy', { n: delay }) : delay <= -1 ? t('earlyBy', { n: -delay }) : t('onTime')}
+          </span>
         </div>
+        <div className="live-ends">
+          <End c={{ name: trip.origin?.name ?? lead.name, tz: lead.tz }} m={lead.dep ?? lead.arr} side="from" t={t} />
+          <End c={{ name: trip.destination?.name ?? last.name, tz: last.tz }} m={last.arr ?? last.dep} side="to" t={t} />
+        </div>
+        <div className="live-track" aria-hidden="true">
+          <i className="live-done" style={{ width: `${way.progress * 100}%` }} />
+          {way.stops.map((c, i) => <i key={i} className={`live-stop${c.at <= way.progress ? ' is-past' : ''}`} style={{ left: `${c.at * 100}%` }} />)}
+          <span className="live-train" style={{ left: `${way.progress * 100}%` }}><Icon name="train" size={20} /></span>
+        </div>
+        {trip.cancelled ? null : <p className="train-where" aria-live="polite"><b>{pos.text}</b>{pos.next ? <span>{pos.next}{partly && (delay ?? 0) >= 1 ? `, +${delay} min` : ''}</span> : null}</p>}
         {skipped.length && partly ? <p className="display-note">{t('partNote', { s: skipped.slice(0, 5).join(', ') + (skipped.length > 5 ? ' …' : '') })}</p> : null}
-        {stuck && goal !== start ? <a className="button is-main" href={resultsLink({ id: start.id, name: start.name, lat: start.lat, lon: start.lon, kind: 'stop' }, { id: goal.id, name: goal.name, lat: goal.lat, lon: goal.lon, kind: 'stop' }, { time: start.dep && Date.parse(start.dep.plan) > now ? start.dep.plan : undefined, rescue: true })}>{t('replaceFrom', { s: shortName(start.name) })}</a> : null}
+        {stuck && goal !== start ? <a className="button is-main" href={resultsLink({ id: start.id, name: start.name, lat: start.lat, lon: start.lon, kind: 'stop' }, { id: goal.id, name: goal.name, lat: goal.lat, lon: goal.lon, kind: 'stop' }, { time: start.dep && Date.parse(start.dep.plan) > now ? start.dep.plan : undefined, rescue: true })}>{t('replaceFrom', { s: shortName(start.name) })}</a>
+          : <a className="button is-main" href={href('/live', { zug: id, ab: route.params.get('ab'), an: route.params.get('an') })}><Icon name="train" size={20} />{t('liveOpen')}</a>}
       </header>
       <Stale q={q} />
       <div className="train-body">
-        <div className="train-actions"><a className="button is-main" href={href('/live', { zug: id, ab: route.params.get('ab'), an: route.params.get('an') })}><Icon name="train" size={20} />{t('liveOpen')}</a></div>
         <AlikeNote leg={trip} ab={start.name} an={goal.name} />
         <RideTrain key={id} leg={trip} from={route.params.get('ab') ?? undefined} to={route.params.get('an') ?? undefined} />
         <Why x={x} delay={delay} partly={partly} t={t} />

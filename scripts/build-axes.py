@@ -2,7 +2,8 @@
 Natural Earth endet um 2010: Koralmbahn, LGV, Direttissima und viele Neubaustrecken fehlen dort.
 Hier kommen sie aus den Laufwegen echter Fernzüge (Transitous, gerechnet auf OpenStreetMap, ODbL).
 Aufruf: python3 scripts/build-axes.py <ordner mit Antworten von /api/trains>
-Je Datei eine Antwort {"trains": […]}, am besten bei zoom=8 für das Netz und zoom=10 rund um die Tunnel."""
+Je Datei eine Antwort {"trains": […]}, am besten bei zoom=8 für das Netz und zoom=10 rund um die Tunnel.
+Genauer geht es mit /api/trip?id=…, so stammt die Koralmbahn aus dem RJX 137."""
 import glob, json, math, os, re, subprocess, sys
 sys.setrecursionlimit(20000)
 
@@ -66,10 +67,10 @@ def slim(pts, eps):
     return [a, b] if far <= eps else slim(pts[:at + 1], eps)[:-1] + slim(pts[at:], eps)
 
 
-def enc(pts):
+def enc(pts, grid=1000):
     r, px, py = [], 0, 0
     for x, y in pts:
-        ix, iy = round(x * 1000), round(y * 1000)
+        ix, iy = round(x * grid), round(y * grid)
         if r and (ix, iy) == (px, py): continue
         r += [ix - px, iy - py]
         px, py = ix, iy
@@ -88,6 +89,24 @@ def dec(a):
 def length(p): return sum(dist(a, b) for a, b in zip(p, p[1:]))
 
 
+def polyline(s):
+    """Google-Polyline mit vorangestellter Genauigkeit, so wie sie /api/trip liefert"""
+    digits, s = s.split(':', 1)
+    out, i, lat, lon = [], 0, 0, 0
+    while i < len(s):
+        v = []
+        for _ in range(2):
+            shift = n = 0
+            while True:
+                b = ord(s[i]) - 63; i += 1
+                n |= (b & 31) << shift; shift += 5
+                if b < 32: break
+            v.append(~(n >> 1) if n & 1 else n >> 1)
+        lat += v[0]; lon += v[1]
+        out.append((lon / 10 ** int(digits), lat / 10 ** int(digits)))
+    return out
+
+
 def load(folder):
     seen = {}
     for f in sorted(glob.glob(os.path.join(folder, '*'))):
@@ -95,6 +114,10 @@ def load(folder):
             d = json.load(open(f))
             d = json.loads(d['text']) if 'text' in d else d
         except (ValueError, KeyError, UnicodeDecodeError): continue
+        if isinstance(d, dict) and d.get('trip', {}).get('polyline'):
+            # Ein ganzer Zuglauf von /api/trip ist auf den Meter genau und damit die beste Vorlage für einen Tunnel
+            t = d['trip']
+            d = {'trains': [{'id': t['tripId'], 'name': t['line']['name'], 'mode': t['line']['mode'], 'from': t['calls'][0]['name'], 'to': t['calls'][-1]['name'], 'path': polyline(t['polyline'])}]}
         for t in (d.get('trains', []) if isinstance(d, dict) else []):
             if t['mode'] == 'coach': continue
             p = [tuple(q) for q in t['path']]
@@ -161,17 +184,18 @@ def main(folder):
         if (m.get('year') or 0) > 2027: continue
         best = None
         for t in trains:
-            p = dense(t['path'], .15)
+            if not any(abs(q[0] - m['a'][0]) < .5 and abs(q[1] - m['a'][1]) < .4 for q in t['path']): continue
+            p = dense(t['path'], .1)
             i = min(range(len(p)), key=lambda n: dist(p[n], m['a']))
             j = min(range(len(p)), key=lambda n: dist(p[n], m['b']))
             off = max(dist(p[i], m['a']), dist(p[j], m['b']))
             if off > 1.6 or i == j: continue
             cut = p[min(i, j):max(i, j) + 1]
             if not .85 < length(cut) / (m['km'] or dist(m['a'], m['b']) * 1.08) < 1.2: continue
-            score = off + 30 / len(t['path'])
+            score = off * .2 + length(t['path']) / len(t['path'])
             if not best or score < best[0]: best = (score, cut, t['name'])
-        line = slim(best[1], .03) if best else [tuple(m['a']), tuple(m['b'])]
-        tunnels.append({'id': m['id'], 'name': m['name'], 'km': m['km'] or round(length(line), 1), 'l': enc(line)})
+        line = slim(best[1], .008) if best else [tuple(m['a']), tuple(m['b'])]
+        tunnels.append({'id': m['id'], 'name': m['name'], 'km': m['km'] or round(length(line), 1), 'l': enc(line, 10000)})
         print(f"{m['name']:34} {m['km']:5} km", f"aus {best[2]}, {length(line):.1f} km" if best else 'gerade Linie')
     out['t'] = tunnels
     json.dump(out, open(os.path.join(GEO, 'rail.json'), 'w'), separators=(',', ':'))

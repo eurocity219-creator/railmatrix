@@ -94,7 +94,7 @@ const it: Record<Key, string> = {
   hp8t: "Di solito bastano dieci minuti. L'app ti dice il binario successivo. Se il tempo è poco, chiedi al personale del treno.", hp9: 'Sei in ritardo?', hp9t: "Se arrivi con almeno 60 minuti di ritardo, nell'UE di solito ti rimborsano una parte. Conserva il biglietto.", mkAll: 'Da vedere lungo il percorso',
   mkHint: 'Tocca la i per foto e storie.', mkAhead: 'tra {n} km', mkPassed: 'superato',
   privacy4: "Con le notifiche attive, il nostro server conserva il viaggio e l'indirizzo di consegna del tuo dispositivo e li cancella dopo l'arrivo. Le segnalazioni dal treno sono salvate senza nome. Ciò che scrivi nelle idee può essere letto da un'IA nell'UE.",
-  znLoud: "Se c'è rumore",
+  znDrawn: 'Disegno. Non esiste ancora una foto liberamente utilizzabile.', znLoud: "Se c'è rumore",
   mkLeft: "A sinistra, nel senso di marcia", mkRight: "A destra, nel senso di marcia",
 }
 export default it

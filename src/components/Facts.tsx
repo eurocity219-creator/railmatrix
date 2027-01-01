@@ -58,8 +58,8 @@ function Row({ icon, label, value, bad, more, title }: { icon: IconName; label: 
 const Src = ({ o, t }: { o?: OperatorInfo; t: T }) => (o?.source ? <p className="block-sub"><a href={o.source.url} target="_blank" rel="noreferrer">{t('fcSource', { s: o.source.name, t: o.checked ?? '' })}</a></p> : null)
 
 /** Wo die Bahn keinen eigenen Weg nennt, hilft nur das Personal */
-const ASK: { de: string; en: string; link?: string } = { de: 'Frag das Zugpersonal, ob es kurz an die Ruhe erinnern kann. Das ist angenehmer, als selbst zu streiten.', en: 'Ask the crew to remind people. That is easier than arguing yourself.' }
-function ZoneText({ zone, now, loud, t }: { zone: Zone; now?: string; loud?: typeof ASK; t: T }) {
+export const ASK: { de: string; en: string; link?: string } = { de: 'Frag das Zugpersonal, ob es kurz an die Ruhe erinnern kann. Das ist angenehmer, als selbst zu streiten.', en: 'Ask the crew to remind people. That is easier than arguing yourself.' }
+export function ZoneText({ zone, now, loud, t }: { zone: Zone; now?: string; loud?: typeof ASK; t: T }) {
   return (
     <>
       <p className="zone-where"><b>{now ? `${now}. ${t('wagonToday')}` : pick(zone.where)}</b></p>

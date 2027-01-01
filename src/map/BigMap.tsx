@@ -33,17 +33,17 @@ interface Props {
 
 const collection = (features: GeoJSON.Feature[]): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', features })
 const point = (at: [number, number], properties: Record<string, unknown>, id?: string): GeoJSON.Feature => ({ type: 'Feature', id, geometry: { type: 'Point', coordinates: at }, properties })
-const unpack = (a: number[]) => {
+const unpack = (a: number[], grid = 1000) => {
   let x = 0
   let y = 0
   const out: [number, number][] = []
-  for (let i = 0; i < a.length; i += 2) out.push([(x += a[i]) / 1000, (y += a[i + 1]) / 1000])
+  for (let i = 0; i < a.length; i += 2) out.push([(x += a[i]) / grid, (y += a[i + 1]) / grid])
   return out
 }
 let net: Promise<{ lines: GeoJSON.FeatureCollection; tunnels: GeoJSON.FeatureCollection }> | undefined
 const loadNet = () => (net ??= fetch('/geo/rail.json').then((r) => r.json()).then((d: RailFile) => ({
-  lines: collection((['0', '1', '2', '3'] as const).map((k) => ({ type: 'Feature', properties: { k: +k }, geometry: { type: 'MultiLineString', coordinates: (d[k] ?? []).map(unpack) } }))),
-  tunnels: collection(d.t.map((t) => ({ type: 'Feature', properties: { id: t.id, name: t.name, km: t.km, sign: LANDMARKS.some((m) => m.id === t.id) }, geometry: { type: 'LineString', coordinates: unpack(t.l) } }))),
+  lines: collection((['0', '1', '2', '3'] as const).map((k) => ({ type: 'Feature', properties: { k: +k }, geometry: { type: 'MultiLineString', coordinates: (d[k] ?? []).map((a) => unpack(a)) } }))),
+  tunnels: collection(d.t.map((t) => ({ type: 'Feature', properties: { id: t.id, name: t.name, km: t.km, sign: LANDMARKS.some((m) => m.id === t.id) }, geometry: { type: 'LineString', coordinates: unpack(t.l, 10_000) } }))),
 })).catch((e) => { net = undefined; throw e }))
 let stations: Promise<GeoJSON.FeatureCollection> | undefined
 const loadStations = () => (stations ??= fetch('/geo/stations.json').then((r) => r.json()).then((d: [string, number, number, number][]) =>

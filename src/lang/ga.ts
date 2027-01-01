@@ -94,7 +94,7 @@ const ga: Record<Key, string> = {
   hp8t: 'Is leor deich nóiméad de ghnáth. Insíonn an aip an chéad ardán eile duit. Má tá an t-am gann, cuir ceist ar fhoireann na traenach.', hp9: 'Déanach?', hp9t: 'Má bhíonn tú 60 nóiméad ar a laghad déanach, is gnách go bhfaigheann tú airgead ar ais san AE. Coinnigh do thicéad.', mkAll: 'Buaicphointí an bhealaigh',
   mkHint: 'Tapáil an i le haghaidh grianghraf agus scéalta.', mkAhead: 'i gceann {n} km', mkPassed: 'thart',
   privacy4: "Agus fógraí ar siúl, coinníonn ár bhfreastalaí an turas agus seoladh seachadta do ghléis agus scriosann sé an dá rud tar éis duit teacht. Stóráiltear tuairiscí ón traein gan ainm. D'fhéadfadh IS san AE an méid a scríobhann tú faoi smaointe a léamh.",
-  znLoud: "Má tá sé glórach",
+  znDrawn: 'Líníocht. Níl grianghraf saor in aisce ann fós.', znLoud: "Má tá sé glórach",
   mkLeft: "Ar chlé, i dtreo an taistil", mkRight: "Ar dheis, i dtreo an taistil",
 }
 export default ga

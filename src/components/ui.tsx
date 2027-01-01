@@ -5,7 +5,7 @@ import { best, clock, late } from '../lib/format.ts'
 import { type Key, useT } from '../lib/i18n.ts'
 import { back } from '../lib/router.ts'
 import { settings } from '../lib/store.ts'
-import { Icon, type IconName } from './icons.tsx'
+import { Icon, type IconName, modeIcon } from './icons.tsx'
 
 export function IconButton({ icon, label, onClick, pressed, fill }: { icon: IconName; label: string; onClick(): void; pressed?: boolean; fill?: boolean }) {
   return (
@@ -15,8 +15,10 @@ export function IconButton({ icon, label, onClick, pressed, fill }: { icon: Icon
   )
 }
 
-export function TrainName({ line, size }: { line: Line; size?: 'small' | 'large' }) {
-  return <span className={`train-name mode-${line.mode}${size ? ` is-${size}` : ''}`}>{line.name}</span>
+/** Rot fährt weit, Blau fährt nah. S-Bahnen sind rund, Nachtzüge dunkel. Bus, Bim und Schiff tragen ihr Zeichen. */
+export function TrainName({ line, size, cancelled }: { line: Line; size?: 'small' | 'large'; cancelled?: boolean }) {
+  const sign = /^(bus|coach|tram|ferry)$/.test(line.mode) ? modeIcon(line.mode) : undefined
+  return <span className={`train-name mode-${line.mode}${size ? ` is-${size}` : ''}${cancelled ? ' is-cancelled' : ''}`}>{sign ? <Icon name={sign} size={size === 'large' ? 18 : 15} /> : null}{line.name}</span>
 }
 
 /** Planzeit, daneben die tatsächliche, falls sie abweicht. */
@@ -92,7 +94,7 @@ export function Empty({ icon, title, children }: { icon: IconName; title: string
   )
 }
 
-export function Skeleton({ rows, kind }: { rows: number; kind: 'matrix' | 'board' | 'stops' }) {
+export function Skeleton({ rows, kind }: { rows: number; kind: 'cards' | 'board' | 'stops' }) {
   const t = useT()
   return (
     <div className={`skeleton is-${kind}`} role="status">

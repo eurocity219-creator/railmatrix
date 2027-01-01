@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { Journey, JourneyList, Station } from '../../shared/types.ts'
 import { Icon } from '../components/icons.tsx'
-import { awards, AxisHead, axisFor, MatrixRow, windows } from '../components/Matrix.tsx'
+import { awards, ConnectionCard } from '../components/Connection.tsx'
+import { DateStrip } from '../components/DateStrip.tsx'
 import { countOptions, OptionsSheet } from '../components/Options.tsx'
 import { BackButton, Empty, IconButton, Problem, Skeleton, Stale } from '../components/ui.tsx'
 import { type Params, request, RequestError, useApi } from '../lib/api.ts'
@@ -51,16 +52,17 @@ export function ResultsPage({ route, active }: { route: Route; active?: string }
   }, [q.data, extra, rescue])
   const zone = list[0]?.legs.find((l) => l.type === 'trip')
   const tz = zone?.type === 'trip' ? zone.calls[0].tz : undefined
-  const parts = useMemo(() => windows(list, (j) => day(j.dep.plan, t, true, tz), rescue).map((w) => ({ ...w, axis: axisFor(w.list) })), [list, t, tz, rescue])
+  // Nach Tagen getrennt. In der Rettungssuche zählt nur, wer zuerst ankommt.
+  const parts = useMemo(() => {
+    const out: { day: string; list: Journey[] }[] = []
+    for (const j of list) {
+      const d = day(j.dep.plan, t, true, tz)
+      if (out.at(-1)?.day === d) out.at(-1)!.list.push(j)
+      else out.push({ day: d, list: [j] })
+    }
+    return out
+  }, [list, t, tz])
   const won = useMemo(() => awards(list, t), [list, t])
-  // Die Stunden kleben unter der Kopfleiste. Bricht der Titel um, ist sie höher.
-  const bar = useRef<HTMLElement>(null)
-  const [barHeight, setBarHeight] = useState(58)
-  useEffect(() => {
-    const o = new ResizeObserver(() => bar.current && setBarHeight(bar.current.offsetHeight))
-    o.observe(bar.current!)
-    return () => o.disconnect()
-  }, [])
 
   const page = async (dir: 'before' | 'after') => {
     const cursor = dir === 'before' ? extra.earlier ?? q.data?.earlier : extra.later ?? q.data?.later
@@ -95,8 +97,8 @@ export function ResultsPage({ route, active }: { route: Route; active?: string }
     revisit.arrive = p.get('an') === '1'
   }
   return (
-    <div className="page results-page" style={{ '--bar-h': `${barHeight}px` } as React.CSSProperties}>
-      <header className="bar is-blue" ref={bar}>
+    <div className="page results-page">
+      <header className="bar is-blue">
         <BackButton />
         <a className="bar-title" href="#/" onClick={edit} aria-label={`${from}, ${to}. ${t('edit')}`}>
           <b>{shortName(from)}</b><b>{shortName(to)}</b>
@@ -104,20 +106,20 @@ export function ResultsPage({ route, active }: { route: Route; active?: string }
         </a>
         <span className="has-count"><IconButton icon="options" label={count ? `${t('options')}, ${t('optionsOn', { n: count })}` : t('options')} onClick={() => setSheet(true)} />{count ? <i>{count}</i> : null}</span>
       </header>
+      {rescue ? null : <DateStrip time={time} tz={tz} onPick={(next) => go(resultsLink(st(p.get('von'), from), st(p.get('nach'), to), { via: p.get('ueber') ? st(p.get('ueber'), p.get('ueberName') ?? '') : undefined, time: next, arrive: !!next && p.get('an') === '1', options }), true)} />}
       <Stale q={q} />
       {rescue ? <p className="rescue-note">{t('rescueNote')}</p> : null}
       {!q.data && q.error ? <Problem error={q.error} retry={q.reload} /> : null}
-      {!q.data && q.loading ? <Skeleton rows={6} kind="matrix" /> : null}
+      {!q.data && q.loading ? <Skeleton rows={6} kind="cards" /> : null}
       {q.data && !list.length ? <Empty icon="search" title={t('noJourneys')}><p>{t('noJourneysHint')}</p>{count ? <button type="button" className="button" onClick={() => setSheet(true)}>{t('options')}</button> : null}</Empty> : null}
       {parts.length ? (
         <>
           <button type="button" className="more" disabled={!!more.dir} onClick={() => page('before')}><Icon name="up" size={18} />{t(more.dir === 'before' ? 'loading' : 'earlier')}</button>
           {parts.map((w, i) => (
-            <section key={w.list[0].id} className="matrix" aria-label={`${t('results')}, ${w.day}`}>
-              {w.day !== (parts[i - 1]?.day ?? t('day0')) ? <h2 className="matrix-day">{w.day}</h2> : null}
-              <AxisHead axis={w.axis} />
-              <ol className="matrix-list">
-                {w.list.map((j) => <MatrixRow key={j.id} j={j} axis={w.axis} won={won.get(j)} active={active === j.id} to={href('/reise', { id: j.id, ...(j.legs[0].type === 'walk' ? { von: from } : {}), ...(j.legs.at(-1)!.type === 'walk' ? { nach: to } : {}) })} onOpen={() => keepJourney(j)} />)}
+            <section key={w.list[0].id} className="cx-group" aria-label={`${t('results')}, ${w.day}`}>
+              {i || w.day !== t('day0') ? <h2 className="cx-day">{w.day}</h2> : null}
+              <ol className="cx-list">
+                {w.list.map((j) => <ConnectionCard key={j.id} j={j} won={won.get(j)} active={active === j.id} names={{ from, to }} to={href('/reise', { id: j.id, ...(j.legs[0].type === 'walk' ? { von: from } : {}), ...(j.legs.at(-1)!.type === 'walk' ? { nach: to } : {}) })} onOpen={() => keepJourney(j)} />)}
               </ol>
             </section>
           ))}

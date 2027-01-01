@@ -4,7 +4,7 @@
  */
 import type { Coach, Line } from './types.ts'
 
-export type View = 'out' | 'second' | 'first' | 'business' | 'bistro' | 'bike' | 'family' | 'couchette' | 'cabin'
+export type View = 'out' | 'second' | 'first' | 'business' | 'bistro' | 'bike' | 'family' | 'quiet' | 'couchette' | 'cabin'
 export type Pics = Partial<Record<View, string>>
 export interface Rolling { /** Artikel in der deutschen Wikipedia */ wiki: string; /** Fotos auf Wikimedia Commons: außen und innen */ pics?: Pics; name: string; cars?: number; kmh?: number; maker?: string; since?: number; /** Übliche Reihung, wo sie fest ist */ coaches?: Coach[] }
 const c = (type: string, classes: number[], offers: string[] = []): Coach => ({ type, classes, offers })
@@ -55,7 +55,7 @@ const RULES: Rule[] = [
 ]
 /** Das passende Bild zu einem Wagen */
 export function viewOf(c: Coach, pics: Pics = {}): View | undefined {
-  const want: View[] = c.type === 'restaurant' || c.offers.includes('bistro') ? ['bistro'] : c.offers.includes('business') ? ['business', 'first'] : c.classes.includes(1) ? ['first'] : c.offers.includes('family') && pics.family ? ['family'] : ['second']
+  const want: View[] = c.type === 'restaurant' || c.offers.includes('bistro') ? ['bistro'] : c.offers.includes('business') ? ['business', 'first'] : c.classes.includes(1) ? ['first'] : c.offers.includes('family') && pics.family ? ['family'] : c.offers.includes('quiet') && pics.quiet ? ['quiet'] : ['second']
   return c.type === 'locomotive' ? undefined : want.find((v) => pics[v])
 }
 export function rolling(line: Line, land?: string): Rolling | undefined {

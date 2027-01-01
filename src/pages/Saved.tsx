@@ -1,7 +1,7 @@
 import { useState, useSyncExternalStore } from 'react'
 import type { Journey, TripLeg } from '../../shared/types.ts'
 import { Icon } from '../components/icons.tsx'
-import { trouble } from '../components/Matrix.tsx'
+import { trouble } from '../components/Connection.tsx'
 import { Delay, Empty, IconButton, Segmented, Time, useNow } from '../components/ui.tsx'
 import { useApi } from '../lib/api.ts'
 import { best, clock, day, late, shortName } from '../lib/format.ts'
@@ -69,7 +69,7 @@ export function SavedPage() {
   const past = sorted.filter((s) => over(s, now)).reverse()
   const [tab, setTab] = useState<'plan' | 'done'>(() => lastTab ?? (rides.get().some((r) => !r.gone) && !journeys.some((s) => !over(s, Date.now())) ? 'done' : 'plan'))
   return (
-    <div className="page">
+    <div className="page saved-page">
       <section className="poster is-short"><h1>{t('mine')}</h1></section>
       <div className="gutter">
         <div className="trip-tabs"><Segmented value={tab} label={t('mine')} options={[['plan', t('planned')], ['done', t('ridden')]]} onChange={(v) => { lastTab = v; setTab(v) }} /></div>

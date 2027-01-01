@@ -94,7 +94,7 @@ const cs: Record<Key, string> = {
   hp8t: 'Deset minut obvykle stačí. Aplikace ti řekne další nástupiště. Když je to těsné, zeptej se personálu ve vlaku.', hp9: 'Máš zpoždění?', hp9t: 'Když dorazíš aspoň o 60 minut později, v EU obvykle dostaneš část peněz zpět. Schovej si jízdenku.', mkAll: 'Zajímavosti po cestě',
   mkHint: 'Klepni na i a uvidíš fotky a příběhy.', mkAhead: 'za {n} km', mkPassed: 'za námi',
   privacy4: "Se zapnutými oznámeními si náš server pamatuje jízdu a doručovací adresu tvého zařízení a po příjezdu obojí smaže. Hlášení z vlaku ukládáme bez jména. Co napíšeš do nápadů, může číst AI v EU.",
-  znLoud: "Když je tam hluk",
+  znDrawn: 'Kresba. Volně použitelná fotka zatím neexistuje.', znLoud: "Když je tam hluk",
   mkLeft: "Vlevo ve směru jízdy", mkRight: "Vpravo ve směru jízdy",
 }
 export default cs

@@ -12,13 +12,13 @@ export const unproject = (x: number, y: number): [lon: number, lat: number] => {
   const n = Math.PI - (2 * Math.PI * y) / WORLD
   return [(x / WORLD) * 360 - 180, (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)))]
 }
-function trace(path: Path2D, a: number[], close: boolean) {
+function trace(path: Path2D, a: number[], close: boolean, grid = 1000) {
   let x = 0
   let y = 0
   for (let i = 0; i < a.length; i += 2) {
     x += a[i]
     y += a[i + 1]
-    const [px, py] = project(x / 1000, y / 1000)
+    const [px, py] = project(x / grid, y / grid)
     if (i) path.lineTo(px, py)
     else path.moveTo(px, py)
   }
@@ -34,13 +34,13 @@ export const loadBase = () =>
     for (const r of d.lakes) trace(lakes, r, true)
     return { land, borders: land, lakes, cities: d.cities.map(([name, lon, lat, rank]) => ({ name, x: project(lon, lat)[0], y: project(lon, lat)[1], rank })) }
   }).catch((e) => { base = undefined; throw e }))
-/** 0 sind die Hauptachsen aus echten Laufwegen, 1 bis 3 das übrige Netz, t die langen Tunnel. Siehe scripts/build-axes.py */
+/** 0 sind die Hauptachsen aus echten Laufwegen, 1 bis 3 das übrige Netz, t die langen Tunnel (auf 10 Meter genau). Siehe scripts/build-axes.py */
 export type RailFile = Record<'0' | '1' | '2' | '3', number[][]> & { t: { id: string; name: string; km: number; l: number[] }[] }
 let rail: Promise<{ lines: Path2D[]; /** Erst die ab 12 Kilometern, dann die kürzeren */ tunnels: [Path2D, Path2D] }> | undefined
 export const loadRail = () =>
   (rail ??= fetch(file('rail')).then((r) => r.json()).then((d: RailFile) => {
     const tunnels: [Path2D, Path2D] = [new Path2D(), new Path2D()]
-    for (const k of d.t) trace(tunnels[k.km >= 12 ? 0 : 1], k.l, false)
+    for (const k of d.t) trace(tunnels[k.km >= 12 ? 0 : 1], k.l, false, 10_000)
     return {
       tunnels, lines: (['0', '1', '2', '3'] as const).map((k) => {
         const p = new Path2D()

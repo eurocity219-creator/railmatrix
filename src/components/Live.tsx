@@ -28,7 +28,8 @@ export function doNow(v: LiveView, t: T): { head: string; text?: string } {
   }
 }
 
-function End({ c, m, side, t }: { c: Call; m?: Moment; side: 'from' | 'to'; t: T }) {
+/** Ort und Uhrzeit auf der blauen Karte. Groß steht, was heute gilt. */
+export function End({ c, m, side, t }: { c: Pick<Call, 'name' | 'tz'>; m?: Moment; side: 'from' | 'to'; t: T }) {
   const moved = m?.live && Math.abs(Date.parse(m.live) - Date.parse(m.plan)) >= 60_000
   const later = moved && Date.parse(m.live!) > Date.parse(m.plan)
   return (

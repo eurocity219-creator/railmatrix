@@ -94,7 +94,7 @@ const lv: Record<Key, string> = {
   hp8t: 'Parasti pietiek ar desmit minūtēm. Lietotne pasaka nākamo peronu. Ja laika maz, pajautā vilciena personālam.', hp9: 'Kavēšanās?', hp9t: 'Ja ierodies vismaz 60 minūtes vēlāk, ES parasti saņem daļu naudas atpakaļ. Saglabā biļeti.', mkAll: 'Ceļa skaistākās vietas',
   mkHint: 'Pieskaries i, lai redzētu foto un stāstus.', mkAhead: 'pēc {n} km', mkPassed: 'garām',
   privacy4: "Ja paziņojumi ir ieslēgti, mūsu serveris glabā braucienu un tavas ierīces piegādes adresi un pēc ierašanās dzēš abus. Ziņas no vilciena glabājam bez vārda. To, ko raksti pie idejām, var lasīt MI Eiropas Savienībā.",
-  znLoud: "Ja ir troksnis",
+  znDrawn: 'Zīmējums. Brīvi izmantojama foto vēl nav.', znLoud: "Ja ir troksnis",
   mkLeft: "Pa kreisi braukšanas virzienā", mkRight: "Pa labi braukšanas virzienā",
 }
 export default lv

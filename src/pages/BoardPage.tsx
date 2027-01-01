@@ -29,7 +29,7 @@ function PickStation() {
     go(boardLink(s))
   }
   return (
-    <div className="page">
+    <div className="page board-page is-pick">
       <section className="poster is-short">
         <h1>{t('station')}</h1>
         <button type="button" className="route-field is-alone" onClick={() => setOpen(true)}><Icon name="search" /><span className="route-value is-empty">{t('boardHint')}</span></button>

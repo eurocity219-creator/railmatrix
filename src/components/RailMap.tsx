@@ -169,7 +169,7 @@ export function RailMap({ trains, selected, onSelect, onView, route, start, labe
         if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue
         const big = p.t.id === sel
         const R = big ? 8 : view.k < 3 ? 3.6 : 5
-        const c = color['m-highspeed']
+        const c = color['map-route']
         const lateTrain = p.t.live && p.t.delay >= 1
         g.beginPath()
         g.arc(x, y, R + (big ? 3 : 1.6), 0, 7)

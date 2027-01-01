@@ -7,7 +7,7 @@ Reisende am Bahnsteig (iPhone, eine Hand, wenig Zeit) und Leute, die es genau wi
 
 ## Kernfunktionen
 1. **Verbindungssuche** von Tür zu Tür oder Bahnhof zu Bahnhof, mit Via, Verkehrsmitteln, Umstiegen, Umsteigezeit, Rollstuhl, Rad, ohne Reservierungspflicht.
-2. **Matrix-Ansicht:** Alle Verbindungen liegen auf derselben Zeitachse. Man sieht auf einen Blick, welche früher ankommt, wo man wartet und was sich verschiebt. Das ist das Erkennungszeichen der App.
+2. **Verbindungskarten:** Eine Karte je Verbindung, aufgebaut wie eine Flugkarte: links groß die Abfahrt, rechts die Ankunft, dazwischen Dauer und Umstiege, darunter Zug und Gleis. Fernverkehr ist rot, Nahverkehr blau. (Die frühere Matrix mit Zeitachse war nicht verständlich und ist seit 1. Jänner 2027 weg.)
 3. **Verbindungsdetail** mit Anschlussprüfung (hält, knapp, verpasst), Alternativen und Merken.
 4. **Zugdetail:** Zuglauf mit Soll und Ist, Verspätungslinie, "Warum?", Herkunft und Wende, nächste Fahrt, Fotos, Wagenreihung (CH, BE, FI echt, sonst üblich), Wahrzeichen an der Strecke, Meldungen, Gegenprüfung der Quellen.
 5. **Abfahrt und Ankunft** jedes Bahnhofs. Abfahrt blau, Ankunft weiß.
