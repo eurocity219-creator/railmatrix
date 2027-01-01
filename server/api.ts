@@ -11,7 +11,7 @@ import { crowdOf } from './crowd.ts'
 import { ideas } from './ideas.ts'
 import { liveCard } from '../shared/live.ts'
 import { photo } from './photo.ts'
-import { proof } from './proof.ts'
+import { findBetter, proof } from './proof.ts'
 import { reach } from './reach.ts'
 import {
   type Backend, mergeTwins, modesFor, notices, RAIL, tidy, toJourney, toLine, toMapTrain, toRow, toStation, toTrip, transitous,
@@ -107,6 +107,7 @@ export async function handle(url: URL, demo: () => Promise<Backend>): Promise<Ap
         // Prüfbericht zu unseren eigenen Texten, siehe shared/checked.ts
         const what = q.get('what') === 'marks' ? 'marks' : 'places'
         const from = num(q.get('from'), 0, 2000) ?? 0
+        if (q.get('what') === 'better') return ok(await findBetter(from, 18), 60)
         return ok(await remember(`proof:${what}:${from}`, 21_600, () => proof(what, from, 60)), 21_600)
       }
       case 'reach': {
