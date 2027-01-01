@@ -498,7 +498,7 @@ button.link { text-decoration: underline; text-underline-offset: 3px; font-weigh
 
 /* ---------- Höhepunkte ---------- */
 .mark-cards { display: flex; gap: 12px; margin: 12px calc(var(--gutter) * -1) 0; padding: 0 var(--gutter) 8px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: var(--gutter); scrollbar-width: none; } .mark-cards::-webkit-scrollbar { display: none; }
-.mark-side { color: var(--accent); font-weight: 700; } .mark-cards small.mark-side { color: var(--accent); } .idea-wiki { font-size: 16px; } .idea-wiki span { color: var(--muted); white-space: nowrap; }
+.mark-side { color: var(--accent); font-weight: 700; } p.mark-side { margin-bottom: 8px; } .mark-cards small.mark-side { color: var(--accent); } .idea-wiki { font-size: 16px; } .idea-wiki span { color: var(--muted); white-space: nowrap; }
 .mark-cards li { flex: 0 0 178px; scroll-snap-align: start; } .mark-cards button { display: block; width: 100%; } .mark-cards b { display: block; margin-top: 7px; line-height: 1.2; } .mark-cards small { font-size: 14px; color: var(--muted); line-height: 1.25; display: block; } .mark-cards .is-past { opacity: .6; }
 .mark-photo { position: relative; display: grid; place-items: center; aspect-ratio: 3 / 2; border-radius: 10px; overflow: hidden; background: #0a6b4f; color: #fff; } .mark-photo.is-tunnel, .mark-photo.is-bridge { background: #003399; } .mark-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .mark-photo > i, .idea-photo > i { position: absolute; right: 7px; top: 7px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: rgb(255 255 255 / 92%); color: #003399; }

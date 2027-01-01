@@ -85,7 +85,7 @@ export function TrainLook({ trip, formation }: { trip: Trip; formation?: Formati
         <ol className="coaches">
           {coaches.map((c, i) => (
             <li key={i} className={`coach${c.classes.includes(1) ? ' is-first' : ''}${isLoco(c) ? ' is-loco' : ''}${c.closed ? ' is-closed' : ''}${i === 0 ? ' is-head' : ''}${i === coaches.length - 1 ? ' is-tail' : ''}`}>
-              <button type="button" onClick={() => setOpen(i)} aria-label={[isLoco(c) ? t('wagonLoco') : t('wagon', { n: c.number ?? i + 1 }), ...c.classes.map((k) => t(k === 1 ? 'class1' : 'class2')), ...offers(c, t)].join(', ')}>
+              <button type="button" onClick={() => setOpen(i)} aria-label={[isLoco(c) ? t('wagonLoco') : c.number && t('wagon', { n: c.number }), ...c.classes.map((k) => t(k === 1 ? 'class1' : 'class2')), ...offers(c, t)].filter(Boolean).join(', ')}>
                 <small>{c.sector && c.sector !== coaches[i - 1]?.sector ? c.sector : '\u00a0'}</small>
                 <span>{isLoco(c) ? <Icon name="train" size={18} /> : c.type === 'restaurant' ? <Icon name="food" size={18} /> : c.classes.join('/') || '•'}</span>
                 {coaches.some((x) => x.number) ? <b>{c.number ?? '\u00a0'}</b> : null}
@@ -105,7 +105,7 @@ function CoachSheet({ c, n, typical, shot, name, onClose, t }: { c: Coach; n: nu
   const list = offers(c, t)
   const facts = [c.classes.map((k) => t(k === 1 ? 'class1' : 'class2')).join(', '), c.sector && `${t('sector')} ${c.sector}`, c.model, c.length && t('meter', { n: c.length }), c.id && t('vehicleId', { s: c.id })].filter(Boolean)
   return (
-    <Sheet title={isLoco(c) ? t('wagonLoco') : t('wagon', { n: c.number ?? n })} onClose={onClose}>
+    <Sheet title={isLoco(c) ? t('wagonLoco') : c.number ? t('wagon', { n: c.number }) : c.classes.map((k) => t(k === 1 ? 'class1' : 'class2')).join(', ') || t('wagon', { n })} onClose={onClose}>
       {shot ? <Picture shot={shot} alt={name} /> : null}
       <p className="coach-facts">{facts.join(', ')}{c.closed ? <b className="is-bad"> {t('closed')}</b> : null}</p>
       {typical ? <p className="block-sub">{t('wagonTypical')}</p> : null}

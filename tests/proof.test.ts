@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { other } from '../server/photo.ts'
 import { bare, lacking, namesLength } from '../server/proof.ts'
 import { KM_OPEN, MARK_OK, NO_SOURCE, PLACE_OK, SPOT, YEAR_OPEN } from '../shared/checked.ts'
 import { ALL_MARKS, distance, LANDMARKS, passing, sideOf } from '../shared/landmarks.ts'
@@ -62,5 +63,13 @@ describe('Links oder rechts', () => {
     const side = (p: [number, number][]) => passing(p).find((h) => h.mark.id === 'woerthersee')?.side
     expect(side(way)).toBe('left')
     expect(side([...way].reverse())).toBe('right')
+  })
+})
+
+describe('Foto aus dem Artikel', () => {
+  const info = (x = {}) => [{ thumburl: 'https://upload.wikimedia.org/a.jpg', mime: 'image/jpeg', width: 2000, extmetadata: { LicenseShortName: { value: 'CC BY-SA 4.0' } }, ...x }]
+  it('nimmt ein Foto mit dem Namen, keine Karte und nichts Fremdes', () => {
+    expect(other('Stift Melk', [{ title: 'Datei:Karte Melk.jpg', imageinfo: info() }, { title: 'Datei:Papst.jpg', imageinfo: info() }])).toBeNull()
+    expect(other('Stift Melk', [{ title: 'Datei:Papst.jpg', imageinfo: info() }, { title: 'Datei:Melk Abbey.jpg', imageinfo: info({ thumburl: 'https://upload.wikimedia.org/melk.jpg' }) }])?.image).toBe('https://upload.wikimedia.org/melk.jpg')
   })
 })

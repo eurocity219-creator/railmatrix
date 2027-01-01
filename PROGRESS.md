@@ -51,3 +51,12 @@
 **Ruhe und Familie, 31. Dezember.** Ruhezone und Familienbereich bei ÖBB, DB, SBB, ČD, SNCF, Trenitalia, PKP, NS, Renfe, DSB, SJ, LNER und RegioJet, je mit Quelle. Bei der WESTbahn fand sich keine verlässliche Angabe, darum steht dort nichts. Dabei behoben:
 - Die übliche Reihung des Railjets zeigte Rollstuhlplätze am falschen Wagen und die Ruhezone nur in der 1. Klasse.
 - Über den Brenner fährt der neue Railjet. Dort standen Foto und Reihung des alten.
+
+**Texte geprüft, 1. Jänner 2027.** Die Sätze zu 481 Orten und 242 Wahrzeichen stammten aus dem Wissen der KI. Jetzt vergleicht `/api/proof` Namen, Zahlen und Superlative mit dem Wikipedia-Artikel.
+- Belegt und weiter gezeigt: 331 Ortstexte und 83 Texte zu Wahrzeichen. Überall sonst steht der Anfang des Artikels.
+- 39 Artikel waren falsch zugeordnet, deshalb fehlten dort Bild und Text. Behoben.
+- Alle praktischen Tipps (Gehzeiten, „das Schiff wartet“) sind weg. Die Reisewarnung zur Ukraine bleibt.
+- Der Mala-Rijeka-Viadukt lag fast 10 km falsch, 16 weitere Brücken lagen ein Stück daneben. Jetzt gilt die Koordinate des Artikels.
+- Neu: „Links in Fahrtrichtung“, aus Strecke und Koordinate berechnet. An drei Zügen mit der Landkarte verglichen.
+- Grenze der Prüfung: Sie findet falsche Namen und Zahlen, aber keinen falschen Zusammenhang zwischen richtigen Wörtern.
+
