@@ -11,7 +11,7 @@ export const MORE: Landmark[] = [
   P('gasteinertal', 'Gasteinertal', 'view', [13.133, 47.115], undefined, 'Die Tauernbahn läuft hoch am Hang, unten liegt Bad Gastein mit seinen alten Hotels.', 'The Tauern line runs high on the slope above Bad Gastein and its old hotels.', 'Gasteinertal', { z: 8 }),
   P('kalterinne', 'Kalte-Rinne-Viadukt', 'bridge', [15.815, 47.650], 1854, 'Zweistöckiger Viadukt der Semmeringbahn bei Breitenstein, im Bogen befahren.', 'Two-tier viaduct of the Semmering line near Breitenstein, taken on a curve.', 'Kalte-Rinne-Viadukt', { z: 8 }),
   P('hohenwerfen', 'Burg Hohenwerfen', 'view', [13.191, 47.480], undefined, 'Burg auf einem Felskegel direkt über dem Salzachtal bei Werfen.', 'Castle on a rocky cone right above the Salzach valley at Werfen.', 'Burg Hohenwerfen', { z: 7 }),
-  P('zellersee', 'Zeller See', 'view', [12.797, 47.325], undefined, 'In Zell am See fährt der Zug unmittelbar am Seeufer entlang.', 'At Zell am See the train runs right along the lake shore.', 'Zeller See', { z: 8 }),
+  P('zellersee', 'Zeller See', 'view', [12.797, 47.325], undefined, 'In Zell am See fährt der Zug unmittelbar am Seeufer entlang.', 'At Zell am See the train runs right along the lake shore.', 'Zell am See', { z: 8 }),
   P('hallstatt', 'Hallstatt', 'view', [13.662, 47.561], undefined, 'Vom Bahnhof Hallstatt blickt man über den See auf den Ort, hinüber fährt ein Schiff.', 'From Hallstatt station you look across the lake to the village; a boat takes you over.', 'Hallstatt', { z: 6 }),
   P('traunsee', 'Traunsee', 'view', [13.789, 47.846], undefined, 'Die Salzkammergutbahn folgt dem Westufer, gegenüber steht der Traunstein.', 'The Salzkammergut line follows the west shore, facing the Traunstein mountain.', 'Traunsee', { z: 8 }),
   P('kufstein', 'Festung Kufstein', 'view', [12.167, 47.583], undefined, 'Die Festung steht gleich neben dem Bahnhof Kufstein jenseits des Inns.', 'The fortress stands across the river Inn, right by Kufstein station.', 'Festung Kufstein', { z: 8 }),
@@ -23,7 +23,7 @@ export const MORE: Landmark[] = [
   P('bregenz', 'Bodensee bei Bregenz', 'view', [9.739, 47.503], undefined, 'Zwischen Lochau und Bregenz fährt der Zug direkt am Ufer des Bodensees.', 'Between Lochau and Bregenz the train runs right along Lake Constance.', 'Bodensee', { z: 8 }),
   P('goesing', 'Ötscherblick bei Gösing', 'view', [15.283, 47.887], undefined, 'Die Mariazellerbahn gibt bei Gösing den Blick auf den Ötscher frei.', 'At Gösing the Mariazell railway opens up a view of the Ötscher mountain.', 'Mariazellerbahn', { z: 8 }),
   P('schneebergbahn', 'Schneebergbahn', 'line', [15.912, 47.787], 1897, 'Zahnradbahn von Puchberg auf den Schneeberg.', 'Rack railway from Puchberg up the Schneeberg.', 'Schneebergbahn', { z: 8 }),
-  P('schlossberg', 'Grazer Schloßberg', 'view', [15.417, 47.072], undefined, 'Östlich vom Grazer Hauptbahnhof sieht man den Hügel mit dem Uhrturm.', 'East of Graz main station you see the hill with its clock tower.', 'Schloßberg (Graz)', { z: 9 }),
+  P('schlossberg', 'Grazer Schloßberg', 'view', [15.417, 47.072], undefined, 'Östlich vom Grazer Hauptbahnhof sieht man den Hügel mit dem Uhrturm.', 'East of Graz main station you see the hill with its clock tower.', 'Grazer Schloßberg', { z: 9 }),
   // CH
   P('lavaux', 'Weinterrassen Lavaux', 'view', [6.779, 46.475], undefined, 'Zwischen Lausanne und Vevey Rebterrassen oben, Genfersee unten. UNESCO-Welterbe.', 'Between Lausanne and Vevey: vine terraces above, Lake Geneva below. UNESCO site.', 'Lavaux', { z: 6 }),
   P('chillon', 'Schloss Chillon', 'view', [6.927, 46.414], undefined, 'Wasserschloss am Genfersee, direkt unter der Strecke zwischen Montreux und Villeneuve.', 'Lake castle just below the line between Montreux and Villeneuve.', 'Schloss Chillon', { z: 6 }),
@@ -32,7 +32,7 @@ export const MORE: Landmark[] = [
   P('thunersee', 'Thunersee und Schloss Spiez', 'view', [7.680, 46.687], undefined, 'Bei Spiez Blick auf See, Schloss und die Berner Alpen.', 'At Spiez you see the lake, the castle and the Bernese Alps.', 'Thunersee', { z: 8 }),
   P('bietschtal', 'Bietschtalbrücke', 'bridge', [7.843, 46.311], 1913, 'Stahlbogen über eine wilde Schlucht auf der Lötschberg-Südrampe.', 'Steel arch over a wild gorge on the southern ramp of the Lötschberg line.', 'Bietschtalbrücke', { z: 8 }),
   P('wiesen', 'Wiesener Viadukt', 'bridge', [9.714, 46.701], 1909, 'Steinviadukt über das Landwassertal zwischen Filisur und Davos.', 'Stone viaduct over the Landwasser valley between Filisur and Davos.', 'Wiesener Viadukt', { z: 8 }),
-  P('solis', 'Solisviadukt', 'bridge', [9.533, 46.680], 1902, 'Hoher Steinviadukt über die Albulaschlucht zwischen Thusis und Tiefencastel.', 'Tall stone viaduct over the Albula gorge between Thusis and Tiefencastel.', 'Solisviadukt', { z: 9 }),
+  P('solis', 'Solisviadukt', 'bridge', [9.533, 46.680], 1902, 'Hoher Steinviadukt über die Albulaschlucht zwischen Thusis und Tiefencastel.', 'Tall stone viaduct over the Albula gorge between Thusis and Tiefencastel.', 'Soliser Viadukt', { z: 9 }),
   P('langwies', 'Langwieser Viadukt', 'bridge', [9.706, 46.819], 1914, 'Großer Betonbogen auf der Strecke von Chur nach Arosa.', 'Large concrete arch on the line from Chur to Arosa.', 'Langwieser Viadukt', { z: 8 }),
   P('ruinaulta', 'Rheinschlucht Ruinaulta', 'view', [9.339, 46.818], undefined, 'Zwischen Reichenau und Ilanz fährt der Zug zwischen weißen Felswänden am Vorderrhein.', 'Between Reichenau and Ilanz the train runs between white cliffs along the Rhine.', 'Ruinaulta', { z: 6 }),
   P('oberalp', 'Oberalppass', 'pass', [8.671, 46.659], undefined, 'Scheitel des Glacier Express auf gut 2000 m, neben dem Oberalpsee.', 'Summit of the Glacier Express at just over 2000 m, beside the Oberalp lake.', 'Oberalppass', { z: 8 }),
@@ -46,7 +46,7 @@ export const MORE: Landmark[] = [
   P('aarburg', 'Festung Aarburg', 'view', [7.901, 47.321], undefined, 'Lange Festung auf einem Felsen über der Aare, neben der Strecke bei Olten.', 'Long fortress on a rock above the river Aare, beside the line near Olten.', 'Festung Aarburg', { z: 9 }),
   P('grandfey', 'Grandfey-Viadukt', 'bridge', [7.160, 46.823], undefined, 'Hoher Viadukt über die Saane nördlich von Freiburg.', 'High viaduct over the Sarine just north of Fribourg.', 'Grandfey-Viadukt', { z: 9 }),
   // DE
-  P('enzviadukt', 'Enzviadukt Bietigheim', 'bridge', [9.134, 48.954], 1853, 'Langer Steinviadukt über das Enztal gleich beim Bahnhof Bietigheim.', 'Long stone viaduct over the Enz valley next to Bietigheim station.', 'Enz', { z: 8 }),
+  P('enzviadukt', 'Enzviadukt Bietigheim', 'bridge', [9.134, 48.954], 1853, 'Langer Steinviadukt über das Enztal gleich beim Bahnhof Bietigheim.', 'Long stone viaduct over the Enz valley next to Bietigheim station.', 'Bietigheimer Eisenbahnviadukt', { z: 8 }),
   P('fehmarnsund', 'Fehmarnsundbrücke', 'bridge', [11.111, 54.405], 1963, 'Der große Bogen verbindet Fehmarn mit dem Festland, der Kleiderbügel genannt.', 'The big arch links Fehmarn to the mainland; locals call it the coat hanger.', 'Fehmarnsundbrücke', { z: 8 }),
   P('dresden', 'Dresdner Altstadt', 'view', [13.733, 51.061], undefined, 'Von der Marienbrücke über die Elbe sieht man Hofkirche, Semperoper und Frauenkirche.', 'From the Marien Bridge over the Elbe you see the old town skyline.', 'Dresden', { z: 7 }),
   P('loreley', 'Loreley', 'view', [7.728, 50.140], undefined, 'Der Schieferfelsen ragt an der engsten Rheinstelle bei St. Goarshausen auf.', 'The slate rock rises at the narrowest bend of the Rhine near St. Goarshausen.', 'Loreley', { z: 6 }),
@@ -55,7 +55,7 @@ export const MORE: Landmark[] = [
   P('muengsten', 'Müngstener Brücke', 'bridge', [7.133, 51.160], 1897, '107 m hoher Stahlbogen über die Wupper zwischen Solingen und Remscheid.', 'Steel arch 107 m above the Wupper between Solingen and Remscheid.', 'Müngstener Brücke', { z: 7 }),
   P('starnbergersee', 'Starnberger See', 'view', [11.305, 47.963], undefined, 'Bei Possenhofen fährt die Bahn am Westufer, bei klarem Wetter mit Alpenblick.', 'At Possenhofen the line runs along the west shore, with Alpine views on clear days.', 'Starnberger See', { z: 9 }),
   P('zugspitzbahn', 'Bayerische Zugspitzbahn', 'line', [11.022, 47.476], 1930, 'Zahnradbahn von Garmisch über Grainau auf die Zugspitze.', 'Rack railway from Garmisch via Grainau up the Zugspitze.', 'Bayerische Zugspitzbahn', { z: 8 }),
-  P('ravenna', 'Ravennaviadukt', 'bridge', [8.073, 47.925], undefined, 'Steinviadukt der Höllentalbahn im Schwarzwald, zwischen Tunneln.', 'Stone viaduct on the Höllental line in the Black Forest, between tunnels.', 'Ravennaviadukt', { z: 8 }),
+  P('ravenna', 'Ravennaviadukt', 'bridge', [8.073, 47.925], undefined, 'Steinviadukt der Höllentalbahn im Schwarzwald, zwischen Tunneln.', 'Stone viaduct on the Höllental line in the Black Forest, between tunnels.', 'Ravennabrücke', { z: 8 }),
   P('altmuehltal', 'Altmühltal', 'view', [11.075, 48.871], undefined, 'Helle Jurafelsen und Wacholderhänge entlang der Strecke bei Dollnstein.', 'Pale limestone rocks and juniper slopes along the line near Dollnstein.', 'Naturpark Altmühltal', { z: 9 }),
   P('wartburg', 'Wartburg', 'view', [10.310, 50.977], undefined, 'Die Burg liegt auf dem Berg südlich von Eisenach. UNESCO-Welterbe.', 'The castle sits on the hill south of Eisenach. A UNESCO World Heritage site.', 'Wartburg', { z: 7 }),
   P('marburg', 'Marburger Schloss', 'view', [8.773, 50.810], undefined, 'Das Schloss thront über der Altstadt, vom Bahnhof Richtung Süden gut zu sehen.', 'The castle crowns the old town and is easy to see from the line.', 'Landgrafenschloss Marburg', { z: 9 }),
@@ -76,7 +76,7 @@ export const MORE: Landmark[] = [
   P('trasimeno', 'Trasimenischer See', 'view', [12.137, 43.186], undefined, 'Bei Passignano fährt der Zug am Nordufer des Sees entlang.', 'At Passignano the train runs along the north shore of the lake.', 'Trasimenischer See', { z: 8 }),
   P('messina', 'Straße von Messina', 'view', [15.636, 38.219], undefined, 'In Villa San Giovanni sieht man Sizilien, Züge setzen per Fähre über.', 'At Villa San Giovanni you see Sicily; some trains cross by ferry.', 'Straße von Messina', { z: 7 }),
   P('taormina', 'Küste bei Taormina', 'view', [15.282, 37.827], undefined, 'Meer auf der einen Seite, Taormina oben am Hang und bei klarer Sicht der Ätna.', 'Sea on one side, Taormina up the hill and Etna when the sky is clear.', 'Taormina', { z: 8 }),
-  P('assisi', 'Assisi', 'view', [12.603, 43.061], undefined, 'Die Basilika San Francesco leuchtet oben am Hang über dem Bahnhof.', 'The basilica of St Francis stands out on the hillside above the station.', 'Basilika San Francesco (Assisi)', { z: 8 }),
+  P('assisi', 'Assisi', 'view', [12.603, 43.061], undefined, 'Die Basilika San Francesco leuchtet oben am Hang über dem Bahnhof.', 'The basilica of St Francis stands out on the hillside above the station.', 'Basilika San Francesco', { z: 8 }),
   P('sacra', 'Sacra di San Michele', 'view', [7.358, 45.100], undefined, 'Abtei auf einem Berggipfel über dem Susatal.', 'Abbey on a mountain top above the Susa valley.', 'Sacra di San Michele', { z: 8 }),
   P('fortbard', 'Fort Bard', 'view', [7.747, 45.606], undefined, 'Die Festung sperrt das enge Aostatal direkt über der Bahn.', 'The fortress blocks the narrow Aosta valley right above the line.', 'Festung von Bard', { z: 9 }),
   P('cefalu', 'Cefalù', 'view', [14.018, 38.034], undefined, 'Dom und großer Felsen am Meer an der Nordküste Siziliens.', 'Cathedral and huge rock by the sea on the north coast of Sicily.', 'Cefalù', { z: 8 }),
@@ -85,18 +85,18 @@ export const MORE: Landmark[] = [
   P('chaumont', 'Viadukt von Chaumont', 'bridge', [5.130, 48.109], 1857, 'Dreistöckiger Steinviadukt über das Suizetal westlich von Chaumont.', 'Three-tier stone viaduct over the Suize valley just west of Chaumont.', 'Viadukt von Chaumont', { z: 8 }),
   P('morlaix', 'Viadukt von Morlaix', 'bridge', [-3.827, 48.578], 1865, 'Der Zug überquert die Stadt Morlaix hoch über den Dächern.', 'The train crosses the town of Morlaix high above the roofs.', 'Morlaix', { z: 8 }),
   P('collioure', 'Côte Vermeille bei Collioure', 'view', [3.080, 42.525], undefined, 'Zwischen Perpignan und Cerbère Weinberge, Buchten und das Mittelmeer.', 'Between Perpignan and Cerbère: vineyards, coves and the Mediterranean.', 'Collioure', { z: 8 }),
-  P('esterel', 'Esterel-Küste', 'view', [6.886, 43.437], undefined, 'Rote Felsen und blaues Meer zwischen Saint-Raphaël und Cannes.', 'Red rocks and blue sea between Saint-Raphaël and Cannes.', 'Cannes', { z: 7 }),
+  P('esterel', 'Esterel-Küste', 'view', [6.886, 43.437], undefined, 'Rote Felsen und blaues Meer zwischen Saint-Raphaël und Cannes.', 'Red rocks and blue sea between Saint-Raphaël and Cannes.', 'Esterel (Gebirge)', { z: 7 }),
   P('villefranche', 'Bucht von Villefranche', 'view', [7.311, 43.704], undefined, 'Zwischen Nizza und Monaco öffnet sich auf der Meerseite die Bucht.', 'Between Nice and Monaco the bay opens up on the sea side.', 'Villefranche-sur-Mer', { z: 7 }),
   P('bages', 'Lagunen bei Narbonne', 'view', [2.995, 43.095], undefined, 'Zwischen Narbonne und Perpignan fährt der Zug mitten durch die Strandseen.', 'Between Narbonne and Perpignan the train runs through the coastal lagoons.', 'Étang de Bages et de Sigean', { z: 8 }),
-  P('carcassonne', 'Cité von Carcassonne', 'view', [2.366, 43.216], undefined, 'Die Türme der Festungsstadt stehen südlich der Strecke. UNESCO-Welterbe.', 'The towers of the walled city stand south of the line. A UNESCO site.', 'Carcassonne', { z: 7 }),
-  P('cize', 'Viadukt von Cize-Bolozon', 'bridge', [5.472, 46.196], undefined, 'Zweistöckiger Viadukt über den Ain auf dem Weg Bourg-en-Bresse–Genf.', 'Two-tier viaduct over the Ain between Bourg-en-Bresse and Geneva.', 'Bolozon', { z: 9 }),
+  P('carcassonne', 'Cité von Carcassonne', 'view', [2.366, 43.216], undefined, 'Die Türme der Festungsstadt stehen südlich der Strecke. UNESCO-Welterbe.', 'The towers of the walled city stand south of the line. A UNESCO site.', 'Cité von Carcassonne', { z: 7 }),
+  P('cize', 'Viadukt von Cize-Bolozon', 'bridge', [5.472, 46.196], undefined, 'Zweistöckiger Viadukt über den Ain auf dem Weg Bourg-en-Bresse–Genf.', 'Two-tier viaduct over the Ain between Bourg-en-Bresse and Geneva.', 'Cize-Bolozon-Viadukt', { z: 9 }),
   P('bourget', 'Lac du Bourget', 'view', [5.888, 45.723], undefined, 'Vor Aix-les-Bains fährt der Zug direkt am Ostufer des Sees.', 'Near Aix-les-Bains the train runs right along the east shore of the lake.', 'Lac du Bourget', { z: 8 }),
   P('montblanc', 'Mont Blanc', 'view', [6.873, 45.922], undefined, 'Bei Chamonix ragt der höchste Berg der Alpen südlich über dem Tal auf.', 'At Chamonix the highest mountain of the Alps towers south of the valley.', 'Mont Blanc', { z: 7 }),
   P('avignon', 'Papstpalast Avignon', 'view', [4.806, 43.943], undefined, 'Stadtmauer beim Bahnhof Avignon Centre, dahinter der Papstpalast.', 'City walls at Avignon Centre station, with the Palace of the Popes beyond.', 'Papstpalast (Avignon)', { z: 8 }),
   P('tarascon', 'Schloss Tarascon', 'view', [4.655, 43.804], undefined, 'Wuchtige Burg am Rhôneufer neben der Bahnbrücke.', 'Massive castle on the bank of the Rhône beside the rail bridge.', 'Schloss Tarascon', { z: 9 }),
   // ES
   P('montserrat', 'Montserrat', 'view', [1.843, 41.610], undefined, 'Der zackige Felsenberg mit dem Kloster steht über dem Bahnhof Monistrol.', 'The jagged mountain with its monastery rises above Monistrol station.', 'Montserrat (Berg)', { z: 7 }),
-  P('garraf', 'Garraf-Küste', 'view', [1.900, 41.253], undefined, 'Zwischen Barcelona und Sitges fährt der Zug über Klippen am Meer, mit Tunneln.', 'Between Barcelona and Sitges the train runs along sea cliffs and through tunnels.', 'Garraf-Massiv', { z: 8 }),
+  P('garraf', 'Garraf-Küste', 'view', [1.900, 41.253], undefined, 'Zwischen Barcelona und Sitges fährt der Zug über Klippen am Meer, mit Tunneln.', 'Between Barcelona and Sitges the train runs along sea cliffs and through tunnels.', 'Garraf (Gebirge)', { z: 8 }),
   P('avila', 'Stadtmauer von Ávila', 'view', [-4.690, 40.659], undefined, 'Die vollständig erhaltene Stadtmauer liegt westlich des Bahnhofs.', 'The complete medieval town walls lie west of the station.', 'Ávila', { z: 7 }),
   P('toledo', 'Bahnhof Toledo', 'view', [-4.011, 39.862], undefined, 'Bahnhof im Neo-Mudéjar-Stil mit Uhrturm, Kacheln und Holzdecke.', 'Neo-Mudéjar station with a clock tower, tiles and a wooden ceiling.', 'Bahnhof Toledo', { z: 8 }),
   P('despenaperros', 'Despeñaperros', 'pass', [-3.510, 38.390], undefined, 'Felsschlucht als Tor nach Andalusien in der Sierra Morena.', 'Rocky gorge in the Sierra Morena, the gateway to Andalusia.', 'Despeñaperros', { z: 8 }),
@@ -107,7 +107,7 @@ export const MORE: Landmark[] = [
   P('douro', 'Douro-Tal', 'view', [-7.547, 41.190], undefined, 'Ab Régua fährt die Douro-Linie am Fluss zwischen Weinterrassen. UNESCO-Welterbe.', 'From Régua the Douro line follows the river between vine terraces. UNESCO site.', 'Alto Douro', { z: 6 }),
   P('mariapia', 'Ponte Maria Pia', 'bridge', [-8.597, 41.140], 1877, 'Eiserner Bogen von Eiffels Firma, neben der heutigen Bahnbrücke in Porto.', 'Iron arch by Eiffel\'s company, next to today\'s rail bridge in Porto.', 'Ponte Maria Pia', { z: 8 }),
   P('saobento', 'Bahnhof São Bento', 'view', [-8.610, 41.146], undefined, 'Die Halle ist mit rund 20.000 bemalten Kacheln geschmückt.', 'The hall is decorated with about 20,000 painted tiles.', 'Bahnhof Porto São Bento', { z: 7 }),
-  P('almourol', 'Castelo de Almourol', 'view', [-8.384, 39.462], undefined, 'Burg auf einer Felsinsel im Tejo, direkt neben der Bahn.', 'Castle on a rocky island in the Tagus, right beside the line.', 'Castelo de Almourol', { z: 8 }),
+  P('almourol', 'Castelo de Almourol', 'view', [-8.384, 39.462], undefined, 'Burg auf einer Felsinsel im Tejo, direkt neben der Bahn.', 'Castle on a rocky island in the Tagus, right beside the line.', 'Almourol', { z: 8 }),
   P('ponte25', 'Ponte 25 de Abril', 'bridge', [-9.177, 38.690], 1966, 'Hängebrücke über den Tejo in Lissabon, die Züge fahren unter der Autobahn.', 'Suspension bridge over the Tagus in Lisbon; trains run below the road deck.', 'Ponte 25 de Abril', { z: 6 }),
   // GB
   P('ribblehead', 'Ribblehead-Viadukt', 'bridge', [-2.370, 54.210], undefined, '24 Bögen im Moor der Yorkshire Dales auf der Strecke Settle–Carlisle.', '24 arches across the Yorkshire Dales moorland on the Settle–Carlisle line.', 'Ribblehead-Viadukt', { z: 7 }),
@@ -120,16 +120,16 @@ export const MORE: Landmark[] = [
   P('barmouth', 'Barmouth-Viadukt', 'bridge', [-4.045, 52.716], 1867, 'Lange Holzbrücke über die Mündung des Mawddach in Wales.', 'Long timber viaduct across the Mawddach estuary in Wales.', 'Barmouth', { z: 8 }),
   P('tyne', 'Tyne-Brücken Newcastle', 'view', [-1.608, 54.967], undefined, 'Beim Überqueren des Tyne sieht man die berühmte Bogenbrücke.', 'Crossing the Tyne you see the famous arched road bridge alongside.', 'Tyne Bridge', { z: 8 }),
   P('stmichael', 'St Michael’s Mount', 'view', [-5.480, 50.127], undefined, 'Kurz vor Penzance liegt die Gezeiteninsel mit Burg in der Bucht.', 'Just before Penzance the tidal island with its castle sits in the bay.', 'St Michael’s Mount', { z: 8 }),
-  P('drumochter', 'Pass of Drumochter', 'pass', [-4.235, 56.860], undefined, 'Höchster Punkt des britischen Schienennetzes, zwischen Perth und Inverness.', 'Highest point of the British rail network, between Perth and Inverness.', 'Grampian Mountains', { z: 9 }),
+  P('drumochter', 'Pass of Drumochter', 'pass', [-4.235, 56.860], undefined, 'Höchster Punkt des britischen Schienennetzes, zwischen Perth und Inverness.', 'Highest point of the British rail network, between Perth and Inverness.', 'Pass of Drumochter', { z: 9 }),
   // IE
   P('brayhead', 'Bray Head', 'view', [-6.080, 53.188], undefined, 'Zwischen Bray und Greystones läuft die Bahn in den Klippen über der Irischen See.', 'Between Bray and Greystones the line runs along cliffs above the Irish Sea.', 'Bray Head', { z: 8 }),
-  P('boyne', 'Boyne-Viadukt', 'bridge', [-6.336, 53.715], 1855, 'Hoher Viadukt über den Fluss Boyne in Drogheda.', 'High viaduct over the river Boyne at Drogheda.', 'Drogheda', { z: 9 }),
-  P('killiney', 'Killiney Bay', 'view', [-6.105, 53.262], undefined, 'Südlich von Dalkey öffnet sich seewärts die weite Bucht.', 'South of Dalkey the wide bay opens up on the seaward side.', 'Killiney', { z: 8 }),
+  P('boyne', 'Boyne-Viadukt', 'bridge', [-6.336, 53.715], 1855, 'Hoher Viadukt über den Fluss Boyne in Drogheda.', 'High viaduct over the river Boyne at Drogheda.', 'Boyne Viaduct', { z: 9 }),
+  P('killiney', 'Killiney Bay', 'view', [-6.105, 53.262], undefined, 'Südlich von Dalkey öffnet sich seewärts die weite Bucht.', 'South of Dalkey the wide bay opens up on the seaward side.', 'Killiney Hill', { z: 8 }),
   // NL
   P('moerdijk', 'Moerdijkbrücke', 'bridge', [4.638, 51.703], undefined, 'Lange Brücke über das Hollands Diep zwischen Dordrecht und Breda.', 'Long bridge over the Hollands Diep between Dordrecht and Breda.', 'Moerdijkbrücke', { z: 8 }),
   P('zaanse', 'Zaanse Schans', 'view', [4.808, 52.473], undefined, 'Bei Zaandijk sieht man die Windmühlen am Ufer der Zaan.', 'Near Zaandijk you see the windmills on the bank of the river Zaan.', 'Zaanse Schans', { z: 7 }),
   P('amsterdamcs', 'Bahnhof Amsterdam Centraal', 'view', [4.900, 52.379], 1889, 'Backsteinpalast auf künstlichen Inseln, hinten liegt das Wasser des IJ.', 'Brick palace of a station on artificial islands, with the IJ waterfront behind.', 'Bahnhof Amsterdam Centraal', { z: 8 }),
-  P('culemborg', 'Eisenbahnbrücke Culemborg', 'bridge', [5.214, 51.956], undefined, 'Brücke über den Lek zwischen Utrecht und ’s-Hertogenbosch.', 'Bridge over the river Lek between Utrecht and ’s-Hertogenbosch.', 'Culemborg', { z: 9 }),
+  P('culemborg', 'Eisenbahnbrücke Culemborg', 'bridge', [5.214, 51.956], undefined, 'Brücke über den Lek zwischen Utrecht und ’s-Hertogenbosch.', 'Bridge over the river Lek between Utrecht and ’s-Hertogenbosch.', 'Eisenbahnbrücke Culemborg', { z: 9 }),
   // BE
   P('antwerpen', 'Bahnhof Antwerpen-Centraal', 'view', [4.421, 51.217], 1905, 'Kuppelbau mit Marmorhalle, Gleise auf mehreren Ebenen übereinander.', 'Domed marble hall with platforms stacked on several levels.', 'Bahnhof Antwerpen-Centraal', { z: 7 }),
   P('guillemins', 'Bahnhof Liège-Guillemins', 'view', [5.567, 50.624], 2009, 'Geschwungenes Dach aus Stahl und Glas von Santiago Calatrava.', 'Sweeping steel and glass roof by Santiago Calatrava.', 'Bahnhof Liège-Guillemins', { z: 8 }),
@@ -140,10 +140,10 @@ export const MORE: Landmark[] = [
   P('luxstadt', 'Altstadt Luxemburg', 'view', [6.142, 49.608], undefined, 'Vom Viadukt nördlich des Bahnhofs Blick auf Festungsfelsen und Altstadt.', 'From the viaduct north of the station you see the fortress rocks and old town.', 'Luxemburg (Stadt)', { z: 8 }),
   // DK
   P('lillebaelt', 'Alte Kleine-Belt-Brücke', 'bridge', [9.706, 55.518], 1935, 'Stahlbrücke zwischen Jütland und Fünen.', 'Steel bridge between Jutland and Funen.', 'Kleiner Belt', { z: 8 }),
-  P('limfjord', 'Limfjordbrücke Aalborg', 'bridge', [9.910, 57.057], undefined, 'Der Zug quert den Limfjord zwischen Aalborg und Nørresundby.', 'The train crosses the Limfjord between Aalborg and Nørresundby.', 'Limfjord', { z: 9 }),
+  P('limfjord', 'Limfjordbrücke Aalborg', 'bridge', [9.910, 57.057], undefined, 'Der Zug quert den Limfjord zwischen Aalborg und Nørresundby.', 'The train crosses the Limfjord between Aalborg and Nørresundby.', 'Jernbanebroen over Limfjorden', { z: 9 }),
   P('roskilde', 'Dom zu Roskilde', 'view', [12.085, 55.640], undefined, 'Die Backsteintürme der Königsgrabkirche ragen über die Stadt. UNESCO-Welterbe.', 'The brick towers of the royal burial church rise above the town. UNESCO site.', 'Dom zu Roskilde', { z: 8 }),
   // SE
-  P('arsta', 'Årstabrücken', 'bridge', [18.055, 59.299], undefined, 'Südlich der Stockholmer Innenstadt fährt der Zug über das Wasser der Årstaviken.', 'South of central Stockholm the train crosses the water of Årstaviken.', 'Årstabrücken', { z: 9 }),
+  P('arsta', 'Årstabrücken', 'bridge', [18.055, 59.299], undefined, 'Südlich der Stockholmer Innenstadt fährt der Zug über das Wasser der Årstaviken.', 'South of central Stockholm the train crosses the water of Årstaviken.', 'Årstabroarna', { z: 9 }),
   P('tornetrask', 'Torneträsk', 'view', [18.783, 68.355], undefined, 'Die Erzbahn Kiruna–Narvik folgt lange dem großen See nördlich der Strecke.', 'The Kiruna–Narvik ore line follows this large lake for a long stretch.', 'Torneträsk', { z: 7 }),
   P('lapporten', 'Lapporten', 'view', [18.830, 68.350], undefined, 'Das U-förmige Tal ist bei Abisko südlich der Bahn zu sehen.', 'The U-shaped valley can be seen south of the line near Abisko.', 'Lapporten', { z: 8 }),
   P('vaettern', 'Vättern', 'view', [14.175, 57.790], undefined, 'Bei Jönköping fährt der Zug am Ufer von Schwedens zweitgrößtem See.', 'Near Jönköping the train runs beside Sweden\'s second largest lake.', 'Vättern', { z: 9 }),
@@ -161,7 +161,7 @@ export const MORE: Landmark[] = [
   // EE
   P('tallinn', 'Altstadt Tallinn', 'view', [24.737, 59.440], undefined, 'Beim Bahnhof Balti jaam stehen die Türme des Dombergs vor dem Fenster.', 'At Balti jaam station the towers of Toompea hill are right outside.', 'Domberg (Tallinn)', { z: 8 }),
   // LV
-  P('daugava', 'Daugavabrücke Riga', 'bridge', [24.108, 56.939], undefined, 'Von der Bahnbrücke Blick auf die Türme der Rigaer Altstadt.', 'From the rail bridge you see the spires of Riga\'s old town.', 'Daugava', { z: 8 }),
+  P('daugava', 'Daugavabrücke Riga', 'bridge', [24.108, 56.939], undefined, 'Von der Bahnbrücke Blick auf die Türme der Rigaer Altstadt.', 'From the rail bridge you see the spires of Riga\'s old town.', 'Eisenbahnbrücke (Riga)', { z: 8 }),
   // LT
   P('lyduvenai', 'Brücke von Lyduvėnai', 'bridge', [23.082, 55.506], undefined, 'Längste Bahnbrücke Litauens, über das Tal der Dubysa.', 'Lithuania\'s longest railway bridge, across the Dubysa valley.', 'Dubysa', { z: 9 }),
   // PL
@@ -213,7 +213,7 @@ export const MORE: Landmark[] = [
   P('eisernestor', 'Eisernes Tor', 'view', [22.400, 44.720], undefined, 'Bei Orșova folgt die Bahn der Donau am Durchbruch durch die Berge.', 'Near Orșova the line follows the Danube where it cuts through the mountains.', 'Eisernes Tor', { z: 7 }),
   P('saligny', 'Anghel-Saligny-Brücke', 'bridge', [28.025, 44.340], 1895, 'Neben der heutigen Brücke bei Cernavodă steht die alte Donaubrücke.', 'The old Danube bridge stands beside today\'s crossing at Cernavodă.', 'Anghel-Saligny-Brücke', { z: 8 }),
   // BG
-  P('iskar', 'Iskar-Schlucht', 'view', [23.400, 43.090], undefined, 'Nördlich von Sofia fährt der Zug zwischen hohen Felswänden am Iskar.', 'North of Sofia the train runs between high cliffs along the Iskar river.', 'Iskar (Fluss)', { z: 8 }),
+  P('iskar', 'Iskar-Schlucht', 'view', [23.400, 43.090], undefined, 'Nördlich von Sofia fährt der Zug zwischen hohen Felswänden am Iskar.', 'North of Sofia the train runs between high cliffs along the Iskar river.', 'Iskar', { z: 8 }),
   P('rhodopen', 'Rhodopenbahn', 'line', [23.830, 42.040], undefined, 'Schmalspurbahn mit Schleifen von Septemwri über Awramowo nach Bansko.', 'Narrow-gauge line looping from Septemvri over Avramovo to Bansko.', 'Rhodopenbahn', { z: 8 }),
   P('tarnovo', 'Festung Zarewez', 'view', [25.648, 43.080], undefined, 'Die alte Zarenfestung liegt auf dem Hügel über der Jantra in Weliko Tarnowo.', 'The old royal fortress sits on a hill above the river in Veliko Tarnovo.', 'Zarewez', { z: 9 }),
   // GR
@@ -222,7 +222,7 @@ export const MORE: Landmark[] = [
   P('olymp', 'Olymp', 'view', [22.560, 40.110], undefined, 'Bei Litochoro steht der Götterberg landeinwärts, gegenüber liegt das Meer.', 'Near Litochoro the mountain of the gods rises inland, the sea opposite.', 'Olymp', { z: 8 }),
   // TR
   P('sirkeci', 'Bahnhof Sirkeci', 'view', [28.977, 41.015], 1890, 'Alter Endbahnhof des Orient-Express in Istanbul.', 'The old Istanbul terminus of the Orient Express.', 'Bahnhof Istanbul Sirkeci', { z: 8 }),
-  P('varda', 'Varda-Viadukt', 'bridge', [34.978, 37.243], undefined, 'Hoher Steinviadukt im Taurusgebirge nördlich von Adana.', 'Tall stone viaduct in the Taurus mountains north of Adana.', 'Taurus (Gebirge)', { z: 8 }),
+  P('varda', 'Varda-Viadukt', 'bridge', [34.978, 37.243], undefined, 'Hoher Steinviadukt im Taurusgebirge nördlich von Adana.', 'Tall stone viaduct in the Taurus mountains north of Adana.', 'Gavurdere-Viadukt', { z: 8 }),
   // UA
   P('worochta', 'Viadukte von Worochta', 'bridge', [24.566, 48.284], undefined, 'Alte Steinbögen über den Pruth in den Karpaten, neben der heutigen Strecke.', 'Old stone arches over the Prut in the Carpathians, beside today\'s line.', 'Worochta', { z: 8 }),
 ]

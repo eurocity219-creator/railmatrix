@@ -26,7 +26,10 @@ const hasNumber = (text: string, n: string) => {
 export function lacking(claim: string, text: string): string[] {
   const words = [...claim.matchAll(/[\p{Lu}][\p{L}\p{M}'’.-]{3,}|\b(?:längst|höchst|größt|ältest|erst|einzig|steilst|tiefst|meistbefahren|berühmt)\p{L}*/gu)].map((m) => m[0].replace(/[.'’-]+$/, ''))
   const numbers = [...claim.matchAll(/\d+(?:,\d+)?/g)].map((m) => m[0])
-  const seen = (w: string) => plain(w).split(' ').filter((x) => x.length > 2).every((x) => text.includes(x.length > 6 ? x.slice(0, x.length - 2) : x.length > 4 ? x.slice(0, x.length - 1) : x))
+  const stem = (x: string) => (x.length > 6 ? x.slice(0, x.length - 2) : x.length > 4 ? x.slice(0, x.length - 1) : x)
+  // „Backsteinkathedrale“ gilt als belegt, wenn der Artikel Backstein und Kathedrale kennt
+  const parts = (x: string) => Array.from({ length: Math.max(0, x.length - 8) }, (_, i) => i + 4).some((i) => text.includes(x.slice(0, i).replace(/s$/, '')) && new RegExp(`\\b${stem(x.slice(i))}`).test(text) && new RegExp(`\\b${x.slice(0, i).replace(/s$/, '')}`).test(text))
+  const seen = (w: string) => plain(w).split(' ').filter((x) => x.length > 2).every((x) => text.includes(stem(x)) || (x.length > 8 && parts(x)))
   return [...new Set([...words.filter((w) => !seen(w)), ...numbers.filter((n) => !hasNumber(text, n))])]
 }
 /** Nennt der Artikel diese Länge? In Kilometern oder in Metern, auf 1,5 Prozent genau */

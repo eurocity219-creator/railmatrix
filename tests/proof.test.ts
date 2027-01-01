@@ -10,6 +10,11 @@ describe('Textprüfung', () => {
   it('meldet falsche Zahlen, fremde Namen und Superlative', () => {
     expect(lacking('Mit 98 m die längste Brücke bei Bern.', text)).toEqual(expect.arrayContaining(['98', 'längste', 'Bern']))
   })
+  it('zerlegt zusammengesetzte Wörter, aber nur in belegte Teile', () => {
+    const dom = bare('Die Kathedrale aus Backstein steht in der Altstadt.')
+    expect(lacking('Du siehst die Backsteinkathedrale.', dom)).toEqual([])
+    expect(lacking('Du siehst die Marmorkathedrale.', dom)).toEqual(['Marmorkathedrale'])
+  })
   it('verwechselt keine Teilzahl', () => {
     expect(lacking('Es sind 36 m.', text)).toEqual(['36'])
   })
