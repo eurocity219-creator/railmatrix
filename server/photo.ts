@@ -23,7 +23,8 @@ export function toShot(i?: Info): Shot | null {
 
 /** Die ersten Sätze eines Artikels. Ein Punkt nach einer Abkürzung wie „St.“ beendet keinen Satz. */
 export function brief(text: string, max = 340): string {
-  const flat = text.replace(/\s+/g, ' ').trim()
+  // Die Klammer nach dem Namen enthält meist Lautschrift und alte Namen. Am Handy stört sie nur.
+  const flat = text.replace(/\s+/g, ' ').trim().replace(/^([^().]{2,70}?)\s*\((?:[^()]|\([^()]*\))*\)/, '$1').replace(/\s+([,;])/g, '$1')
   let end = 0
   for (const m of flat.matchAll(/[\p{Ll}\d)“"]{4}[.!?](?= [\p{Lu}„]|$)/gu)) {
     const at = (m.index ?? 0) + m[0].length

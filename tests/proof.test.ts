@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { other } from '../server/photo.ts'
+import { brief, other } from '../server/photo.ts'
 import { bare, lacking, namesLength } from '../server/proof.ts'
 import { KM_OPEN, MARK_OK, NO_SOURCE, PLACE_OK, SPOT, YEAR_OPEN } from '../shared/checked.ts'
 import { ALL_MARKS, distance, LANDMARKS, passing, sideOf } from '../shared/landmarks.ts'
@@ -63,6 +63,13 @@ describe('Links oder rechts', () => {
     const side = (p: [number, number][]) => passing(p).find((h) => h.mark.id === 'woerthersee')?.side
     expect(side(way)).toBe('left')
     expect(side([...way].reverse())).toBe('right')
+  })
+})
+
+describe('Anfang des Artikels', () => {
+  it('lässt Lautschrift und alte Namen nach dem Titel weg, sonst keine Klammer', () => {
+    expect(brief('Lille ([lil] , niederländisch [rɛɪsəl], deutsch veraltet Ryssel) ist eine Großstadt (Präfektur) in Frankreich.')).toBe('Lille ist eine Großstadt (Präfektur) in Frankreich.')
+    expect(brief('Das Stift Melk, offiziell Abtei Melk (lateinisch Abbatia SS. (sic) Petri), ist eine Abtei der Benediktiner.')).toBe('Das Stift Melk, offiziell Abtei Melk, ist eine Abtei der Benediktiner.')
   })
 })
 

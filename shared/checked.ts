@@ -6,22 +6,24 @@ export const CHECKED_ON = '2027-01-01'
 const set = (s: string) => new Set(s.split(' '))
 /** Orte, deren Satz belegt ist */
 export const PLACE_OK = set('wien salzburg innsbruck graz linz hallstatt melk krems duernstein badgastein zellamsee semmering steyr gmunden feldkirch bregenz dornbirn bludenz stanton kitzbuehel ' +
-  'kufstein schwaz seefeld lienz villach klagenfurt velden leoben badaussee wienerneustadt baden stpoelten eisenstadt retz hamburg muenchen koeln dresden leipzig nuernberg ' +
-  'frankfurt stuttgart heidelberg freiburg bamberg regensburg passau augsburg ulm wuerzburg rothenburg fuessen garmisch mittenwald berchtesgaden prien lindau konstanz ' +
-  'ueberlingen triberg badenbaden tuebingen trier bacharach koblenz mainz aachen muenster wuppertal essen bremen luebeck lueneburg schwerin stralsund binz westerland weimar ' +
-  'erfurt eisenach quedlinburg goslar goerlitz potsdam zuerich bern luzern interlaken lauterbrunnen grindelwald zermatt brig spiez thun montreux vevey lausanne genf fribourg ' +
-  'gruyeres basel stgallen chur stmoritz bellinzona locarno lugano venezia verona padova vicenza trieste merano trento rovereto desenzano peschiera varenna como bergamo ' +
-  'brescia mantova vernazza bologna modena parma ravenna ferrara firenze pisa siena arezzo perugia roma napoli pompei caserta lecce monopoli palermo taormina siracusa paris ' +
-  'bayeux vannes blois chartres reims epernay metz nancy strasbourg colmar besancon chambery chamonix lyon avignon nimes arles sete beziers perpignan collioure carcassonne ' +
-  'bordeaux arcachon biarritz marseille cassis menton gent antwerpen mechelen namur liege tournai spa amsterdam rotterdam leiden delft gouda dordrecht maastricht nijmegen ' +
-  'zaanseschans vlissingen alkmaar luxembourg clervaux vianden london canterbury brighton oxford ely bath bristol salisbury winchester stives stratford york berwick ' +
-  'edinburgh glasgow stirling fortwilliam windermere liverpool cardiff dublin kilkenny cork cobh galway killarney madrid barcelona girona figueres tarragona montserrat ' +
-  'zaragoza valencia segovia avila salamanca caceres merida sevilla granada ronda burgos leon sansebastian santiago cascais porto guimaraes evora pinhao faro kobenhavn ' +
-  'helsingor odense skagen stockholm uppsala lund abisko are oslo bergen flam finse trondheim bodo turku hameenlinna rovaniemi tallinn tartu narva riga sigulda vilnius ' +
-  'kaunas warszawa krakow wieliczka wroclaw gdansk torun lodz szklarska praha kutnahora plzen karlovyvary marianske ceskykrumlov tabor brno olomouc mikulov liberec ' +
-  'bratislava trencin strbske spis kosice banska budapest szentendre vac gyor eger pecs balatonfured keszthely szeged ljubljana ptuj celje postojna zagreb split rijeka pula ' +
-  'varazdin zadar osijek mostar konjic beograd novisad subotica bucuresti timisoara oradea constanta sofia varna burgas athina diakofto litochoro istanbul ' +
-  'edirne')
+  'kufstein schwaz seefeld lienz villach klagenfurt velden leoben admont badaussee wienerneustadt baden stpoelten eisenstadt retz berlin hamburg muenchen koeln dresden ' +
+  'leipzig nuernberg frankfurt stuttgart heidelberg freiburg bamberg regensburg passau augsburg ulm wuerzburg rothenburg fuessen garmisch mittenwald berchtesgaden prien ' +
+  'lindau konstanz ueberlingen triberg badenbaden tuebingen trier cochem bacharach boppard koblenz mainz aachen muenster wuppertal essen bremen luebeck lueneburg schwerin ' +
+  'stralsund binz westerland warnemuende weimar erfurt eisenach quedlinburg goslar goerlitz potsdam zuerich bern luzern interlaken lauterbrunnen grindelwald zermatt brig ' +
+  'spiez thun montreux vevey lausanne genf fribourg gruyeres basel stgallen schaffhausen chur stmoritz bellinzona locarno lugano venezia verona padova vicenza trieste ' +
+  'bolzano merano trento rovereto desenzano peschiera varenna como stresa milano bergamo brescia mantova torino vernazza bologna modena parma ravenna ferrara firenze pisa ' +
+  'siena arezzo perugia assisi roma napoli pompei sorrento caserta lecce monopoli palermo taormina siracusa paris lille rouen bayeux saintmalo vannes blois chartres reims ' +
+  'epernay metz nancy strasbourg colmar dijon beaune besancon annecy chambery chamonix grenoble lyon avignon nimes arles montpellier sete beziers perpignan collioure ' +
+  'carcassonne bordeaux arcachon biarritz marseille cassis nice menton bruxelles gent brugge antwerpen leuven mechelen namur liege tournai spa amsterdam rotterdam utrecht ' +
+  'haarlem leiden delft gouda dordrecht maastricht nijmegen zaanseschans vlissingen alkmaar luxembourg clervaux vianden london canterbury brighton oxford cambridge ely bath ' +
+  'bristol salisbury winchester stives stratford york durham newcastle berwick edinburgh glasgow stirling fortwilliam windermere liverpool cardiff dublin kilkenny cork cobh ' +
+  'galway killarney madrid barcelona girona figueres tarragona montserrat zaragoza valencia alicante toledo segovia avila salamanca caceres merida cordoba sevilla granada ' +
+  'ronda malaga cadiz burgos leon sansebastian bilbao santiago lisboa sintra cascais porto coimbra braga guimaraes evora pinhao faro lagos kobenhavn roskilde helsingor ' +
+  'odense aarhus skagen stockholm uppsala goteborg lund abisko are oslo bergen flam finse voss andalsnes trondheim stavanger bodo helsinki turku hameenlinna rovaniemi ' +
+  'tallinn tartu narva riga sigulda vilnius kaunas warszawa krakow wieliczka wroclaw gdansk sopot torun zakopane lodz szklarska praha kutnahora karlstejn plzen karlovyvary ' +
+  'marianske ceskykrumlov tabor brno olomouc mikulov liberec decin bratislava trencin strbske spis kosice banska budapest szentendre vac gyor eger pecs balatonfured ' +
+  'keszthely szeged ljubljana bled ptuj celje postojna zagreb split rijeka pula varazdin zadar osijek sarajevo mostar konjic beograd novisad subotica bucuresti brasov ' +
+  'sighisoara sibiu timisoara oradea constanta sofia plovdiv velikotarnovo varna burgas athina thessaloniki diakofto litochoro istanbul edirne lviv')
 /** Wahrzeichen, deren Satz belegt ist */
 export const MARK_OK = set('gotthard-basis ceneri-basis loetschberg gotthard vereina furka-basis arlberg tauern koralm brenner-basis wienerwald eurotunnel mont-cenis apennin guadarrama blix ' +
   'hallandsas semmeringbahn albula arlbergbahn tauernbahn rhein schwarzwald cinque polar gesaeuse landwasser brusio sitter goeltzsch hohenzollern hindenburg rendsburg ' +

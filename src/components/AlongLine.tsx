@@ -69,7 +69,7 @@ export function AlongLine({ legs, range, done }: { legs: Pick<TripLeg, 'calls' |
 /** Der Artikel sagt es selbst, mit Quelle und Lizenz */
 export function WikiText({ q }: { q?: Photo }) {
   if (!q?.page) return null
-  return <>{q.text ? <p lang={q.lang}>{q.text}</p> : null}<p className="quiet-link"><a href={q.page} target="_blank" rel="noreferrer">Wikipedia: {q.title}</a>{q.text ? <>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></> : null}</p></>
+  return <>{q.text ? <p lang={q.lang}>{q.text}</p> : null}<p className="quiet-link"><a href={q.page} target="_blank" rel="noreferrer">Wikipedia: {q.title}</a>{q.text ? <>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>, {german() ? 'gekürzt' : 'shortened'}</> : null}</p></>
 }
 export function MarkSheet({ m, side, onClose, onView }: { m: Landmark; side?: Side; onClose(): void; onView?(): void }) {
   const t = useT()
